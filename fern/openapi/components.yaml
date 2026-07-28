@@ -684,10 +684,7 @@ components:
           enum:
           - browser
           - enterprise_api
-          - hosted_mcp
           - partner_api
-          - management_portal
-          - private
         locale:
           type: string
           enum:
