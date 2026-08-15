@@ -65,6 +65,14 @@ FORBIDDEN_PUBLIC_PATTERNS = (
     r"(?i)enterprise-public",
     r"(?i)enterprise_public_developers",
     r"(?i)operation_access",
+    # Browser-only saved-profile session controls: Enterprise is request-scoped
+    # patient_context only and must never accept or echo these, at any nesting
+    # depth or in any schema this repo ships (see the public specification).
+    r"(?i)request_context_mode",
+    r"(?i)include_request_medications",
+    r"(?i)context_applied",
+    r"(?i)resolver[_-]?candidate",
+    r"(?i)(storage|model|resolver)[_-]?id\b",
 )
 
 # Everything else in this repo that actually ships to a public registry or docs host
@@ -102,6 +110,9 @@ FORBIDDEN_SHIPPED_PATTERNS = (
     r"(?i)enterprise-public",
     r"(?i)enterprise_public_developers",
     r"(?i)operation_access",
+    r"(?i)request_context_mode",
+    r"(?i)include_request_medications",
+    r"(?i)context_applied",
     # a lowercase letter AND a digit rules out documentation placeholders like
     # "YOUR_API_KEY" / "<API_KEY>" while still catching real secret-shaped values
     r"(?i)(api[_-]?key|client[_-]?secret|password)\s*[:=]\s*['\"](?=[^'\"]*[a-z])(?=[^'\"]*[0-9])[A-Za-z0-9_\-]{12,}['\"]",
