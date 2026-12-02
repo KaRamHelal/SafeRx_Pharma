@@ -15,6 +15,17 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.3.5] - 2026-12-02
+
+Documentation only: no SDK method, field, type or pattern changed.
+
+### Documentation
+- **`parent_sfrx_id` is a display-only family identifier.** It was described as "the sfrx_id
+  of a parent product". It is `P-` followed by the sfrx_id of the family's anchor product
+  (a product that is its own family points at itself). It groups related registry entries
+  for display and is not an ingredient-equivalence or substitution signal: products that
+  share a `parent_sfrx_id` must not be treated as interchangeable.
+
 ## [3.3.4] - 2026-12-02
 
 Additive: every id accepted before is still accepted. No SDK method, field or type changed.

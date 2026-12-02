@@ -1191,8 +1191,12 @@ components:
           description: Stable SafeRx registry identifier for this product.
           type: string
         parent_sfrx_id:
-          description: sfrx_id of a parent product, when this product is a
-            variant or pack of another registry entry.
+          description: >-
+            Family identifier: `P-` followed by the sfrx_id of the family's anchor
+            product (for example `P-SRX-001-000123`; a product that is its own family
+            points at itself). Groups related registry entries for display only. It is
+            not an ingredient-equivalence or substitution signal: never treat products
+            sharing a parent_sfrx_id as interchangeable.
           type:
           - string
           - 'null'
