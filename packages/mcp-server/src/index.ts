@@ -100,7 +100,7 @@ server.tool(
     medications: z.array(z.object({
       client_medication_id: z.string().nullable().optional(),
       input_text: z.string().min(1).nullable().optional(),
-      sfrx_id: z.string().regex(/^SRX-[0-9]{3}-[0-9]{6}$/).nullable().optional(),
+      sfrx_id: z.string().regex(/^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$/).nullable().optional(),
       dose_text: z.string().nullable().optional(),
       route: z.string().nullable().optional(),
       dosage_form: z.string().nullable().optional(),

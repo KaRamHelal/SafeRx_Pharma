@@ -639,7 +639,7 @@ paths:
         - `422 invalid_request`: the body does not match `PrescriptionReviewRequest`.
         - `422 review.line_unknown`: no such `line_id` on this prescription.
         - `422 review.line_duplicated`: more than one decision for a line.
-        - `422 request.sfrx_id_invalid`: `sfrx_id` missing or not `^SRX-[0-9]{3}-[0-9]{6}$`.
+        - `422 request.sfrx_id_invalid`: `sfrx_id` missing or not `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$`.
         - `422 review.candidate_not_offered`: `select_candidate` names a product the line
           did not offer; use `enter_sfrx_id`.
         - `422 review.sfrx_id_unknown`: `enter_sfrx_id` names no active registry product.

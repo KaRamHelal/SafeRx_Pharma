@@ -37,8 +37,8 @@ naming the field, rather than accepted and ignored.
 
 ## SFRX IDs
 
-Once a medication has been resolved, you get back an `sfrx_id`
-(format `SRX-NNN-NNNNNN`), a stable registry identifier. Passing `sfrx_id`
+Once a medication has been resolved, you get back an `sfrx_id`, a stable
+registry identifier. Passing `sfrx_id`
 on a later call, alongside or **instead of** `input_text`, is authoritative:
 the product is fetched directly, no text matching can replace it, and an
 unknown id is reported as `sfrx_id_unknown` on that entry (a safety check whose
@@ -46,6 +46,23 @@ only target is unknown returns `422 enterprise.safety.target_resolution_required
 
 Use `enterprise_registry_product_detail` with a known `sfrx_id` to fetch the
 full product record directly, rather than re-resolving from text.
+
+### Product tiers
+
+The registry holds three tiers of product, and the id prefix says which one
+(the same tier is in each product's `product_tier`):
+
+| `product_tier` | `sfrx_id` | What it covers | Medication lists and safety checks |
+|---|---|---|---|
+| `pharma` | `SRX-NNN-NNNNNN` | Registered medicines | Accepted |
+| `semi` | `SRX-S-NNN-NNNNNN` | Medication-like products: supplements, vitamins and similar | Accepted |
+| `non_pharma` | `SRX-N-NNN-NNNNNN` | Registry products that are not medications | Refused: `422 product_tier.not_eligible_for_medication_workflow` |
+
+Every id has the pattern `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` (a parent id is the
+same with a `P-` prefix). Store and pass the id exactly as the API returned it;
+never strip or rewrite the tier letter. A `semi` id is accepted wherever a
+`pharma` id is. A well-formed `non_pharma` id passes the format check but is not a
+medication, so a medication workflow refuses it by tier.
 
 ## A bare name: the default systemic variant
 
@@ -203,7 +220,7 @@ medication is unknown.
 
 Malformed input is refused rather than guessed: more than 50 medications is
 `422 request.collection_too_large`, and an `sfrx_id` that does not match
-`^SRX-[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`.
+`^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`.
 
 Prescription lines read by OCR are resolved by the same rules, with each
 independent reading of the line as evidence; see

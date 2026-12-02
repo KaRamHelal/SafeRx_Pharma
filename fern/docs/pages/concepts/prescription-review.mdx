@@ -69,7 +69,7 @@ An empty body (or no body) only returns the current state, as before 3.1.0.
 | 422 | `invalid_request` | The body does not match `PrescriptionReviewRequest` |
 | 422 | `review.line_unknown` | No such `line_id` on this prescription |
 | 422 | `review.line_duplicated` | More than one decision for one line |
-| 422 | `request.sfrx_id_invalid` | `sfrx_id` is missing or not `SRX-NNN-NNNNNN` |
+| 422 | `request.sfrx_id_invalid` | `sfrx_id` is missing or not an SFRX ID (`SRX-NNN-NNNNNN`, `SRX-S-NNN-NNNNNN` or `SRX-N-NNN-NNNNNN`) |
 | 422 | `review.candidate_not_offered` | `select_candidate` named a product the line did not offer; use `enter_sfrx_id` |
 | 422 | `review.sfrx_id_unknown` | `enter_sfrx_id` named no active registry product |
 | 503 | `dependency_unavailable` | The product could not be verified, or the safety check could not run. Your decisions are saved; post again after `Retry-After` |

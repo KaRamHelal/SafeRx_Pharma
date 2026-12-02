@@ -41,7 +41,7 @@ components:
       required: true
       schema:
         type: string
-        pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+        pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
     signedNonce:
       name: X-SafeRx-Nonce
       in: header
@@ -131,7 +131,7 @@ components:
                 type:
                 - string
                 - 'null'
-                pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+                pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
               dose_text:
                 description: Strength as written ("5 mg", "1 g"). Used only to
                   select the registry product; the safety evaluation does not
@@ -270,7 +270,7 @@ components:
                   sfrx_id:
                     description: Registry identifier; authoritative when supplied.
                     type: ['string', 'null']
-                    pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+                    pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
                   dose_text:
                     description: Strength as written ("5 mg"). Selects the registry product only.
                     type: ['string', 'null']
@@ -323,7 +323,7 @@ components:
                   sfrx_id:
                     description: Registry identifier; authoritative when supplied.
                     type: ['string', 'null']
-                    pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+                    pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
                   dose_text:
                     description: Strength as written ("5 mg"). Selects the registry product only.
                     type: ['string', 'null']
@@ -907,7 +907,7 @@ components:
       description: >-
         Request body for medication resolution: a locale and 1 to 50 medications. More
         than 50 medications is `422 request.collection_too_large`; an `sfrx_id` that does
-        not match `^SRX-[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`. A
+        not match `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`. A
         well-formed `sfrx_id` that no product carries is not an error: the item reports
         `sfrx_id_unknown`, and its text never rescues it. (This schema previously
         required response-shaped fields -- educational_context, source_provenance,
@@ -969,7 +969,7 @@ components:
                 type:
                 - string
                 - 'null'
-                pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+                pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
               dose_text:
                 description: Strength as written ("5 mg", "1 g"), used to pick the
                   candidate strength (1 g and 1000 mg are equivalent).
@@ -2102,7 +2102,7 @@ components:
           type: string
         sfrx_id:
           type: string
-          pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+          pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
         substance_id:
           type: string
           pattern: ^(family|ingredient|product):[A-Za-z0-9_-]{1,80}$
@@ -2958,7 +2958,7 @@ components:
           description: Required for `select_candidate` and `enter_sfrx_id`; ignored for
             `not_a_medicine`.
           type: [string, 'null']
-          pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+          pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
     Locale:
       type: string
       enum:
@@ -3466,7 +3466,7 @@ components:
                       type:
                       - string
                       - 'null'
-                      pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+                      pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
                     registry_concept_id:
                       description: Registry concept identifier, when the
                         equivalent is a concept rather than one product.
@@ -3710,7 +3710,7 @@ components:
       properties:
         sfrx_id:
           type: string
-          pattern: ^SRX-[0-9]{3}-[0-9]{6}$
+          pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
         name:
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyText'
