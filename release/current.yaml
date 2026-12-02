@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.02.1
-release_version: 3.3.4
+release_id: enterprise-v1-2026.12.02.2
+release_version: 3.3.5
 status: available
 publishable: true
 
@@ -12,9 +12,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.3.4
-  typescript: saferx-pharma-sdk@3.3.4
-  csharp: SafeRx==3.3.4
+  python: saferx-pharma==3.3.5
+  typescript: saferx-pharma-sdk@3.3.5
+  csharp: SafeRx==3.3.5
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,11 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.3.5 -- documentation only: parent_sfrx_id is described as the family identifier
+    ('P-' + the anchor product's sfrx_id), for display grouping only and never an
+    ingredient-equivalence or substitution signal. No SDK method, field, type or pattern
+    changed.
   - >-
     3.3.4 -- every sfrx_id pattern covers all three registry tiers,
     ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$: semi-tier ids (SRX-S-) are accepted; a non_pharma id

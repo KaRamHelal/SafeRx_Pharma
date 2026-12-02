@@ -3,7 +3,7 @@
 Signed .NET client for the [SafeRx Enterprise API](https://docs.saferx.online).
 
 ```xml
-<PackageReference Include="SafeRx" Version="3.3.4" />
+<PackageReference Include="SafeRx" Version="3.3.5" />
 ```
 
 ```csharp
