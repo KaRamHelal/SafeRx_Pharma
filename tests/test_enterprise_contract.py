@@ -402,7 +402,43 @@ def test_prescription_review_accepts_line_decisions() -> None:
     assert decision["additionalProperties"] is False
     assert set(decision["required"]) == {"line_id", "action"}
     assert set(decision["properties"]["action"]["enum"]) == {"select_candidate", "enter_sfrx_id", "not_a_medicine"}
-    assert decision["properties"]["sfrx_id"]["pattern"] == "^SRX-[0-9]{3}-[0-9]{6}$"
+    assert decision["properties"]["sfrx_id"]["pattern"] == SFRX_ID_PATTERN
+
+
+# One product-id shape per registry tier: pharma SRX-, semi SRX-S-, non_pharma SRX-N-.
+SFRX_ID_PATTERN = "^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$"
+
+
+def test_every_sfrx_id_pattern_covers_every_registry_tier() -> None:
+    # The API returns semi-tier ids (SRX-S-...); a narrower pattern made every
+    # published schema refuse an id the API itself handed out.
+    import re
+
+    patterns: list[str] = []
+
+    def collect(node: object) -> None:
+        if isinstance(node, dict):
+            pattern = node.get("pattern")
+            if isinstance(pattern, str) and "SRX" in pattern:
+                patterns.append(pattern)
+            for value in node.values():
+                collect(value)
+        elif isinstance(node, list):
+            for value in node:
+                collect(value)
+
+    for path in ("openapi/components.yaml", "openapi/enterprise-v1.yaml"):
+        collect(yaml.safe_load((ROOT / path).read_text(encoding="utf-8")))
+    assert patterns, "no sfrx_id pattern found in the public OpenAPI"
+    assert set(patterns) == {SFRX_ID_PATTERN}
+    for text in ("fern/docs/pages/concepts/medication-identity.mdx", "openapi/enterprise-v1.yaml",
+                 "openapi/components.yaml", "packages/mcp-server/src/index.ts"):
+        assert "SRX-[0-9]{3}-[0-9]{6}" not in (ROOT / text).read_text(encoding="utf-8"), text
+    compiled = re.compile(SFRX_ID_PATTERN)
+    for ok in ("SRX-010-835310", "SRX-S-010-835310", "SRX-N-010-835310"):
+        assert compiled.fullmatch(ok), ok
+    for bad in ("SRX-X-010-835310", "SRX-SN-010-835310", "SRX-10-835310", "P-SRX-010-835310", "srx-010-835310"):
+        assert not compiled.fullmatch(bad), bad
 
 
 def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> None:

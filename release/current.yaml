@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.10.29.2
-release_version: 3.3.3
+release_id: enterprise-v1-2026.12.02.1
+release_version: 3.3.4
 status: available
 publishable: true
 
@@ -12,9 +12,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.3.3
-  typescript: saferx-pharma-sdk@3.3.3
-  csharp: SafeRx==3.3.3
+  python: saferx-pharma==3.3.4
+  typescript: saferx-pharma-sdk@3.3.4
+  csharp: SafeRx==3.3.4
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,12 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.3.4 -- every sfrx_id pattern covers all three registry tiers,
+    ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$: semi-tier ids (SRX-S-) are accepted; a non_pharma id
+    (SRX-N-) passes the format check and is refused by the tier check (422
+    product_tier.not_eligible_for_medication_workflow). Additive; no SDK method, field or type
+    changed.
   - >-
     3.3.3 -- hosted MCP adds submit_prescription_ocr and get_prescription_ocr_result (preview);
     no SDK field, type or request changed.
