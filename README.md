@@ -88,8 +88,16 @@ result = client.enterprise_safety_check(
     body={
         "locale": "en",
         "medications": [
-            {"client_medication_id": "rx-line-1", "input_text": "Warfarin 5 mg tablet", "role": "target_medication"},
-            {"client_medication_id": "current-1", "sfrx_id": "SRX-101-000042", "role": "current_medication"},
+            {
+                "client_medication_id": "rx-line-1",
+                "input_text": "Warfarin 5 mg tablet",
+                "role": "target_medication",
+            },
+            {
+                "client_medication_id": "current-1",
+                "sfrx_id": "SRX-101-000042",
+                "role": "current_medication",
+            },
         ],
         "requested_domains": ["ddi"],
     },
@@ -239,18 +247,18 @@ See [Authentication overview](https://docs.saferx.online/api-reference/authentic
 ## Repository Layout &amp; Local Verification
 
 ```text
-openapi/enterprise-v1.yaml          # Authoritative public OpenAPI 3.1.1 contract (21 ops)
-openapi/components.yaml             # Closed response/request schemas (additionalProperties: false)
-packages/python/                    # Generated Python SDK (saferx-pharma)
-packages/typescript/                # Generated TypeScript SDK (saferx-pharma-sdk)
-packages/csharp/                    # Generated .NET 8 SDK (SafeRx)
-packages/mcp-server/                # Deprecated legacy stdio MCP adapter (private; use Hosted MCP)
-examples/enterprise/                # Schema-validated request/response fixtures
-postman/                            # Signed-request Postman collection
-fern/                               # Source for docs.saferx.online
-release/current.yaml                # Current public release manifest (v3.3.5)
-scripts/                            # Preflight, SDK generation, fixture & changelog validators
-tests/                              # Contract, signing, and schema regression suite
+openapi/enterprise-v1.yaml  # Public OpenAPI 3.1.1 contract (21 ops)
+openapi/components.yaml     # Closed schemas (additionalProperties: false)
+packages/python/            # Generated Python SDK (saferx-pharma)
+packages/typescript/        # Generated TypeScript SDK (saferx-pharma-sdk)
+packages/csharp/            # Generated .NET 8 SDK (SafeRx)
+packages/mcp-server/        # Legacy stdio MCP adapter (deprecated)
+examples/enterprise/        # Schema-validated request/response fixtures
+postman/                    # Signed-request Postman collection
+fern/                       # Source for docs.saferx.online
+release/current.yaml        # Current public release manifest (v3.3.5)
+scripts/                    # Preflight, SDK generator & validators
+tests/                      # Contract, signing & schema test suite
 ```
 
 Run the full local validation suite:
@@ -283,9 +291,9 @@ python3 -m pytest tests/ -v
 **واجهة SafeRx Enterprise API** هي واجهة برمجة تطبيقات ثنائية اللغة (العربية والإنجليزية) **لفحص التفاعلات الدوائية** و**أنظمة دعم القرار السريري (CDSS)**، مبنية لخدمة الصيدليات والمستشفيات وأنظمة السجلات الطبية الإلكترونية (EHR) وتطبيقات الذكاء الاصطناعي الطبي في مصر والشرق الأوسط.
 
 - **فحص التعارض الدوائي عبر 6 نطاقات سريرية:** التداخلات الدوائية (`ddi`)، الحمل والرضاعة (`pllr`)، الجرعات السريرية (`clinical_dose`)، تفاعلات الطعام (`food_interactions`)، توقيت الوجبات (`meal_timing`)، والحساسية الدوائية (`allergy`) مع نتائج موثّقة بالعربية والإنجليزية.
-- **قاعدة بيانات الأدوية المصرية:** بحث وإكمال تلقائي وتحديد دقيق للمنتجات الدوائية (`SRX-` و`SRX-S-` و`SRX-N-`) مع دعم الأسماء التجارية والتركيبات والجرعات باللغة العربية.
+- **قاعدة بيانات الأدوية المصرية:** بحث وإكمال تلقائي وتحديد دقيق للمنتجات الدوائية (<code dir="ltr">SRX-</code> و<code dir="ltr">SRX-S-</code> و<code dir="ltr">SRX-N-</code>) مع دعم الأسماء التجارية والتركيبات والجرعات باللغة العربية.
 - **قراءة الروشتات الطبية (Prescription OCR):** رفع صور الروشتات بقراءة مزدوجة ومراجعة صيدلانية لكل سطر قبل الاعتماد.
-- **مكتبات برمجية رسمية وموقّعة (`HMAC-SHA256`):** متاحة مباشرة للـ **Python** (`saferx-pharma`) و**TypeScript** (`saferx-pharma-sdk`) و**C# / .NET 8** (`SafeRx`)، بالإضافة إلى خادم **Hosted MCP** بـ 8 أدوات جاهزة لوكلاء الذكاء الاصطناعي.
+- **مكتبات برمجية رسمية وموقّعة (<code dir="ltr">HMAC-SHA256</code>):** متاحة مباشرة للـ **Python** (<code dir="ltr">saferx-pharma</code>) و**TypeScript** (<code dir="ltr">saferx-pharma-sdk</code>) و**C# / .NET 8** (<code dir="ltr">SafeRx</code>)، بالإضافة إلى خادم **Hosted MCP** بـ 8 أدوات جاهزة لوكلاء الذكاء الاصطناعي.
 - **تنبيه سريري:** توفر واجهة SafeRx معلومات دوائية مرجعية لدعم القرار السريري للمختصين المؤهلين فقط؛ وهي **ليست جهازًا طبيًا** ولا تُعد نصيحة طبية أو تفويضًا بصرف الدواء ولا تغني عن مراجعة الصيدلي أو الطبيب المختص.
 
 للحصول على مفتاح API مجاني عبر بوابة المطورين: [docs.saferx.online](https://docs.saferx.online/api-reference/authentication/developer-portal)
