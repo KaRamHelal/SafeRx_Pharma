@@ -1,0 +1,59 @@
+name: Bug Report
+description: Report a bug in the OpenAPI contract, generated SDKs, examples, or documentation
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for reporting an issue.
+        **Never paste real patient data (PHI), prescription photos, or live API keys** — use synthetic test data and `request_id` only.
+        For security vulnerabilities, report privately to `security@saferx.online` (see `SECURITY.md`).
+
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Affected Surface
+      options:
+        - OpenAPI Contract (openapi/enterprise-v1.yaml / components.yaml)
+        - Python SDK (saferx-pharma)
+        - TypeScript SDK (saferx-pharma-sdk)
+        - C# / .NET SDK (SafeRx)
+        - Hosted MCP Documentation / Schema
+        - Fern Documentation (docs.saferx.online)
+        - Postman Collection / Examples
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: SDK / Contract Version
+      placeholder: "e.g., 3.3.5"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the observed vs. expected behavior clearly. Include any `request_id` if applicable.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction (Synthetic Data Only)
+      description: Paste a minimal snippet or payload using synthetic medications and placeholder keys.
+      render: shell
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Safety Checklist
+      options:
+        - label: I confirmed this report contains no real patient data (PHI), prescriptions, or live API keys.
+          required: true
+        - label: I checked that this is not a security vulnerability (security reports go to security@saferx.online).
+          required: true

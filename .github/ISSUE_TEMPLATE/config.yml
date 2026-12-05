@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: SafeRx Live Documentation
+    url: https://docs.saferx.online
+    about: API reference, HMAC signing guide, SDK guides, and Hosted MCP setup
+  - name: Developer Portal (Free API Keys)
+    url: https://docs.saferx.online/api-reference/authentication/developer-portal
+    about: Issue, rotate, or revoke Enterprise API keys
+  - name: GitHub Discussions
+    url: https://github.com/KaRamHelal/SafeRx_Pharma/discussions
+    about: Integration questions, clinical workflow ideas, and community Q&A
+  - name: Security Vulnerability Reporting
+    url: https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/SECURITY.md
+    about: Report security issues privately to security@saferx.online

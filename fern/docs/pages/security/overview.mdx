@@ -25,9 +25,9 @@ Every official SDK signs requests using your API key as the HMAC secret.
 browser, mobile WebView, or any other client-controlled environment** —
 doing so exposes the signing secret to anyone who opens dev tools. Call the
 Enterprise API from your backend, then serve only the results to the
-browser. The TypeScript SDK carries this warning directly (see
-[TypeScript SDK](/sdks/typescript)) since it's the language most likely to
-be reached for in a frontend context by mistake.
+browser. All three official SDKs (Python, TypeScript, and C#) carry this warning
+directly (see [SDKs](/sdks/overview)) so signing credentials stay strictly on
+your backend.
 
 ## Prohibited logging
 

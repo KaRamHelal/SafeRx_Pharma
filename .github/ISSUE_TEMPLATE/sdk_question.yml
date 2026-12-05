@@ -1,0 +1,36 @@
+name: Integration / SDK Proposal
+description: Suggest an improvement to the OpenAPI contract, SDK ergonomics, examples, or developer documentation
+title: "[Proposal]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Propose an enhancement to the public Enterprise API contract, SDKs, or documentation.
+        For open Q&A or integration discussions, consider using **GitHub Discussions**.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Python / TypeScript / C# SDK
+        - OpenAPI Contract & Schemas
+        - Hosted MCP Tools
+        - Documentation & Examples
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Problem & Proposed Change
+      description: Describe the workflow gap and what change would solve it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional Context (Synthetic Examples Only)
+      description: Any relevant use case details without real patient data or credentials.

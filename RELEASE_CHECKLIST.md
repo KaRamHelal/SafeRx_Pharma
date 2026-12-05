@@ -47,5 +47,6 @@ stable across releases, only its contents change). Publication is triggered only
 - **PyPI (`saferx-pharma`)** publishes with the `PYPI_TOKEN` repository secret.
 - **NuGet (`SafeRx`)** publishes via NuGet Trusted Publishing (OIDC through
   `NuGet/login@v1` for user `SafeRx`), with no static NuGet API key secret.
-- Fern only builds the docs site (`docs-publish.yml`). Its SDK generator groups are not a
-  publishing path.
+- Fern builds the docs site only (`docs-publish.yml`). SDK generation and
+  publishing are owned solely by `scripts/generate_enterprise_sdks.py` and
+  `.github/workflows/sdk-publish.yml`.

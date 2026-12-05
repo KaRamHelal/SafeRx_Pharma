@@ -1,0 +1,10 @@
+# Enforce consistent LF line endings across all text files
+* text=auto eol=lf
+
+# Classify documentation, generated fixtures, and release metadata for GitHub Linguist
+fern/docs/**/*.mdx linguist-documentation
+examples/**/*.json linguist-generated=true
+scripts/build_example_fixtures.py linguist-generated=true
+packages/release-manifest.json linguist-generated=true
+packages/sbom.cdx.json linguist-generated=true
+packages/provenance.intoto.json linguist-generated=true

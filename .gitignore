@@ -8,15 +8,27 @@ package-lock.json
 # Fern generated output
 fern/generated/
 
-# OS files
+# OS & editor files
 .DS_Store
 Thumbs.db
+.vscode/
+.idea/
 
-# Local planning artifacts (never packaged or published; see docs/*.md)
-docs/
+# Local planning artifacts (never packaged or published)
+.plans/
 
-# Generated build/cache output
-packages/csharp/bin/
-packages/csharp/obj/
+# Python test, cache & packaging artifacts
 **/__pycache__/
 *.pyc
+.pytest_cache/
+.hypothesis/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+packages/python/dist/
+packages/python/build/
+
+# .NET build & package artifacts
+packages/csharp/bin/
+packages/csharp/obj/
+packages/csharp/nupkg/

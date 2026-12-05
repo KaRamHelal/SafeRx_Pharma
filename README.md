@@ -1,116 +1,293 @@
-# SafeRx Enterprise API
+<p align="center">
+  <a href="https://docs.saferx.online">
+    <img src="fern/docs/assets/github-social-preview.png" alt="SafeRx Enterprise API — Bilingual Medication Safety & Clinical Decision Support API" width="100%" />
+  </a>
+</p>
 
-[![API contract](https://img.shields.io/badge/contract-Enterprise%20v1-0f766e)](openapi/enterprise-v1.yaml)
-[![Documentation](https://img.shields.io/badge/docs-docs.saferx.online-0f766e)](https://docs.saferx.online)
-[![Fern mirror](https://img.shields.io/badge/Fern-saferx.docs.buildwithfern.com-0f766e)](https://saferx.docs.buildwithfern.com)
+<p align="center">
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/actions/workflows/public-release-preflight.yml"><img src="https://img.shields.io/github/actions/workflow/status/KaRamHelal/SafeRx_Pharma/public-release-preflight.yml?branch=main&style=flat-square&label=Preflight" alt="Public Release Preflight" /></a>
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.3.5"><img src="https://img.shields.io/badge/release-v3.3.5-059669?style=flat-square" alt="Release v3.3.5" /></a>
+  <a href="https://pypi.org/project/saferx-pharma/"><img src="https://img.shields.io/pypi/v/saferx-pharma?style=flat-square&label=PyPI&color=0f766e" alt="PyPI saferx-pharma" /></a>
+  <a href="https://www.npmjs.com/package/saferx-pharma-sdk"><img src="https://img.shields.io/npm/v/saferx-pharma-sdk?style=flat-square&label=npm&color=0f766e" alt="npm saferx-pharma-sdk" /></a>
+  <a href="https://www.nuget.org/packages/SafeRx"><img src="https://img.shields.io/nuget/v/SafeRx?style=flat-square&label=NuGet&color=0f766e" alt="NuGet SafeRx" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/SDKs-MIT-334155?style=flat-square" alt="MIT License for SDKs & Contract" /></a>
+</p>
 
-SafeRx is a regional medication-safety and prescription platform for pharmacies,
-prescribers, and health systems. This repository is the public Enterprise API
-surface: the OpenAPI contract, signed-request Python/TypeScript/C# SDKs, and the
-source for the developer documentation at [docs.saferx.online](https://docs.saferx.online).
+<p align="center">
+  <strong>Bilingual (English / Arabic) Medication Safety, Drug-Interaction &amp; Clinical Decision Support (CDSS) API for Pharmacies, EHRs, Prescribers, and Healthcare AI Agents in Egypt &amp; MENA.</strong>
+</p>
 
-The Enterprise API is available to approved customers with an issued API key
-and the entitlement for each route. This repository does not issue keys —
-access is provisioned through SafeRx's Enterprise release process (see
-[Developer access](https://docs.saferx.online/authentication/developer-portal)).
+<p align="center">
+  <a href="https://docs.saferx.online">Documentation</a> &middot;
+  <a href="https://docs.saferx.online/api-reference/authentication/developer-portal">Get Free API Key</a> &middot;
+  <a href="https://docs.saferx.online/api-reference/getting-started/quickstart">Quickstart</a> &middot;
+  <a href="https://docs.saferx.online/guides/ai-integration/mcp-server">Hosted MCP Server</a> &middot;
+  <a href="openapi/enterprise-v1.yaml">OpenAPI 3.1.1</a> &middot;
+  <a href="#العربية--ملخص-سريع">العربية</a>
+</p>
 
-## Surface
+---
 
-All API calls use the Enterprise base URL:
+This repository publishes the authoritative **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`21` live operations, `62` closed schemas), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
 
-`https://saferx.online/api/enterprise/v1`
+Self-service keys for the `enterprise_free` tier are issued directly through the [Developer Portal](https://docs.saferx.online/api-reference/authentication/developer-portal).
 
-The authenticated Enterprise contract includes:
+## Core Capabilities
 
-- platform status and capabilities;
-- bilingual registry autocomplete, search, resolution, product detail, and ingredient lookup;
-- bounded medication safety checks, check retrieval, batch checks, and eRx safety;
-- allergy reference resolution, family listing, and substance search;
-- prescription OCR upload, status, events, medication resolution, safety, and review.
+| Capability | What SafeRx Delivers |
+|---|---|
+| **6-Domain Clinical Safety (`schema_version: 2`)** | Drug–drug interactions (`ddi`), pregnancy &amp; lactation (`pllr`), `clinical_dose`, `food_interactions`, `meal_timing`, and `allergy` checks with bilingual `{en, ar}` findings, source evidence ratings, and fail-closed `blocked` / `review.required` gating. |
+| **Bilingual Egypt &amp; MENA Drug Registry** | Autocomplete, search, medication resolution, product detail, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` measured the medication registry tests. |
+| **Prescription Photo OCR &amp; Review** | Dual-read prescription photo upload (`multipart/form-data`, up to `20 MiB`), unblended `reading` vs. `match` certainty, automated safety linkage, and per-line pharmacist review decisions. |
+| **eRx &amp; Batch Safety Workflows** | Structured e-prescription safety checks (`POST /erx/safety-checks`), 90-day stored check retrieval (`GET /safety/checks/{check_id}`), and asynchronous batch checks (up to `100` items). |
+| **Hosted MCP Server (Preview)** | Stateless Streamable HTTP Model Context Protocol endpoint (`2025-06-18`) exposing `8` bounded clinical tools for AI agents with zero local process setup. |
+| **Closed-Schema &amp; Signed Boundary** | `additionalProperties: false` across all responses, `saferx-hmac-sha256-v1` per-request signing with nonce replay protection, `Idempotency-Key` replay, and RFC 9457 Problem Details errors. |
 
-Route access is entitlement-bound: `registry_basic` covers registry lookup,
-`erx` covers the eRx safety route, and `ocr_prescription` covers the OCR
-workflow. MCP tools remain internal-only even though the Enterprise REST routes
-they call are available to authenticated customers.
+## Architecture
 
-The contract is closed-schema. Responses do not permit undeclared top-level
-fields, and the public projection does not contain storage, model, credential, or
-person-specific fields.
+```mermaid
+flowchart TB
+    A["Your Backend / EHR / Pharmacy POS / AI Agent"] -->|"Signed HTTPS (saferx-hmac-sha256-v1)"| B["SafeRx Enterprise Gateway<br/>https://saferx.online/api/enterprise/v1"]
+    A -.->|"Streamable HTTP MCP (2025-06-18)"| M["Hosted MCP Server (Preview)<br/>https://saferx.online/api/enterprise-mcp/v1/mcp"]
+    M --> B
+    B --> C["Bilingual Drug Registry<br/>Autocomplete · Search · Resolve · Detail"]
+    B --> D["6-Domain Safety Engine<br/>DDI · PLLR · Dose · Food · Meal · Allergy"]
+    B --> E["Dual-Read Prescription OCR<br/>Upload · Events · Resolve · Pharmacist Review"]
+    C --> F["Closed-Schema Bilingual Response {en, ar}<br/>schema_version: 2 · evidence · review.required · disclaimer"]
+    D --> F
+    E --> F
+```
 
-## Authentication
+## Official SDKs (Zero Runtime Dependencies)
 
-Enterprise REST uses `saferx-hmac-sha256-v1`. Every request requires:
+All three official clients are deterministically generated from [`openapi/enterprise-v1.yaml`](openapi/enterprise-v1.yaml), sign every request and retry attempt with fresh timestamps and nonces, support `multipart/form-data` OCR uploads, and honor `Retry-After` on `429`/`5xx`.
 
-- `X-SafeRx-API-Key`
-- `X-SafeRx-Timestamp`
-- `X-SafeRx-Nonce`
-- `X-SafeRx-Signature`
+| Language | Package | Install | Registry |
+|---|---|---|---|
+| **Python** (`>=3.11`) | `saferx-pharma` | `pip install saferx-pharma` | [PyPI](https://pypi.org/project/saferx-pharma/) |
+| **TypeScript / Node** (`>=18`) | `saferx-pharma-sdk` | `npm install saferx-pharma-sdk` | [npm](https://www.npmjs.com/package/saferx-pharma-sdk) |
+| **C# / .NET** (`.NET 8`) | `SafeRx` | `dotnet add package SafeRx` | [NuGet](https://www.nuget.org/packages/SafeRx) |
 
-The signature binds the uppercase method, escaped path, RFC3986-sorted query,
-lowercase SHA-256 body digest, timestamp, and nonce. The SDKs in `packages/`
-implement this signing behavior. Do not copy the signing secret into source,
-logs, or examples.
+> [!WARNING]
+> **Server-side use only.** Your Enterprise API key is also your HMAC signing secret. Never import, bundle, or embed any SafeRx SDK or signing key in browser, Blazor WebAssembly, mobile, or other client-controlled code. Call SafeRx from your backend service and return only the bounded results to client apps.
 
-## Quick example
+## Quickstart
 
-Use the generated Python client:
+### Python
 
 ```python
+import os
 from saferx_pharma import SafeRxClient
 
 client = SafeRxClient(
     base_url="https://saferx.online/api/enterprise/v1",
-    api_key="YOUR_API_KEY",
+    api_key=os.environ["SAFERX_API_KEY"],
 )
 
 result = client.enterprise_safety_check(
     body={
         "locale": "en",
-        "medications": [{"input_text": "Augmentin 1g"}],
-        "requested_domains": ["ddi", "food_interactions"],
+        "medications": [
+            {"client_medication_id": "rx-line-1", "input_text": "Warfarin 5 mg tablet", "role": "target_medication"},
+            {"client_medication_id": "current-1", "sfrx_id": "SRX-101-000042", "role": "current_medication"},
+        ],
+        "requested_domains": ["ddi"],
     },
-    idempotency_key="integration-check-001",
+    idempotency_key="example-safety-check-0001",
 )
+print(result["outcome"], result["review"]["required"])
 ```
 
-The operation method names are the OpenAPI operation IDs. See the contract for
-request and response shapes.
+<details>
+<summary><strong>TypeScript / Node.js example</strong></summary>
 
-## Repository layout
+```typescript
+import { SafeRxClient } from "saferx-pharma-sdk";
 
+const client = new SafeRxClient(
+  "https://saferx.online/api/enterprise/v1",
+  process.env.SAFERX_API_KEY!,
+);
+
+const result = await client.request("enterprise_safety_check", {
+  body: {
+    locale: "en",
+    medications: [
+      { client_medication_id: "rx-line-1", input_text: "Warfarin 5 mg tablet", role: "target_medication" },
+      { client_medication_id: "current-1", sfrx_id: "SRX-101-000042", role: "current_medication" },
+    ],
+    requested_domains: ["ddi"],
+  },
+  idempotencyKey: "example-safety-check-0001",
+});
 ```
-openapi/enterprise-v1.yaml       # public Enterprise API projection
-openapi/components.yaml          # closed public schemas and signed headers
-packages/python/                 # signing-aware Python client
-packages/typescript/             # signing-aware TypeScript client
-packages/csharp/                 # signing-aware C# client
-packages/mcp-server/             # stdio MCP adapter (internal-only, being superseded)
-fern/                            # Fern API reference and documentation source
-postman/                         # signed-request collection (working pre-request signer)
-release/current.yaml             # current release manifest
-scripts/release_preflight.py     # release and mirror validation
-scripts/generate_enterprise_sdks.py  # SDK/client generation
-CHANGELOG.md                     # release history
+
+</details>
+
+<details>
+<summary><strong>C# / .NET 8 example</strong></summary>
+
+```csharp
+using SafeRx;
+
+using var http = new HttpClient();
+var client = new SafeRxClient(
+    http,
+    new Uri("https://saferx.online/api/enterprise/v1"),
+    Environment.GetEnvironmentVariable("SAFERX_API_KEY")!
+);
+
+var result = await client.RequestAsync(
+    "enterprise_safety_check",
+    body: new {
+        locale = "en",
+        medications = new object[] {
+            new { client_medication_id = "rx-line-1", input_text = "Warfarin 5 mg tablet", role = "target_medication" },
+            new { client_medication_id = "current-1", sfrx_id = "SRX-101-000042", role = "current_medication" }
+        },
+        requested_domains = new[] { "ddi" }
+    },
+    idempotencyKey: "example-safety-check-0001"
+);
 ```
 
-## Validation
+</details>
+
+<details>
+<summary><strong>Sample closed-schema bilingual response (<code>schema_version: 2</code>)</strong></summary>
+
+Excerpt from the schema-verified fixture [`examples/enterprise/enterprise_safety_check.json`](examples/enterprise/enterprise_safety_check.json):
+
+```json
+{
+  "schema_version": 2,
+  "check_id": "chk_0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+  "outcome": {
+    "action": "urgent_review",
+    "alert_count": 1,
+    "blocked": false,
+    "finding_count": 1,
+    "highest_severity": "high"
+  },
+  "medications": [
+    {
+      "ref": "rx-line-1",
+      "status": "resolved",
+      "selection": "exact",
+      "product": {
+        "sfrx_id": "SRX-101-000043",
+        "name": { "en": "MAREVAN 5 MG 102 TABS.", "ar": "ماريفان 5 مجم 102 قرص" },
+        "generic": { "en": "WARFARIN", "ar": "وارفارين" }
+      }
+    }
+  ],
+  "findings": [
+    {
+      "domain": "ddi",
+      "severity": "high",
+      "action": "urgent_review",
+      "review_required": true,
+      "title": {
+        "en": "Acetylsalicylic acid may increase the anticoagulant activities of Warfarin.",
+        "ar": "قد يزيد حمض أسيتيل الساليسيليك من التأثيرات المضادة للتخثر للوارفارين."
+      },
+      "recommendation": {
+        "en": "Monitor INR/PT. Watch for signs of bleeding (bruising, blood in urine/stool).",
+        "ar": "راقب معدل INR. انتبه لعلامات النزيف (كدمات، دم في البول/البراز)."
+      },
+      "evidence": {
+        "grade": "curated_reference",
+        "source_rating": { "value": 3, "label": { "en": "Major", "ar": "كبير" } }
+      }
+    }
+  ],
+  "review": {
+    "required": true,
+    "minimum_reviewer_role": "qualified_professional"
+  }
+}
+```
+
+</details>
+
+## Hosted MCP Server (Preview)
+
+SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` authenticated via `saferx-hmac-sha256-v1` (included in the self-service `enterprise_free` plan). See the [MCP Server guide](https://docs.saferx.online/guides/ai-integration/mcp-server) for client configuration.
+
+| MCP Tool | Purpose |
+|---|---|
+| `resolve_medications` | Bounded bilingual resolution of medication names or `sfrx_id`s |
+| `check_medication_safety` | Multi-domain clinical safety check with request-scoped patient context |
+| `get_safety_capabilities` | Inspect active safety domains and snapshot release IDs |
+| `get_safety_check` | Retrieve a stored safety check within its 90-day retention window |
+| `resolve_allergies` | Normalize reported allergies into `patient_context.allergies` |
+| `search_allergy_substances` | Search allergy substances across English and Arabic terms |
+| `submit_prescription_ocr` | Submit a prescription image for dual-read OCR extraction |
+| `get_prescription_ocr_result` | Poll OCR extraction, resolution, and pharmacist review status |
+
+## Authentication (`saferx-hmac-sha256-v1`)
+
+Every Enterprise REST and Hosted MCP request carries four signing headers:
+
+- `X-SafeRx-API-Key`
+- `X-SafeRx-Timestamp` (ISO-8601 UTC)
+- `X-SafeRx-Nonce` (unique per attempt; replays are rejected)
+- `X-SafeRx-Signature` (URL-safe base64 HMAC-SHA256 over uppercase method, escaped path, RFC 3986-sorted query, lowercase SHA-256 body hash, timestamp, and nonce)
+
+See [Authentication overview](https://docs.saferx.online/api-reference/authentication/overview) for the exact canonical string and worked verification vector, and [Limits and retries](https://docs.saferx.online/api-reference/authentication/rate-limits) for plans and rate limits.
+
+## Repository Layout &amp; Local Verification
+
+```text
+openapi/enterprise-v1.yaml          # Authoritative public OpenAPI 3.1.1 contract (21 ops)
+openapi/components.yaml             # Closed response/request schemas (additionalProperties: false)
+packages/python/                    # Generated Python SDK (saferx-pharma)
+packages/typescript/                # Generated TypeScript SDK (saferx-pharma-sdk)
+packages/csharp/                    # Generated .NET 8 SDK (SafeRx)
+packages/mcp-server/                # Deprecated legacy stdio MCP adapter (private; use Hosted MCP)
+examples/enterprise/                # Schema-validated request/response fixtures
+postman/                            # Signed-request Postman collection
+fern/                               # Source for docs.saferx.online
+release/current.yaml                # Current public release manifest (v3.3.5)
+scripts/                            # Preflight, SDK generation, fixture & changelog validators
+tests/                              # Contract, signing, and schema regression suite
+```
+
+Run the full local validation suite:
 
 ```bash
-python scripts/release_preflight.py
-python scripts/generate_enterprise_sdks.py --check
-cd packages/mcp-server && npm ci && npm run build
+python3 scripts/release_preflight.py
+python3 scripts/generate_enterprise_sdks.py --check
+python3 scripts/render_fern_changelog.py --check
+python3 scripts/build_example_fixtures.py --check
+python3 scripts/validate_examples.py
+python3 -m pytest tests/ -v
 ```
 
-The current public release identity is recorded in `release/current.yaml`.
+## Clinical &amp; Regulatory Disclaimer
 
-## Documentation
+> [!IMPORTANT]
+> **Not a medical device.** SafeRx Enterprise API provides pharmaceutical reference and clinical decision support (CDSS) information for qualified healthcare workflows. It does **not** provide medical advice, diagnosis, treatment, or dispensing authorization, and does **not** replace licensed pharmacist or physician judgment. Integrating applications are responsible for enforcing `review.required`, `review.minimum_reviewer_role`, and `outcome.blocked` states before relying on any response. Never submit real patient records when testing; use synthetic data only (see [SECURITY.md](SECURITY.md)).
 
-- [Enterprise API reference](https://docs.saferx.online)
-- [Fern documentation mirror](https://saferx.docs.buildwithfern.com)
-- [OpenAPI contract](openapi/enterprise-v1.yaml)
-- [Postman collection](postman/SafeRx-Enterprise-API.postman_collection.json)
-- [Release history](CHANGELOG.md)
+## Licensing
 
-## License
+- **This repository** (OpenAPI specifications, generated SDKs, examples, Postman collection, scripts, and documentation source): **MIT License** — see [LICENSE](LICENSE).
+- **Hosted SafeRx Enterprise API &amp; clinical/registry datasets**: **Proprietary** commercial service governed by [saferx.online/terms](https://saferx.online/terms).
 
-MIT
+---
+
+<div dir="rtl" lang="ar">
+
+## العربية — ملخص سريع
+
+**واجهة SafeRx Enterprise API** هي واجهة برمجة تطبيقات ثنائية اللغة (العربية والإنجليزية) **لفحص التفاعلات الدوائية** و**أنظمة دعم القرار السريري (CDSS)**، مبنية لخدمة الصيدليات والمستشفيات وأنظمة السجلات الطبية الإلكترونية (EHR) وتطبيقات الذكاء الاصطناعي الطبي في مصر والشرق الأوسط.
+
+- **فحص التعارض الدوائي عبر 6 نطاقات سريرية:** التداخلات الدوائية (`ddi`)، الحمل والرضاعة (`pllr`)، الجرعات السريرية (`clinical_dose`)، تفاعلات الطعام (`food_interactions`)، توقيت الوجبات (`meal_timing`)، والحساسية الدوائية (`allergy`) مع نتائج موثّقة بالعربية والإنجليزية.
+- **قاعدة بيانات الأدوية المصرية:** بحث وإكمال تلقائي وتحديد دقيق للمنتجات الدوائية (`SRX-` و`SRX-S-` و`SRX-N-`) مع دعم الأسماء التجارية والتركيبات والجرعات باللغة العربية.
+- **قراءة الروشتات الطبية (Prescription OCR):** رفع صور الروشتات بقراءة مزدوجة ومراجعة صيدلانية لكل سطر قبل الاعتماد.
+- **مكتبات برمجية رسمية وموقّعة (`HMAC-SHA256`):** متاحة مباشرة للـ **Python** (`saferx-pharma`) و**TypeScript** (`saferx-pharma-sdk`) و**C# / .NET 8** (`SafeRx`)، بالإضافة إلى خادم **Hosted MCP** بـ 8 أدوات جاهزة لوكلاء الذكاء الاصطناعي.
+- **تنبيه سريري:** توفر واجهة SafeRx معلومات دوائية مرجعية لدعم القرار السريري للمختصين المؤهلين فقط؛ وهي **ليست جهازًا طبيًا** ولا تُعد نصيحة طبية أو تفويضًا بصرف الدواء ولا تغني عن مراجعة الصيدلي أو الطبيب المختص.
+
+للحصول على مفتاح API مجاني عبر بوابة المطورين: [docs.saferx.online](https://docs.saferx.online/api-reference/authentication/developer-portal)
+
+</div>

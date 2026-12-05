@@ -13,6 +13,6 @@ stdio; no compatibility, versioning, or support commitments apply to it.
 ## Build
 
 ```bash
-npm ci
+npm install
 npm run build
 ```
