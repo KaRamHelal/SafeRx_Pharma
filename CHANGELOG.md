@@ -261,7 +261,7 @@ Additive: no field was removed and no request that worked before is refused. One
 ### Added
 - **Plans are published.** Free, Starter, Growth, Scale and Custom, with prices, daily
   allowances and per-key request rates
-  ([Limits and retries](/authentication/rate-limits#plans)).
+  ([Limits and retries](https://docs.saferx.online/api-reference/authentication/rate-limits#plans)).
   - Every plan grants every capability; tiers differ only in volume and rate.
   - A plan can run for a fixed term (an annual term or a complimentary upgrade) and then
     revert on its end date. Your keys follow the plan in force without being re-issued.

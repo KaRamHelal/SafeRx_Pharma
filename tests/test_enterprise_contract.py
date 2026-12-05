@@ -535,6 +535,8 @@ def test_problem_details_matches_a_real_live_error_response() -> None:
 
 
 def test_mcp_adapter_uses_only_signed_enterprise_operations() -> None:
+    import json
+
     source = (ROOT / "packages/mcp-server/src/index.ts").read_text()
     for header in (
         "X-SafeRx-API-Key",
@@ -544,7 +546,27 @@ def test_mcp_adapter_uses_only_signed_enterprise_operations() -> None:
     ):
         assert header in source
     assert "/api/enterprise/v1" in source
+    assert "new URL(BASE_URL).pathname" in source
     assert "medication_safety" not in source
+    pkg = json.loads((ROOT / "packages/mcp-server/package.json").read_text())
+    assert pkg.get("private") is True
+    assert pkg["repository"]["directory"] == "packages/mcp-server"
+
+
+def test_csharp_sdk_supports_and_signs_query_parameters() -> None:
+    cs_source = (ROOT / "packages/csharp/SafeRxClient.cs").read_text()
+    assert "CanonicalQuery(" in cs_source
+    assert "IReadOnlyDictionary<string, object>? query = null" in cs_source
+    assert "signingPath, canonicalQuery, bodyHash" in cs_source
+    assert 'string.IsNullOrEmpty(canonicalQuery) ? "" : "?" + canonicalQuery' in cs_source
+
+
+def test_sdk_readmes_include_hmac_warning_and_clinical_disclaimer() -> None:
+    for rel in ("packages/python/README.md", "packages/typescript/README.md", "packages/csharp/README.md"):
+        text = (ROOT / rel).read_text().lower()
+        assert "server-side use only" in text, f"{rel} missing server-side HMAC warning"
+        assert "not a medical device" in text, f"{rel} missing clinical disclaimer"
+        assert "saferx.online/terms" in text, f"{rel} missing terms/licensing note"
 
 
 def test_hosted_mcp_release_manifest_matches_the_promoted_tools() -> None:

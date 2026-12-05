@@ -44,6 +44,7 @@ async function call(operationId: string, input: { query?: Record<string, string 
 
   const query = canonicalQuery(input.query);
   const body = input.body === undefined ? "" : JSON.stringify(input.body);
+  const signingPath = new URL(BASE_URL).pathname.replace(/\/+$/, "") + operation.path;
   const timestamp = new Date().toISOString();
   const nonce = randomUUID();
   const headers: Record<string, string> = {
@@ -51,7 +52,7 @@ async function call(operationId: string, input: { query?: Record<string, string 
     "X-SafeRx-API-Key": API_KEY,
     "X-SafeRx-Timestamp": timestamp,
     "X-SafeRx-Nonce": nonce,
-    "X-SafeRx-Signature": signature(operation.method, operation.path, query, body, timestamp, nonce),
+    "X-SafeRx-Signature": signature(operation.method, signingPath, query, body, timestamp, nonce),
     "X-Request-ID": randomUUID(),
     "X-SafeRx-Client-Kind": "mcp_stdio",
     "X-SafeRx-Client-Name": "saferx-enterprise-mcp",

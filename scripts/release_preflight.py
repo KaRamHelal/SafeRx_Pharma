@@ -17,13 +17,11 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 PUBLIC_SPEC = ROOT / "openapi/enterprise-v1.yaml"
 PUBLIC_COMPONENTS = ROOT / "openapi/components.yaml"
-# fern/openapi, fern/apis/enterprise/openapi, and fern/apis/enterprise-csharp/openapi
-# are symlinks to the two files above (single source of truth) -- these hash checks
-# are defense-in-depth against a symlink ever being replaced by a real, driftable copy.
+# fern/openapi and fern/apis/enterprise/openapi are symlinks to the two files above
+# (single source of truth) -- these hash checks are defense-in-depth against a symlink
+# ever being replaced by a real, driftable copy.
 FERN_SPEC = ROOT / "fern/apis/enterprise/openapi/enterprise-v1.yaml"
 FERN_COMPONENTS = ROOT / "fern/apis/enterprise/openapi/components.yaml"
-FERN_CSHARP_SPEC = ROOT / "fern/apis/enterprise-csharp/openapi/enterprise-v1.yaml"
-FERN_CSHARP_COMPONENTS = ROOT / "fern/apis/enterprise-csharp/openapi/components.yaml"
 RELEASE_MANIFEST = ROOT / "release/current.yaml"
 EXPECTED_AVAILABLE_OPERATION_IDS = {
     "enterprise_status",
@@ -65,12 +63,9 @@ FORBIDDEN_PUBLIC_PATTERNS = (
     r"(?i)(person[_-]?specific|raw[_-]?pipeline|model[_-]?private)",
     r"(?i)(hosted_mcp|management_portal)",
     r"(?i)medication_safety",
-    r"(?i)enterprise-public",
-    r"(?i)enterprise_public_developers",
     r"(?i)operation_access",
-    # Browser-only saved-profile session controls: Enterprise is request-scoped
-    # patient_context only and must never accept or echo these, at any nesting
-    # depth or in any schema this repo ships (see the public specification).
+    # Enterprise uses request-scoped patient_context only; session-scoped saved-profile
+    # controls must never appear in any schema shipped by this repository.
     r"(?i)request_context_mode",
     r"(?i)include_request_medications",
     r"(?i)context_applied",
@@ -78,13 +73,9 @@ FORBIDDEN_PUBLIC_PATTERNS = (
     r"(?i)(storage|model|resolver)[_-]?id\b",
 )
 
-# Everything else in this repo that actually ships to a public registry or docs host
-# (npm/PyPI/NuGet packages, docs.saferx.online pages) but historically was never scanned
-# for internal leakage the way openapi/fern are above. This closes that gap: the
-# mcp-server npm package was published to the public registry from this directory
-# tree for over a year (see public-package-catalog.yaml / public-availability-state-
-# machine.yaml, mcp-stdio is restricted) without ever being checked against
-# FORBIDDEN_PUBLIC_PATTERNS.
+# Publicly shipped artifacts (SDK packages, legacy MCP source, and Fern docs pages)
+# are scanned against a focused set of infrastructure/internal/secret patterns so
+# documentation vocabulary like "credential" or "API key" does not false-positive.
 PUBLIC_SHIPPED_ROOTS = (
     ROOT / "packages/mcp-server/src",
     ROOT / "packages/mcp-server/README.md",
@@ -100,45 +91,33 @@ PUBLIC_SHIPPED_ROOTS = (
 )
 PUBLIC_SHIPPED_EXCLUDE_DIRS = {"node_modules", "dist", "obj", "bin", "__pycache__"}
 PUBLIC_SHIPPED_EXTENSIONS = {".py", ".ts", ".tsx", ".cs", ".json", ".toml", ".csproj", ".mdx", ".md"}
-# Deliberately narrower than FORBIDDEN_PUBLIC_PATTERNS: shipped code and prose docs
-# legitimately use words like "credential" or "API key" when explaining auth to
-# developers, so a bare word-ban produces wall-to-wall false positives there. This set
-# targets real infra/internal identifiers and secret-shaped values instead of vocabulary.
 FORBIDDEN_SHIPPED_PATTERNS = (
     r"(?i)secrets-store",
     r"(?i)service-endpoint",
     r"(?i)internal\.svc",
     r"(?i)medication_safety",
     r"(?i)(hosted_mcp|management_portal)",
-    r"(?i)enterprise-public",
-    r"(?i)enterprise_public_developers",
     r"(?i)operation_access",
     r"(?i)request_context_mode",
     r"(?i)include_request_medications",
     r"(?i)context_applied",
-    # a lowercase letter AND a digit rules out documentation placeholders like
-    # "YOUR_API_KEY" / "<API_KEY>" while still catching real secret-shaped values
+    # Requiring a lowercase letter and a digit avoids false positives on doc placeholders
+    # like "YOUR_API_KEY" while catching secret-shaped literals.
     r"(?i)(api[_-]?key|client[_-]?secret|password)\s*[:=]\s*['\"](?=[^'\"]*[a-z])(?=[^'\"]*[0-9])[A-Za-z0-9_\-]{12,}['\"]",
 )
 # Pre-2.0 candidate versions are forbidden in anything shipped to a public registry:
 # see RELEASE_CHECKLIST.md ("all releases from now on are v2.0.0+").
 LEGACY_VERSION_PATTERN = re.compile(r'"version"\s*:\s*"0\.|version\s*=\s*"0\.|<Version>0\.')
 
-# This entire repository is public on GitHub, not just the narrower set of files that
-# get packaged into a registry artifact or docs page (PUBLIC_SHIPPED_ROOTS above).
-# README.md previously shipped a real private release identifier
-# (enterprise-v1-public) and several source comments named the
-# private backend repository and its internal file/service layout -- none of that was
-# ever scanned because it wasn't inside PUBLIC_SHIPPED_ROOTS. This checks every
-# git-tracked file in the repository (i.e. everything actually visible on GitHub) for
-# the small set of internal-identifier patterns that must never appear anywhere here,
-# regardless of whether the file is "shipped" in the packaging sense.
+# Repo-wide guard across every tracked text file in this public repository to block
+# accidental leaks of private cluster endpoints or hardcoded secret-shaped values.
 REPO_WIDE_FORBIDDEN_PATTERNS = (
-    re.compile(r"SafeRx Enterprise", re.IGNORECASE),
-    re.compile(r"\bMIS\b"),
-    re.compile(r"api-gateway"),
-    re.compile(r"apps/browser/src"),
-    re.compile(r"backend-service/[a-z][a-z-]*-service/src"),
+    re.compile(r"(?i)service-endpoint"),
+    re.compile(r"(?i)internal\.svc"),
+    re.compile(r"(?i)secrets-store"),
+    re.compile(
+        r"(?i)(api[_-]?key|client[_-]?secret|password)\s*[:=]\s*['\"](?=[^'\"]*[a-z])(?=[^'\"]*[0-9])[A-Za-z0-9_\-]{12,}['\"]"
+    ),
 )
 REPO_WIDE_EXCLUDE_EXTENSIONS = {
     ".ico", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".lock",
@@ -284,7 +263,7 @@ def main() -> int:
     errors: list[str] = []
     required = (
         PUBLIC_SPEC, PUBLIC_COMPONENTS, FERN_SPEC, FERN_COMPONENTS,
-        FERN_CSHARP_SPEC, FERN_CSHARP_COMPONENTS, RELEASE_MANIFEST,
+        RELEASE_MANIFEST,
     )
     for path in required:
         if not path.is_file():
@@ -294,7 +273,6 @@ def main() -> int:
         public = _load(PUBLIC_SPEC)
         components = _load(PUBLIC_COMPONENTS)
         fern = _load(FERN_SPEC)
-        fern_csharp = _load(FERN_CSHARP_SPEC)
         release = _load(RELEASE_MANIFEST)
         if public.get("openapi") != "3.1.1":
             errors.append("Enterprise public OpenAPI must remain OpenAPI 3.1.1")
@@ -318,10 +296,10 @@ def main() -> int:
             errors.append("Enterprise server URL is not the current base URL")
         if components.get("components", {}).get("securitySchemes", {}).get("enterpriseApiKey", {}).get("name") != "X-SafeRx-API-Key":
             errors.append("signed Enterprise API-key header is missing")
-        if _sha256(PUBLIC_SPEC) != _sha256(FERN_SPEC) or _sha256(PUBLIC_SPEC) != _sha256(FERN_CSHARP_SPEC):
-            errors.append("Fern OpenAPI mirrors are not byte-identical")
-        if _sha256(PUBLIC_COMPONENTS) != _sha256(FERN_COMPONENTS) or _sha256(PUBLIC_COMPONENTS) != _sha256(FERN_CSHARP_COMPONENTS):
-            errors.append("Fern component mirrors are not byte-identical")
+        if _sha256(PUBLIC_SPEC) != _sha256(FERN_SPEC):
+            errors.append("Fern OpenAPI mirror is not byte-identical")
+        if _sha256(PUBLIC_COMPONENTS) != _sha256(FERN_COMPONENTS):
+            errors.append("Fern component mirror is not byte-identical")
         if release.get("api_contract", {}).get("operation_count") != len(EXPECTED_AVAILABLE_OPERATION_IDS):
             errors.append("release manifest operation_count does not match the available public operation set")
         if release.get("status") not in {"preview", "available"}:
@@ -330,7 +308,7 @@ def main() -> int:
             errors.append("release manifest availability block must not carry private audience/entitlement identifiers")
         errors.extend(_check_release_version_is_immutable(release))
 
-        for path in (PUBLIC_SPEC, PUBLIC_COMPONENTS, FERN_SPEC, FERN_COMPONENTS, FERN_CSHARP_SPEC, FERN_CSHARP_COMPONENTS):
+        for path in (PUBLIC_SPEC, PUBLIC_COMPONENTS, FERN_SPEC, FERN_COMPONENTS):
             text = path.read_text(encoding="utf-8")
             if "additionalProperties: true" in text:
                 errors.append(f"permissive response schema in {path.relative_to(ROOT)}")

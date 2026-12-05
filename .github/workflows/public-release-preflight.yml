@@ -7,7 +7,12 @@ on:
       - "fern/**"
       - "packages/**"
       - "examples/**"
+      - "release/**"
+      - "postman/**"
+      - "README.md"
       - "CHANGELOG.md"
+      - "RELEASE_CHECKLIST.md"
+      - "SECURITY.md"
       - "scripts/release_preflight.py"
       - "scripts/generate_enterprise_sdks.py"
       - "scripts/render_fern_changelog.py"
@@ -22,7 +27,12 @@ on:
       - "fern/**"
       - "packages/**"
       - "examples/**"
+      - "release/**"
+      - "postman/**"
+      - "README.md"
       - "CHANGELOG.md"
+      - "RELEASE_CHECKLIST.md"
+      - "SECURITY.md"
       - "scripts/release_preflight.py"
       - "scripts/generate_enterprise_sdks.py"
       - "scripts/render_fern_changelog.py"
@@ -50,6 +60,8 @@ jobs:
         run: python -m pip install --disable-pip-version-check "PyYAML==6.0.2" "jsonschema==4.23.0" "pytest==8.3.3"
       - name: Validate public release inputs
         run: python scripts/release_preflight.py
+      - name: Validate generated SDK artifacts are current
+        run: python scripts/generate_enterprise_sdks.py --check
       - name: Validate rendered changelog is current
         run: python scripts/render_fern_changelog.py --check
       - name: Validate example fixtures are current

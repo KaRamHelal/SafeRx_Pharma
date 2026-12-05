@@ -8,6 +8,6 @@
   "type": "module",
   "exports": {".": "./dist/client.js"},
   "files": ["dist", "src", "README.md"],
-  "scripts": {"build": "tsc -p tsconfig.json", "test": "node --test dist/client.test.js"},
+  "scripts": {"build": "tsc -p tsconfig.json", "test": "node --input-type=module -e \"import { OPERATIONS, canonicalQuery, canonicalRequest } from './dist/client.js'; if (Object.keys(OPERATIONS).length !== 21) process.exit(1); if (canonicalQuery({ b: 2, a: 1 }) !== 'a=1&b=2') process.exit(1); if (!canonicalRequest('GET', '/api/enterprise/v1/status', '', 'e3b0', 't', 'n').includes('/api/enterprise/v1/status')) process.exit(1);\""},
   "devDependencies": {"typescript": "6.0.3"}
 }

@@ -3,8 +3,16 @@ title: C# SDK
 subtitle: Signed .NET client for the Enterprise API
 ---
 
+<Warning>
+Server-side use only. `SafeRxClient` signs every request with your Enterprise
+API key as the HMAC secret. Never embed this package or your API key in
+browser, Blazor WebAssembly, mobile, or other client-controlled code — doing
+so exposes your signing secret. Call the Enterprise API from your backend
+service and return only the results to client apps.
+</Warning>
+
 ```xml
-<PackageReference Include="SafeRx" Version="2.0.3" />
+<PackageReference Include="SafeRx" Version="3.3.5" />
 ```
 
 ```csharp

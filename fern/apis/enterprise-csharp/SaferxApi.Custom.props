@@ -1,6 +1,0 @@
-<Project>
-  <PropertyGroup>
-    <Description>SafeRx Enterprise API preview client</Description>
-    <PackageTags>saferx;enterprise-api;medication-safety;pharmacy</PackageTags>
-  </PropertyGroup>
-</Project>

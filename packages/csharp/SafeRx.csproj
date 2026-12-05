@@ -4,7 +4,7 @@
     <PackageId>SafeRx</PackageId>
     <Version>3.3.5</Version>
     <Authors>SafeRx</Authors>
-    <Description>Signing-aware SafeRx Enterprise API preview client.</Description>
+    <Description>Signed .NET client for the SafeRx Enterprise API.</Description>
     <PackageTags>saferx;enterprise-api;medication-safety</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://docs.saferx.online</PackageProjectUrl>

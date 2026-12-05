@@ -12,7 +12,8 @@
 2. Verify generated SDK artifacts:
    `python scripts/generate_enterprise_sdks.py --check`.
 3. Build the signing-aware Python, TypeScript, and C# artifacts. `packages/mcp-server`
-   is internal-only and is not built for publication here.
+   is a deprecated legacy adapter superseded by the hosted MCP server and is not
+   published.
 4. Run contract, signing, closed-schema, and package tests.
 5. Add a `## [X.Y.Z]` entry to `CHANGELOG.md` describing the release — `sdk-publish.yml`
    fails the publish if the tagged version has no matching entry. Then regenerate the
@@ -34,7 +35,7 @@ stable across releases, only its contents change). Publication is triggered only
 `gh workflow run sdk-publish.yml -R KaRamHelal/SafeRx_Pharma -f version=X.Y.Z`.
 
 - **npm (`saferx-pharma-sdk`): trusted publishing only, with no token.**
-  - The package's Trusted Publisher on npmjs.com (account `k_helal`, package Settings) is
+  - The package's Trusted Publisher on npmjs.com (package Settings) is
     user `KaRamHelal`, repository `SafeRx_Pharma`, workflow `sdk-publish.yml`, and no
     environment.
   - The job's GitHub `id-token` is exchanged for a one-time publish credential, and npm
@@ -43,7 +44,8 @@ stable across releases, only its contents change). Publication is triggered only
     2FA. If a publish fails with `OIDC token exchange error - package not found`, the
     Trusted Publisher's four values no longer match this repository or workflow file
     (renaming either breaks it).
-- **PyPI (`saferx-pharma`)** and **NuGet (`SafeRx`)** publish with the `PYPI_TOKEN` and
-  `NUGET_API_KEY` repository secrets.
+- **PyPI (`saferx-pharma`)** publishes with the `PYPI_TOKEN` repository secret.
+- **NuGet (`SafeRx`)** publishes via NuGet Trusted Publishing (OIDC through
+  `NuGet/login@v1` for user `SafeRx`), with no static NuGet API key secret.
 - Fern only builds the docs site (`docs-publish.yml`). Its SDK generator groups are not a
   publishing path.

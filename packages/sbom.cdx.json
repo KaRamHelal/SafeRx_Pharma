@@ -1,6 +1,46 @@
 {
   "bomFormat": "CycloneDX",
-  "components": [],
+  "components": [
+    {
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "saferx-pharma",
+      "purl": "pkg:pypi/saferx-pharma@3.3.5",
+      "type": "library",
+      "version": "3.3.5"
+    },
+    {
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "saferx-pharma-sdk",
+      "purl": "pkg:npm/saferx-pharma-sdk@3.3.5",
+      "type": "library",
+      "version": "3.3.5"
+    },
+    {
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "name": "SafeRx",
+      "purl": "pkg:nuget/SafeRx@3.3.5",
+      "type": "library",
+      "version": "3.3.5"
+    }
+  ],
   "metadata": {
     "component": {
       "name": "saferx-enterprise-sdks",

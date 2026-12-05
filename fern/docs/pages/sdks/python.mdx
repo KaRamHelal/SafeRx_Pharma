@@ -3,6 +3,12 @@ title: Python SDK
 subtitle: Signed Python client for the Enterprise API
 ---
 
+<Warning>
+Server-side use only. `SafeRxClient` signs every request with your Enterprise
+API key as the HMAC secret. Store your key in a secrets manager or server-side
+environment variable and never expose it in client-controlled environments.
+</Warning>
+
 ```bash
 pip install saferx-pharma
 ```

@@ -1,9 +1,8 @@
 name: Publish Enterprise SDKs
 
-# mcp-server is NOT published here: the backend's availability-state configuration
-# marks mcp-stdio as restricted/public_eligible:false. It was previously published to
-# npm in error (see public-package-catalog.yaml history); that live package is being
-# replaced by the hosted MCP surface and is not re-published from this workflow.
+# Only the Python, TypeScript, and C# SDKs are published here. The legacy stdio
+# MCP adapter under packages/mcp-server is deprecated in favor of the hosted
+# Streamable HTTP MCP endpoint and is never published from this workflow.
 
 on:
   push:

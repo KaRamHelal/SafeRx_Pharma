@@ -2,6 +2,10 @@
 
 Signed .NET client for the [SafeRx Enterprise API](https://docs.saferx.online).
 
+**Server-side use only.** This client signs every request with your API key
+as the HMAC secret -- never embed it in browser, Blazor WebAssembly, or
+client-controlled code.
+
 ```xml
 <PackageReference Include="SafeRx" Version="3.3.5" />
 ```
@@ -26,5 +30,10 @@ var result = await client.RequestAsync(
     idempotencyKey: "safety-check-001"
 );
 ```
+
+## Clinical & Licensing Notice
+
+- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and clinical decision support data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `blocked` states returned by the API.
+- **Licensing:** This SDK package is MIT-licensed. Hosted SafeRx Enterprise API access and clinical/registry data remain proprietary under [saferx.online/terms](https://saferx.online/terms).
 
 Full docs: https://docs.saferx.online
