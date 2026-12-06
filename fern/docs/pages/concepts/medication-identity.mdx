@@ -58,11 +58,18 @@ The registry holds three tiers of product, and the id prefix says which one
 | `semi` | `SRX-S-NNN-NNNNNN` | Medication-like products: supplements, vitamins and similar | Accepted |
 | `non_pharma` | `SRX-N-NNN-NNNNNN` | Registry products that are not medications | Refused: `422 product_tier.not_eligible_for_medication_workflow` |
 
-Every id has the pattern `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` (a parent id is the
-same with a `P-` prefix). Store and pass the id exactly as the API returned it;
-never strip or rewrite the tier letter. A `semi` id is accepted wherever a
-`pharma` id is. A well-formed `non_pharma` id passes the format check but is not a
-medication, so a medication workflow refuses it by tier.
+Every id has the pattern `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$`. Store and pass the
+id exactly as the API returned it; never strip or rewrite the tier letter. A
+`semi` id is accepted wherever a `pharma` id is. A well-formed `non_pharma` id
+passes the format check but is not a medication, so a medication workflow refuses
+it by tier.
+
+<Warning>
+`parent_sfrx_id` (`P-` followed by the family's anchor product's `sfrx_id`) is a
+display-only family grouping identifier and is **never** an ingredient-equivalence
+or substitution signal. Products sharing a `parent_sfrx_id` must not be treated as
+interchangeable.
+</Warning>
 
 ## A bare name: the default systemic variant
 
@@ -126,13 +133,20 @@ Every resolution carries `match`. Its `basis` says how the selection was made:
 | `offered_only` | Candidates offered, nothing selected | Yes |
 | `none` | Nothing found | Yes |
 
-For a selection, `evidence` says how the product relates to what you wrote, axis by axis
-(`name`, `strength`, `form`, `route`, `salt`, `release`):
-- `matched`: written, and the product agrees.
-- `inferred`: not written; the product supplies it. This is the resolver's assumption.
-- `unverified`: written, but the registry records nothing to check it against.
-- `conflict`: written and contradicted. This happens only through an `sfrx_id` you supplied.
-- `absent`: neither written nor recorded.
+For a selection, `evidence` says how the product relates to what you wrote, axis by axis:
+
+- `name` reports name-matching evidence:
+  - `exact`: exact match to a product or ingredient name.
+  - `variant`: matched through a normalized spelling variant or synonym.
+  - `partial`: matched part of the name.
+  - `approximate`: close-spelling match.
+  - `absent`: no name text was supplied (for example, lookup by `sfrx_id` alone).
+- `strength`, `form`, `route`, `salt`, and `release` each report:
+  - `matched`: written, and the product agrees.
+  - `inferred`: not written; the product supplies it. This is the resolver's assumption.
+  - `unverified`: written, but the registry records nothing to check it against.
+  - `conflict`: written and contradicted. This happens only through an `sfrx_id` you supplied.
+  - `absent`: neither written nor recorded.
 
 `strength_unit_inferred` names the unit assumed for a strength written without one
 (`metformin 500` → `mg`).
@@ -141,7 +155,7 @@ For a selection, `evidence` says how the product relates to what you wrote, axis
 
 SafeRx measures the resolver on a golden set. Every line in it is written from a known
 registry product, so its correct answer is a fact of the registry. On 2,367 lines from 398
-medicines (the medication registry):
+registry medicines:
 
 | `basis` | Selections | Wrong |
 |---|---|---|
@@ -186,7 +200,7 @@ medications are `status: ambiguous` with `candidates[]` and a `reason` in words.
 When the text names **different medicines** (two single-ingredient generics
 match equally well), nothing is selected: the medication is `status: ambiguous`
 with up to five `candidates[]`. If no new medication resolves, the safety check
-is `422 target_resolution_required` and its body carries the same structured
+is `422 enterprise.safety.target_resolution_required` and its body carries the same structured
 `medications[]` so the caller can choose.
 
 ## What was evaluated: `medications[]`
@@ -224,7 +238,7 @@ Malformed input is refused rather than guessed: more than 50 medications is
 
 Prescription lines read by OCR are resolved by the same rules, with each
 independent reading of the line as evidence; see
-[OCR prescription lifecycle](/concepts/ocr-lifecycle).
+[OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle).
 
 ## current vs. target medication roles
 

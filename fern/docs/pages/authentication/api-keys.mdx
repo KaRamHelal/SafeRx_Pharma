@@ -4,11 +4,11 @@ subtitle: Credential handling
 ---
 
 Your Enterprise key is both your account identifier and your HMAC signing
-secret — see [Authentication](/authentication/overview) for the exact
+secret — see [Authentication](/api-reference/authentication/overview) for the exact
 signing contract. There is no separate signing key to manage.
 
 You issue keys yourself in the Partner Portal (see
-[Developer access](/authentication/developer-portal)) on any plan. A key is
+[Developer access](/api-reference/authentication/developer-portal)) on any plan. A key is
 shown exactly once at issuance and cannot be retrieved again — only rotated.
 
 A key carries your organization's current plan. When the plan changes, or a
@@ -20,5 +20,5 @@ Store the key in your organization's secret manager and inject it at
 runtime. Rotate or revoke it in the Partner Portal; the old key is refused
 from that moment. Do not place it in
 a browser bundle, Postman collection, repository, issue, or support
-message — see [Server-side-only use](/security/overview) for why a
+message — see [Server-side-only use](/guides/security-compliance/security-overview#server-side-only-use) for why a
 browser-embedded key is a real exposure, not a theoretical one.

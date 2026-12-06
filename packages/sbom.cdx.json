@@ -10,9 +10,9 @@
         }
       ],
       "name": "saferx-pharma",
-      "purl": "pkg:pypi/saferx-pharma@3.3.5",
+      "purl": "pkg:pypi/saferx-pharma@3.3.6",
       "type": "library",
-      "version": "3.3.5"
+      "version": "3.3.6"
     },
     {
       "licenses": [
@@ -23,9 +23,9 @@
         }
       ],
       "name": "saferx-pharma-sdk",
-      "purl": "pkg:npm/saferx-pharma-sdk@3.3.5",
+      "purl": "pkg:npm/saferx-pharma-sdk@3.3.6",
       "type": "library",
-      "version": "3.3.5"
+      "version": "3.3.6"
     },
     {
       "licenses": [
@@ -36,16 +36,16 @@
         }
       ],
       "name": "SafeRx",
-      "purl": "pkg:nuget/SafeRx@3.3.5",
+      "purl": "pkg:nuget/SafeRx@3.3.6",
       "type": "library",
-      "version": "3.3.5"
+      "version": "3.3.6"
     }
   ],
   "metadata": {
     "component": {
       "name": "saferx-enterprise-sdks",
       "type": "application",
-      "version": "3.3.5"
+      "version": "3.3.6"
     }
   },
   "specVersion": "1.6",

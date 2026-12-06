@@ -10,11 +10,12 @@ pip install saferx-pharma
 ```
 
 ```python
+import os
 from saferx_pharma import SafeRxClient
 
 client = SafeRxClient(
     base_url="https://saferx.online/api/enterprise/v1",
-    api_key="YOUR_API_KEY",
+    api_key=os.environ["SAFERX_API_KEY"],
 )
 
 result = client.enterprise_safety_check(
@@ -29,7 +30,7 @@ result = client.enterprise_safety_check(
 
 ## Clinical & Licensing Notice
 
-- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and clinical decision support data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `blocked` states returned by the API.
+- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and clinical decision support data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `outcome.blocked` states returned by the API.
 - **Licensing:** This SDK package is MIT-licensed. Hosted SafeRx Enterprise API access and clinical/registry data remain proprietary under [saferx.online/terms](https://saferx.online/terms).
 
 Full docs: https://docs.saferx.online

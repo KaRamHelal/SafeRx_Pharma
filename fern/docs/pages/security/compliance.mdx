@@ -7,7 +7,7 @@ The public contract is allowlist-based and closed-schema: every response
 schema in this documentation is exactly what you'll receive, with
 `additionalProperties: false` enforced. It excludes credentials, private
 service topology, internal storage identifiers, and person-specific
-routing or accounting fields. See [Security overview](/security/overview)
+routing or accounting fields. See [Security overview](/guides/security-compliance/security-overview)
 for what that means for logging on your side.
 
 ## What SafeRx provides
@@ -31,7 +31,7 @@ for what that means for logging on your side.
   relying on a result. The API tells you review is required; it doesn't
   enforce that your integration honors it.
 - **Audit** — logging your own access and decisions, without capturing raw
-  patient data or credentials (see [Prohibited logging](/security/overview)).
+  patient data or credentials (see [Prohibited logging](/guides/security-compliance/security-overview#prohibited-logging)).
 
 This API is a bounded, closed-schema medical-education reference contract.
 It is not a substitute for your own compliance program, and using it does

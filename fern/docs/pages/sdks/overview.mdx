@@ -3,13 +3,38 @@ title: SDKs
 subtitle: Signing-aware Enterprise client sources
 ---
 
-The clients are generated from `openapi/enterprise-v1.yaml` and use the same operation IDs and HMAC request contract as the REST surface. All three are published and installable today.
+<Warning>
+Server-side use only. Every official SDK signs requests using your Enterprise
+API key as the HMAC secret. Never import, bundle, or embed a SafeRx SDK or your
+API key in browser, Blazor WebAssembly, mobile WebView, or any other
+client-controlled environment — call the Enterprise API from your backend and
+return only the results to client applications.
+</Warning>
 
-| Language | Package | Install |
-|---|---|---|
-| Python | [`saferx-pharma`](https://pypi.org/project/saferx-pharma/) | `pip install saferx-pharma` |
-| TypeScript | [`saferx-pharma-sdk`](https://www.npmjs.com/package/saferx-pharma-sdk) | `npm install saferx-pharma-sdk` |
-| C# | [`SafeRx`](https://www.nuget.org/packages/SafeRx) | `dotnet add package SafeRx` |
+The clients are generated from `openapi/enterprise-v1.yaml` and use the same
+operation IDs, canonical query/body hashing, bounded retry handling, and
+`saferx-hmac-sha256-v1` request contract as the REST surface. All three SDKs
+are published at release **`3.3.6`** and installable today.
+
+| Language | Package | Release | Install |
+|---|---|---|---|
+| Python | [`saferx-pharma`](https://pypi.org/project/saferx-pharma/) | `3.3.6` | `pip install saferx-pharma==3.3.6` |
+| TypeScript | [`saferx-pharma-sdk`](https://www.npmjs.com/package/saferx-pharma-sdk) | `3.3.6` | `npm install saferx-pharma-sdk@3.3.6` |
+| C# | [`SafeRx`](https://www.nuget.org/packages/SafeRx) | `3.3.6` | `dotnet add package SafeRx --version 3.3.6` |
 
 An issued Enterprise API key is still required to make requests — see
-[Developer access](/authentication/developer-portal).
+[Developer access](/api-reference/authentication/developer-portal).
+
+## Clinical disclaimer
+
+SafeRx provides pharmaceutical reference and clinical decision-support data for
+licensed healthcare workflows. It is **not a medical device**, does not provide
+medical advice or dispensing authorization, and does not replace qualified
+pharmacist or physician judgment. Callers must enforce `review.required` and
+`outcome.blocked` states returned by the API.
+
+## Licensing
+
+- **SDK packages & OpenAPI contract:** MIT-licensed.
+- **Hosted SafeRx Enterprise API & clinical/registry datasets:** Proprietary
+  under [saferx.online/terms](https://saferx.online/terms).

@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/KaRamHelal/SafeRx_Pharma/actions/workflows/public-release-preflight.yml"><img src="https://img.shields.io/github/actions/workflow/status/KaRamHelal/SafeRx_Pharma/public-release-preflight.yml?branch=main&style=flat-square&label=Preflight" alt="Public Release Preflight" /></a>
-  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.3.5"><img src="https://img.shields.io/badge/release-v3.3.5-059669?style=flat-square" alt="Release v3.3.5" /></a>
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.3.6"><img src="https://img.shields.io/badge/release-v3.3.6-065f46?style=flat-square" alt="Release v3.3.6" /></a>
   <a href="https://pypi.org/project/saferx-pharma/"><img src="https://img.shields.io/pypi/v/saferx-pharma?style=flat-square&label=PyPI&color=0f766e" alt="PyPI saferx-pharma" /></a>
   <a href="https://www.npmjs.com/package/saferx-pharma-sdk"><img src="https://img.shields.io/npm/v/saferx-pharma-sdk?style=flat-square&label=npm&color=0f766e" alt="npm saferx-pharma-sdk" /></a>
   <a href="https://www.nuget.org/packages/SafeRx"><img src="https://img.shields.io/nuget/v/SafeRx?style=flat-square&label=NuGet&color=0f766e" alt="NuGet SafeRx" /></a>
@@ -28,7 +28,7 @@
 
 ---
 
-This repository publishes the authoritative **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`21` live operations, `62` closed schemas), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
+This repository publishes the authoritative **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`21` live operations, `61` closed schemas), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
 
 Self-service keys for the `enterprise_free` tier are issued directly through the [Developer Portal](https://docs.saferx.online/api-reference/authentication/developer-portal).
 
@@ -37,7 +37,7 @@ Self-service keys for the `enterprise_free` tier are issued directly through the
 | Capability | What SafeRx Delivers |
 |---|---|
 | **6-Domain Clinical Safety (`schema_version: 2`)** | Drug–drug interactions (`ddi`), pregnancy &amp; lactation (`pllr`), `clinical_dose`, `food_interactions`, `meal_timing`, and `allergy` checks with bilingual `{en, ar}` findings, source evidence ratings, and fail-closed `blocked` / `review.required` gating. |
-| **Bilingual Egypt &amp; MENA Drug Registry** | Autocomplete, search, medication resolution, product detail, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` measured the medication registry tests. |
+| **Bilingual Egypt &amp; MENA Drug Registry** | Autocomplete, search, medication resolution, product detail, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` measured registry tests. |
 | **Prescription Photo OCR &amp; Review** | Dual-read prescription photo upload (`multipart/form-data`, up to `20 MiB`), unblended `reading` vs. `match` certainty, automated safety linkage, and per-line pharmacist review decisions. |
 | **eRx &amp; Batch Safety Workflows** | Structured e-prescription safety checks (`POST /erx/safety-checks`), 90-day stored check retrieval (`GET /safety/checks/{check_id}`), and asynchronous batch checks (up to `100` items). |
 | **Hosted MCP Server (Preview)** | Stateless Streamable HTTP Model Context Protocol endpoint (`2025-06-18`) exposing `8` bounded clinical tools for AI agents with zero local process setup. |
@@ -252,11 +252,10 @@ openapi/components.yaml     # Closed schemas (additionalProperties: false)
 packages/python/            # Generated Python SDK (saferx-pharma)
 packages/typescript/        # Generated TypeScript SDK (saferx-pharma-sdk)
 packages/csharp/            # Generated .NET 8 SDK (SafeRx)
-packages/mcp-server/        # Legacy stdio MCP adapter (deprecated)
 examples/enterprise/        # Schema-validated request/response fixtures
 postman/                    # Signed-request Postman collection
 fern/                       # Source for docs.saferx.online
-release/current.yaml        # Current public release manifest (v3.3.5)
+release/current.yaml        # Current public release manifest (v3.3.6)
 scripts/                    # Preflight, SDK generator & validators
 tests/                      # Contract, signing & schema test suite
 ```

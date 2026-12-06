@@ -4,7 +4,7 @@ export type EnterpriseOperation = {
   operationId: string; method: string; path: string; idempotencyRequired: boolean;
 };
 
-export const SDK_VERSION = "3.3.5";
+export const SDK_VERSION = "3.3.6";
 export const CLIENT_KIND = "typescript_sdk";
 export const SDK_LANGUAGE = "typescript";
 export const MAX_ATTEMPTS = 3;
@@ -48,9 +48,10 @@ export class SafeRxProblemDetailsError extends Error {
 function encode(value: string): string { return encodeURIComponent(value).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`); }
 export function canonicalQuery(query: RequestOptions["query"]): string {
   if (!query) return "";
-  const pairs: string[] = [];
-  for (const [key, raw] of Object.entries(query)) for (const value of Array.isArray(raw) ? raw : [raw]) pairs.push(`${encode(key)}=${encode(String(value))}`);
-  return pairs.sort().join("&");
+  const pairs: [string, string][] = [];
+  for (const [key, raw] of Object.entries(query)) for (const value of Array.isArray(raw) ? raw : [raw]) pairs.push([key, String(value)]);
+  pairs.sort(([ak, av], [bk, bv]) => (ak < bk ? -1 : ak > bk ? 1 : av < bv ? -1 : av > bv ? 1 : 0));
+  return pairs.map(([key, value]) => `${encode(key)}=${encode(value)}`).join("&");
 }
 function canonicalJson(value: unknown): string {
   if (value === null || typeof value !== "object") return JSON.stringify(value);
@@ -92,7 +93,16 @@ export function encodeMultipart(fields: Record<string, string | MultipartFile>):
 }
 
 export class SafeRxClient {
-  constructor(private readonly baseUrl: string, private readonly apiKey: string, private readonly clientName = "saferx-pharma-sdk", private readonly fetchImpl: typeof fetch = fetch) {}
+  private readonly baseUrl: string;
+  private readonly apiKey: string;
+  private readonly clientName: string;
+  private readonly fetchImpl: typeof fetch;
+  constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch) {
+    this.baseUrl = baseUrl;
+    this.apiKey = apiKey;
+    this.clientName = clientName;
+    this.fetchImpl = fetchImpl;
+  }
   async request(operationId: string, options: RequestOptions = {}): Promise<unknown> {
     const operation = OPERATIONS[operationId]; if (!operation) throw new Error(`Unknown Enterprise operation: ${operationId}`);
     let path = operation.path; for (const [key, value] of Object.entries(options.pathParams ?? {})) path = path.replace(`{${key}}`, encode(String(value)));

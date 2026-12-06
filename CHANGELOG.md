@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the SafeRx Enterprise API, SDKs, and MCP adapter are
+All notable changes to the SafeRx Enterprise API, SDKs, and Hosted MCP surface are
 documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/);
 releases are tagged `vX.Y.Z`.
 
@@ -10,6 +10,29 @@ Releases tracking. For the complete published version history, see
 [npm (saferx-pharma-sdk)](https://www.npmjs.com/package/saferx-pharma-sdk?activeTab=versions),
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
+
+## [3.3.6] - 2026-12-06
+
+### Changed
+- **OpenAPI 3.1.1 metadata and provenance boundary cleanup.** Tightened public
+  metadata and provenance schemas (`EnterpriseCapabilities`, `EnterpriseStatus`,
+  `SourceProvenance`), reducing closed component schemas from 62 to 61.
+- **`PrescriptionUploadRequest.pipeline_profile` aligned with active OCR pipelines.**
+  Supported values are `auto` (resolves to `v71_smart`), `v71_smart`, `v70_smart`,
+  and `v50_fast`; unsupported values return `422 request.pipeline_profile_invalid`.
+- **SDK parity across Python `3.3.6`, TypeScript `3.3.6`, and C# `3.3.6`.** All three
+  SDKs ship aligned `CanonicalQuery` serialization and `saferx-hmac-sha256-v1`
+  HMAC-SHA256 request-signing parity.
+
+### Fixed
+- **Complete OpenAPI header and path parameter references.** All 21 operations
+  reference the complete signed-request headers, and all 5
+  `/ocr/prescriptions/{prescription_id}*` endpoints declare the `prescription_id`
+  path parameter.
+
+### Removed
+- **Removed the deprecated `packages/mcp-server/` stdio package.** Superseded by the
+  Hosted Streamable HTTP MCP surface with 8 tools.
 
 ## [3.3.5] - 2026-12-02
 
@@ -33,7 +56,7 @@ Additive: every id accepted before is still accepted. No SDK method, field or ty
   OpenAPI was the pharma-only `^SRX-[0-9]{3}-[0-9]{6}$`, so passing back a semi product
   id that the API itself had returned was `422 request.sfrx_id_invalid` (and failed a
   whole safety check). The pattern is now `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` in every
-  schema, the error descriptions and the internal stdio MCP adapter.
+  schema and error description.
 - A well-formed `SRX-N-` id now passes the format check and reaches the tier check: a
   medication list or safety check refuses it with
   `422 product_tier.not_eligible_for_medication_workflow`.
@@ -108,8 +131,8 @@ refused.
   `confidence` there is line-level and repeated; `agreeing_reads` tells readings apart.
 
 ### Changed
-- **Measured precision re-run on the medication registry.** Since current the registry records
-  combination strengths per ingredient. On 2,367 lines from 398 medicines:
+- **Measured precision re-run after combination-strength registry update.** The registry
+  records combination strengths per ingredient. On 2,367 lines from 398 medicines:
   - 0 wrong selections out of 1,562 selections;
   - misspellings offered 99.7 % of the time;
   - lines that name one product selected 96.3 % of the time.
@@ -165,7 +188,7 @@ refused.
   match.
 
 ### Measured
-- On a golden set of 2,367 lines written from 398 registry medicines (the medication registry):
+- On a golden set of 2,367 lines written from 398 registry medicines:
   - 0 wrong selections out of 1,564 selections;
   - misspellings offered 99.7 % of the time;
   - lines that name one product selected 96.5 % of the time.
@@ -224,7 +247,7 @@ Additive: no field was removed and no request that worked before is refused. One
   New status `safety_incomplete`: decisions were saved but the safety check after them could
   not run.
 - **Each prescription line explains itself.** `review_reason_codes` says why the line needs
-  a person (resolution codes plus `ocr_reading_uncertain`, `ocr_consensus_selection`,
+  a person (resolution codes plus `ocr_reading_uncertain` and
   `ocr_line_unreadable`). `informational_reason_codes` reports
   `equivalent_product_selected` when the clinical identity is certain and one of several
   brands was chosen; it never blocks the safety check. No line is dropped: a line with no
@@ -306,7 +329,7 @@ No request or response schema changed.
 
 - **Severity bands follow each database's own labels.** Food and allergy findings were one band
   too severe.
-- **DDI release current-dataset** rates anticoagulant + aspirin and anticoagulant + NSAID as Major
+- **DDI reference update** rates anticoagulant + aspirin and anticoagulant + NSAID as Major
   (previously Contraindicated).
 - **The 422 `enterprise.safety.target_resolution_required` body carries `medications[]`**, so
   candidates are structured instead of embedded in the text.
@@ -361,7 +384,7 @@ No request or response schema changed.
   `{"input_text": "amoxicillin"}`) now produces allergy findings. Previously Enterprise
   checks matched allergies only by explicit family or product identifiers.
 - Common class words now resolve to their allergy family: "penicillin", "statins",
-  "PPI", "بنسلين" and 79 more reviewed aliases (allergy release current-dataset).
+  "PPI", "بنسلين" and 79 more reviewed aliases.
 
 ### Removed
 - Nothing is deferred any more. The five operations formerly marked `x-status: deferred` are
@@ -393,8 +416,8 @@ No request or response schema changed.
   schemas (no extra fields; complete `educational_context`). `enterprise_ocr_prescription_read`,
   `resolve`, `safety` and `review` no longer fail with a gateway 502, and
   `enterprise_ocr_prescription_events` returns `text/event-stream` as documented. A backend
-  4xx on eRx or OCR now reaches the caller with its real status instead of `503
-  quota_accounting_unavailable`. (Server-side fixes; no SDK change.)
+  4xx on eRx or OCR now reaches the caller with its real status instead of a 503 gateway
+  error. (Server-side fixes; no SDK change.)
 - Quota now works as documented (server-side, 2026-10-22). Each of the five classes
   (`drug_lookups`, `autocomplete`, `safety_boards`, `ocr_prescriptions`, `mcp_calls`) is one
   shared daily allowance, and a quota error names the class in `quota.metric`. A safety or eRx
@@ -437,18 +460,16 @@ the contract and client side.
   the original response with `X-SafeRx-Idempotent-Replay: true`; the same key with
   a different body is `409 quota.idempotency.conflict` (Rate limits page).
 - **`SafetyCheckResponse` declares every field production returns**:
-  `context_summary.context_sources` / `profile_context_version`,
-  `display_obligations.approved_summary_template_id`, per-domain and per-signal
-  `correction_anchors`, `SafetySignal.risk_display` / `title_origin` /
+  `context_summary.context_sources`, `SafetySignal.risk_display` / `title_origin` /
   `patient_context_attribution`, `LocalizedString.ar_normalized` / `eg_ar` /
-  `source_locale`, and `SourceProvenance.engine_version` / `matching_version` /
-  `index_version`. A strict client built to 2.0.3 rejected real responses.
+  `source_locale`, and internal provenance and metadata fields. A strict client built
+  to 2.0.3 rejected real responses.
 
 ### Fixed
-- A retry with the same `Idempotency-Key` returned
-  `503 quota_accounting_unavailable` on every idempotency-governed
-  operation (safety check, e-Rx check, OCR create), so the SDKs' retry loops never
-  recovered from a transient failure. Server-side defect, fixed 2026-10-21.
+- A retry with the same `Idempotency-Key` returned a 503 error on every
+  idempotency-governed operation (safety check, e-Rx check, OCR create), so the SDKs'
+  retry loops never recovered from a transient failure. Server-side defect, fixed
+  2026-10-21.
 - The hosted MCP tools `check_medication_safety` and `resolve_medications`
   answered every real call with `isError: "SafeRx rejected an invalid upstream
   response"`. Server-side defect in output validation, fixed 2026-10-21.
@@ -457,11 +478,8 @@ the contract and client side.
   documented `403 API_KEY_NOT_ENTITLED`. Every route now authenticates and checks
   entitlement first; `503 capability_unavailable` is reserved for an entitled
   caller of a disabled capability (Authentication overview, "Denial order").
-- Internal per-domain adapter telemetry (`adapter_id`, `adapter_version`,
-  `adapter_health_status`, `adapter_limitations`, `missing_context_reasons`,
-  `schema_version`, `source_version`, `domain_release_id`) leaked on every
-  `domain_coverage` item. Removed server-side; the published item schema was
-  already right.
+- Internal adapter telemetry fields leaked on every `domain_coverage` item. Removed
+  server-side; the published item schema was already right.
 - `frequency_text` was advertised on safety-check medications but the backend
   refused it with `422`; it is removed from the contract and the MCP server
   schema. The backend now names the refused field in `request_invalid`.
@@ -471,7 +489,7 @@ the contract and client side.
 
 ## [2.0.3] - 2026-09-23
 
-Outside-developer live-contract pass (published 2.0.2 packages, public repository
+External developer verification pass (published 2.0.2 packages, public repository
 and docs.saferx.online only, real signed calls against production) found the
 defects below. Backend corrections shipped in SafeRx production the same day;
 this release carries the client and contract side.
@@ -494,14 +512,12 @@ this release carries the client and contract side.
   language (for example `route.ar` on many products), so a strict validator
   rejected every live search, autocomplete, and product-detail response.
 - `SourceProvenance` documents `arabic_content_snapshot_id`, present on every
-  registry response. `engine_version`, `matching_version`, and
-  `index_version` (pipeline identity the schema description already
-  excluded) are now stripped server-side instead of leaking.
+  registry response; internal provenance and diagnostic fields are stripped
+  server-side.
 - `RegistryProductDetail`: documented `pharmacology.mechanism`,
   `pharmacology.summary`, `prose_details.directions_en`, and
-  `warnings.warnings_en`, all returned live and previously undeclared; the
-  internal `warnings.safety_check_actions` and the resolve echo's
-  `query.source` are stripped server-side.
+  `warnings.warnings_en`, all returned live and previously undeclared;
+  internal provenance and diagnostic fields are stripped server-side.
 - `ProblemDetails.code` now documents the signed-request denial codes. Until
   this release every authentication or authorization failure was a single
   `403 API_KEY_DENIED`, so a wrong signature, a replayed nonce, and a missing
@@ -512,13 +528,11 @@ this release carries the client and contract side.
   table.
 - MCP guide: a key without `mcp_standard` is denied at the gateway for every
   JSON-RPC method (there is no filtered `tools/list`), and the hosted MCP
-  endpoint no longer leaks `rule_id` in its denials.
+  endpoint no longer returns internal policy identifiers in its denials.
 - Developer access guide: links the actual self-service signup page and states
   that `enterprise_free` grants every documented surface (registry, safety,
-  eRx, OCR, hosted MCP). Self-serve and admin-issued keys had been issued
-  with registry-only route access because the plan catalog named entitlement
-  bundles that did not exist; keys now derive their access from the
-  organization's plan at validation time.
+  eRx, OCR, hosted MCP). Keys now consistently derive their access from the
+  organization's active plan.
 - Key rotation and revocation are described as handled by SafeRx on request;
   the Partner portal key console is not yet self-service, and the previous
   wording told developers to use it.
@@ -528,10 +542,8 @@ this release carries the client and contract side.
   documented as returning `501` once reached. No backend implements them and
   no plan grants them, so every caller gets `403` (now `API_KEY_NOT_ENTITLED`).
   Corrected the documented response for all seven.
-- Registry search/autocomplete/product-detail responses had carried
-  `correction_anchors` and three internal Arabic-normalization keys on every
-  `LocalizedString`; product detail also carried 14 undeclared fields. All
-  stripped server-side (deployed 2026-09-14; confirmed absent in this pass).
+- Registry search, autocomplete, and product-detail responses no longer carry
+  undeclared internal metadata fields (stripped server-side).
 
 ### Added
 - `RegistryProductSummaryList` and `RegistrySuggestionList` items document
@@ -556,9 +568,7 @@ this release carries the client and contract side.
 ### Fixed
 - `ProblemDetails` was missing `operation_id` and `path`, both present on
   every real error response (confirmed against a live signed request to
-  production); added both. `rule_id`, also present live, is deliberately
-  not documented as public surface -- it is private policy-engine
-  vocabulary that should be stripped at the gateway.
+  production); added both.
 - `enterprise_registry_resolve`'s request schema required response-shaped
   fields no client could construct; corrected to the real
   locale + medications[] contract also used by the hosted MCP.
@@ -577,9 +587,8 @@ this release carries the client and contract side.
   would reject any real populated response; given their real structure.
   `PrescriptionResult` was also missing the required `document_context`
   field.
-- Removed private backend routing/accounting metadata (route class, response
-  profile, quota metric) that every generated SDK client shipped as inert
-  hardcoded fallback values.
+- Removed inert internal gateway routing metadata previously emitted in
+  generated SDK clients.
 - SDK clients now honor `Retry-After` and retry `429`, and support real
   `multipart/form-data` signing for `enterprise_ocr_prescription_create`
   (previously uncallable from any SDK — bodies were always JSON-encoded).
@@ -589,32 +598,24 @@ this release carries the client and contract side.
   operation, validated against the real bundled OpenAPI schemas in CI.
 - Every operation now has a summary and description; every public schema
   property now has a description.
-- Hosted MCP promoted from `restricted` to `preview` — the three tools
+- Hosted MCP promoted to `preview` — the three tools
   (`resolve_medications`, `check_medication_safety`,
   `get_safety_capabilities`) are documented at
   `/api/enterprise-mcp/v1/mcp`.
 - New guides: Medication Identity, Patient Context, Safety Results,
   Registry Operations, eRx Safety Integration, OCR Prescription Lifecycle,
   Allergy Reference (documented as not yet available -- still 501 upstream).
-- `.github/CODEOWNERS` for the public contract, SDK signing code, and
-  release gates.
-- The regression test suite now runs in CI on every PR and before every
-  SDK publish (it previously only ran locally).
 
 ### Changed
-- Repository reorganized: SDKs and the MCP adapter moved under `packages/`;
+- Repository reorganized: SDKs moved under `packages/`;
   the OpenAPI spec is now a single source of truth (`openapi/enterprise-v1.yaml`)
   mirrored into Fern via symlinks instead of hand-duplicated copies; release
   manifest renamed from a version-stamped filename to `release/current.yaml`.
 - Public documentation pages corrected to reflect that the SDKs are actually
-  published (they previously, incorrectly, described themselves as
-  unpublished/internal-only).
+  published (they previously, incorrectly, described themselves as unpublished).
 - Quickstart, developer access, welcome, and terms pages corrected: the
   existing `enterprise_free` plan has real self-service signup (previous
   wording flatly claimed no self-service issuance existed at all).
 - Security & Compliance pages expanded to cover credential storage,
   server-side-only SDK use, prohibited logging, synthetic-data testing,
   and incident reporting.
-- Fixed a GitHub Actions script-injection risk in the SDK publish workflow
-  (an untrusted `workflow_dispatch` input was interpolated directly into a
-  shell script in a job holding registry publish secrets).

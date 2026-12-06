@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.02.2
-release_version: 3.3.5
+release_id: enterprise-v1-2026.12.06.1
+release_version: 3.3.6
 status: available
 publishable: true
 
@@ -7,14 +7,13 @@ api_contract:
   source: openapi/enterprise-v1.yaml
   openapi_version: 3.1.1
   operation_count: 21
-  deferred_operation_count: 0
   authentication: saferx-hmac-sha256-v1
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.3.5
-  typescript: saferx-pharma-sdk@3.3.5
-  csharp: SafeRx==3.3.5
+  python: saferx-pharma==3.3.6
+  typescript: saferx-pharma-sdk@3.3.6
+  csharp: SafeRx==3.3.6
 
 hosted_mcp:
   status: preview
@@ -36,6 +35,15 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.3.6 -- public contract hygiene and OpenAPI completeness: scrubbed internal
+    metadata and provenance fields from EnterpriseCapabilities, EnterpriseStatus,
+    EnterpriseCapabilityReference, EnterpriseOperationMetadata, and SourceProvenance;
+    aligned PrescriptionUploadRequest pipeline_profile with active pipelines (auto ->
+    v71_smart, v71_smart, v70_smart, v50_fast, deprecated aliases v5_fast/v7_smart,
+    and 422 request.pipeline_profile_invalid); completed signed-request header
+    references across all 21 operations and path parameter declarations for
+    prescription_id across all /ocr/prescriptions/{prescription_id}* operations.
   - >-
     3.3.5 -- documentation only: parent_sfrx_id is described as the family identifier
     ('P-' + the anchor product's sfrx_id), for display grouping only and never an
@@ -60,7 +68,7 @@ notes:
     3.3.0 -- additive. Every OCR line carries certainty (OcrLineCertainty): reading
     (value, per-field name/dose/unit, reads) and match (MedicationMatch: basis and
     evidence), never blended; each OCR reading carries agreeing_reads. Measured
-    resolution precision re-run on the medication registry (1,562 selections, 0 wrong).
+    resolution precision verified across 1,562 selections with 0 wrong selections.
   - >-
     3.2.0 -- additive. Every MedicationResolution carries match (MedicationMatch): basis
     (by_id, exact_product, exact_medicine_default_variant, equivalent_product,
@@ -95,7 +103,7 @@ notes:
     allergy, pass the result to check_medication_safety, and re-read the stored check. The
     REST API and SDK surfaces are unchanged.
   - >-
-    2.1.0 -- the five formerly deferred operations are live: allergy families, allergy
+    2.1.0 -- five additional operations are live: allergy families, allergy
     substance search (ingredients and products, English and Arabic) and allergy resolution
     (output feeds patient_context.allergies); every safety and eRx check is stored and returns
     check_id, readable for 90 days with GET /safety/checks/{check_id}; asynchronous safety
@@ -106,25 +114,17 @@ notes:
     structured prescription (prescription_ref, lines[], current_medications[],
     patient_context) mapped onto the safety check, and the response adds an erx echo;
     until 2.0.5 no documented eRx body could succeed. risk_display.raw_source_label is
-    nullable as production emits it; the five deferred operations declare the 503
-    capability_unavailable they return to entitled callers. Verified live 2026-10-21.
+    nullable as production emits it. Verified live 2026-10-21.
   - >-
-    operation_count reflects only operations with a complete, live-verified success
-    contract; deferred_operation_count lists operations with no backend implementation
-    and no entitlement grant on any plan (403 API_KEY_NOT_ENTITLED for every caller) and
-    therefore excluded from the public bundle, SDK clients, and docs until they have a
-    real success schema and evidence (see openapi/enterprise-v1.yaml x-status).
+    operation_count reflects operations with a complete, live-verified success contract.
   - >-
     2.0.4 -- enterprise_capabilities and enterprise_status are promoted to available
-    (live-verified 2026-10-21 with their real schemas); the five remaining deferred
-    operations deny unentitled callers with 403 API_KEY_NOT_ENTITLED and entitled callers
-    of a disabled capability with 503 capability_unavailable; a retry with the same
+    (live-verified 2026-10-21 with their real schemas); a retry with the same
     Idempotency-Key and body now returns the original result (X-SafeRx-Idempotent-Replay:
     true) and a different body is 409 quota.idempotency.conflict; SafetyCheckResponse
     declares every field production returns (context_sources, profile_context_version,
     approved_summary_template_id, correction_anchors, risk_display, title_origin,
-    patient_context_attribution, LocalizedString.ar_normalized/eg_ar/source_locale,
-    SourceProvenance.engine_version/matching_version/index_version).
+    patient_context_attribution, LocalizedString.ar_normalized/eg_ar/source_locale).
   - >-
     2.0.4 -- a safety-check or resolve medication may be given by sfrx_id alone;
     dose_text, route and dosage_form select the registry product; a bare name is
@@ -137,7 +137,7 @@ notes:
     2.0.3 -- Python and TypeScript clients re-sign every retry attempt (a reused nonce
     was rejected as a replay, so a retried 5xx ended as a hard denial); Postman
     collection rewritten to a working signer over reachable operations; contract
-    corrections from an outside-developer live-contract pass against production
+    corrections from an outside-developer verification pass against production
     (LocalizedString empty strings, provenance/pharmacology/warnings fields, the 401/403
     denial-code table). See CHANGELOG.md [2.0.3].
   - >-
@@ -146,12 +146,9 @@ notes:
     enterprise_free includes; the two prescription OCR tools also require
     ocr_prescription.
   - >-
-    The legacy stdio @saferx_pharma/mcp-server package remains restricted and
-    deprecated; it is not the supported MCP integration path.
-  - >-
     This manifest is the public release identity only. It does not describe any account,
     plan, or entitlement other than the existing self-service free plan.
   - >-
-    live-contract-verified 2026-09-23 with a real signed key against production, using only
+    End-to-end verified 2026-09-23 with a real signed key against production, using only
     the published packages, this repository, and docs.saferx.online (see CHANGELOG.md
     [2.0.3] for what that pass found and corrected).

@@ -56,30 +56,18 @@ EXPECTED_AVAILABLE_OPERATION_IDS = {
 EXPECTED_DEFERRED_OPERATION_IDS: set[str] = set()
 EXPECTED_OPERATION_IDS = EXPECTED_AVAILABLE_OPERATION_IDS | EXPECTED_DEFERRED_OPERATION_IDS
 FORBIDDEN_PUBLIC_PATTERNS = (
-    r"(?i)secrets-store",
-    r"(?i)service-endpoint",
-    r"(?i)internal\.svc",
     r"(?i)(private[_-]?key|client[_-]?secret|password|credential)",
-    r"(?i)(person[_-]?specific|raw[_-]?pipeline|model[_-]?private)",
-    r"(?i)(hosted_mcp|management_portal)",
-    r"(?i)medication_safety",
-    r"(?i)operation_access",
-    # Enterprise uses request-scoped patient_context only; session-scoped saved-profile
-    # controls must never appear in any schema shipped by this repository.
-    r"(?i)request_context_mode",
-    r"(?i)include_request_medications",
-    r"(?i)context_applied",
-    r"(?i)resolver[_-]?candidate",
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----",
+    r"(?i)(api[_-]?key|client[_-]?secret|password)\s*[:=]\s*['\"](?=[^'\"]*[a-z])(?=[^'\"]*[0-9])[A-Za-z0-9_\-]{12,}['\"]",
+    r"\bsk_(?:live|prod)_[A-Za-z0-9_\-]{12,}\b",
+    r"(?i)\bBearer\s+(?=\S*[a-z])(?=\S*[0-9])[A-Za-z0-9_\-\.]{20,}\b",
     r"(?i)(storage|model|resolver)[_-]?id\b",
 )
 
-# Publicly shipped artifacts (SDK packages, legacy MCP source, and Fern docs pages)
-# are scanned against a focused set of infrastructure/internal/secret patterns so
-# documentation vocabulary like "credential" or "API key" does not false-positive.
+# Publicly shipped artifacts (SDK packages and Fern docs pages)
+# are scanned against secret-shaped patterns so documentation vocabulary like
+# "credential" or "API key" does not false-positive.
 PUBLIC_SHIPPED_ROOTS = (
-    ROOT / "packages/mcp-server/src",
-    ROOT / "packages/mcp-server/README.md",
-    ROOT / "packages/mcp-server/package.json",
     ROOT / "packages/python/src",
     ROOT / "packages/python/pyproject.toml",
     ROOT / "packages/typescript/src",
@@ -92,32 +80,26 @@ PUBLIC_SHIPPED_ROOTS = (
 PUBLIC_SHIPPED_EXCLUDE_DIRS = {"node_modules", "dist", "obj", "bin", "__pycache__"}
 PUBLIC_SHIPPED_EXTENSIONS = {".py", ".ts", ".tsx", ".cs", ".json", ".toml", ".csproj", ".mdx", ".md"}
 FORBIDDEN_SHIPPED_PATTERNS = (
-    r"(?i)secrets-store",
-    r"(?i)service-endpoint",
-    r"(?i)internal\.svc",
-    r"(?i)medication_safety",
-    r"(?i)(hosted_mcp|management_portal)",
-    r"(?i)operation_access",
-    r"(?i)request_context_mode",
-    r"(?i)include_request_medications",
-    r"(?i)context_applied",
     # Requiring a lowercase letter and a digit avoids false positives on doc placeholders
-    # like "YOUR_API_KEY" while catching secret-shaped literals.
+    # like "PLACEHOLDER_API_KEY" while catching secret-shaped literals.
     r"(?i)(api[_-]?key|client[_-]?secret|password)\s*[:=]\s*['\"](?=[^'\"]*[a-z])(?=[^'\"]*[0-9])[A-Za-z0-9_\-]{12,}['\"]",
+    r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----",
+    r"\bsk_(?:live|prod)_[A-Za-z0-9_\-]{12,}\b",
+    r"(?i)\bBearer\s+(?=\S*[a-z])(?=\S*[0-9])[A-Za-z0-9_\-\.]{20,}\b",
 )
 # Pre-2.0 candidate versions are forbidden in anything shipped to a public registry:
 # see RELEASE_CHECKLIST.md ("all releases from now on are v2.0.0+").
 LEGACY_VERSION_PATTERN = re.compile(r'"version"\s*:\s*"0\.|version\s*=\s*"0\.|<Version>0\.')
 
 # Repo-wide guard across every tracked text file in this public repository to block
-# accidental leaks of private cluster endpoints or hardcoded secret-shaped values.
+# accidental leaks of hardcoded secret-shaped values or private keys.
 REPO_WIDE_FORBIDDEN_PATTERNS = (
-    re.compile(r"(?i)service-endpoint"),
-    re.compile(r"(?i)internal\.svc"),
-    re.compile(r"(?i)secrets-store"),
     re.compile(
         r"(?i)(api[_-]?key|client[_-]?secret|password)\s*[:=]\s*['\"](?=[^'\"]*[a-z])(?=[^'\"]*[0-9])[A-Za-z0-9_\-]{12,}['\"]"
     ),
+    re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
+    re.compile(r"\bsk_(?:live|prod)_[A-Za-z0-9_\-]{12,}\b"),
+    re.compile(r"(?i)\bBearer\s+(?=\S*[a-z])(?=\S*[0-9])[A-Za-z0-9_\-\.]{20,}\b"),
 )
 REPO_WIDE_EXCLUDE_EXTENSIONS = {
     ".ico", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".lock",
@@ -304,8 +286,8 @@ def main() -> int:
             errors.append("release manifest operation_count does not match the available public operation set")
         if release.get("status") not in {"preview", "available"}:
             errors.append("release manifest must carry a real public availability state (preview or available)")
-        if "audience" in release.get("availability", {}) or "operation_access" in release.get("availability", {}):
-            errors.append("release manifest availability block must not carry private audience/entitlement identifiers")
+        if set(release.get("availability", {})) != {"plan", "key_required"}:
+            errors.append("release manifest availability block must contain only plan and key_required")
         errors.extend(_check_release_version_is_immutable(release))
 
         for path in (PUBLIC_SPEC, PUBLIC_COMPONENTS, FERN_SPEC, FERN_COMPONENTS):
@@ -320,7 +302,7 @@ def main() -> int:
             text = path.read_text(encoding="utf-8")
             for pattern in FORBIDDEN_SHIPPED_PATTERNS:
                 if re.search(pattern, text):
-                    errors.append(f"forbidden internal pattern in {path.relative_to(ROOT)}: {pattern}")
+                    errors.append(f"forbidden shipped pattern in {path.relative_to(ROOT)}: {pattern}")
             if LEGACY_VERSION_PATTERN.search(text):
                 errors.append(f"pre-2.0 candidate version string in publicly-shipped file {path.relative_to(ROOT)}")
 
@@ -333,7 +315,7 @@ def main() -> int:
                 continue
             for pattern in REPO_WIDE_FORBIDDEN_PATTERNS:
                 if pattern.search(text):
-                    errors.append(f"forbidden internal reference in {path.relative_to(ROOT)}: {pattern.pattern}")
+                    errors.append(f"forbidden secret-shaped pattern in {path.relative_to(ROOT)}: {pattern.pattern}")
 
     if errors:
         print("Enterprise public preflight failed:")

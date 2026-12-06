@@ -6,22 +6,27 @@ subtitle: Signed Python client for the Enterprise API
 <Warning>
 Server-side use only. `SafeRxClient` signs every request with your Enterprise
 API key as the HMAC secret. Store your key in a secrets manager or server-side
-environment variable and never expose it in client-controlled environments.
+environment variable and never expose it in browser, mobile, or other
+client-controlled environments.
 </Warning>
 
+Current release: **`3.3.6`** ([PyPI](https://pypi.org/project/saferx-pharma/)).
+
 ```bash
-pip install saferx-pharma
+pip install saferx-pharma==3.3.6
 ```
 
 ```python
-from saferx_pharma import SafeRxClient
+import os
+from saferx_pharma import MultipartFile, SafeRxClient, SafeRxProblemDetailsError
 
 client = SafeRxClient(
     base_url="https://saferx.online/api/enterprise/v1",
-    api_key="YOUR_API_KEY",
+    api_key=os.environ["SAFERX_API_KEY"],
 )
 
 capabilities = client.enterprise_safety_capabilities()
+
 result = client.enterprise_safety_check(
     body={
         "locale": "en",
@@ -32,4 +37,68 @@ result = client.enterprise_safety_check(
 )
 ```
 
-The client exposes the OpenAPI operation IDs directly and raises a typed problem-details exception for non-success responses.
+## Request options and helpers
+
+Every OpenAPI `operationId` is exposed as a method on `SafeRxClient` (forwarding
+to `client.request(operation_id, ...)`). Supported keyword arguments:
+
+- `query` (`dict[str, Any] | None`): query parameters, percent-encoded and
+  sorted via `canonical_query` before signing.
+- `path_params` (`dict[str, Any] | None`): URL path parameter substitutions
+  (for example `{"sfrx_id": "..."}` or `{"prescription_id": "..."}`).
+- `body` (`Any`): JSON request body, serialized with deterministic key order.
+- `multipart` (`dict[str, Any] | None`): `multipart/form-data` fields and file
+  uploads using `MultipartFile(filename, content, content_type=...)` (mutually
+  exclusive with `body`). Signing hashes the exact raw multipart bytes sent.
+- `idempotency_key` (`str | None`): sent as `Idempotency-Key`; required for
+  `enterprise_safety_check`, `enterprise_erx_safety_check`,
+  `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`, and
+  reused across the client's bounded retry loop.
+
+```python
+# Query parameters
+matches = client.enterprise_registry_search(query={"q": "Augmentin", "limit": 5})
+
+# Path parameters
+detail = client.enterprise_registry_product_detail(
+    path_params={"sfrx_id": "SRX-101-000042"},
+)
+
+# Multipart OCR upload
+with open("prescription.jpg", "rb") as fh:
+    created = client.enterprise_ocr_prescription_create(
+        multipart={
+            "file": MultipartFile("prescription.jpg", fh.read(), "image/jpeg"),
+            "pipeline_profile": "auto",
+        },
+        idempotency_key="ocr-upload-001",
+    )
+```
+
+## Error handling
+
+Non-success responses raise `SafeRxProblemDetailsError` (subclass of
+`RuntimeError`) with typed RFC 9457 metadata:
+
+- `status`: HTTP status code (`int`)
+- `problem`: parsed problem-details object (`dict[str, Any]`)
+- `request_id`: correlation ID for support (`str | None`)
+- `retry_after`: server-supplied retry delay when present
+
+```python
+try:
+    result = client.enterprise_safety_check(body=payload, idempotency_key="chk-001")
+except SafeRxProblemDetailsError as exc:
+    print(exc.status, exc.request_id, exc.problem.get("code"))
+```
+
+## Clinical & licensing notice
+
+- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and clinical
+  decision-support data for licensed healthcare workflows. It is **not a medical
+  device**, does not provide medical advice or dispensing authorization, and
+  does not replace qualified pharmacist or physician judgment. Callers must
+  enforce `review.required` and `outcome.blocked` states returned by the API.
+- **Licensing:** This SDK package (`saferx-pharma`) is MIT-licensed. Hosted
+  SafeRx Enterprise API access and clinical/registry data remain proprietary
+  under [saferx.online/terms](https://saferx.online/terms).

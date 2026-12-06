@@ -2,7 +2,7 @@
 
 > Bilingual (English / Arabic) Medication Safety, Drug-Interaction & Clinical Decision Support (CDSS) API for pharmacies, hospital EHRs, e-prescribing platforms, and healthcare AI agents in Egypt and MENA.
 
-SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`21` live operations, `62` closed schemas with `additionalProperties: false`) over `https://saferx.online/api/enterprise/v1`, authenticated with per-request `saferx-hmac-sha256-v1` signing. Self-service API keys for the `enterprise_free` plan are available through the Developer Portal.
+SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`21` live operations, `61` closed schemas with `additionalProperties: false`) over `https://saferx.online/api/enterprise/v1`, authenticated with per-request `saferx-hmac-sha256-v1` signing. Self-service API keys for the `enterprise_free` plan are available through the Developer Portal.
 
 **Clinical Disclaimer:** SafeRx provides pharmaceutical reference and clinical decision support data for qualified healthcare workflows. It is not a medical device, does not grant dispensing authority, and does not replace licensed pharmacist or physician judgment. Integrating systems must enforce `review.required` and `outcome.blocked`.
 
@@ -17,13 +17,13 @@ SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`21` live 
 - [Rate Limits & Plans](https://docs.saferx.online/api-reference/authentication/rate-limits): Plan tiers, daily allowances, `Retry-After`, and idempotency rules.
 - [Hosted MCP Server (Preview)](https://docs.saferx.online/guides/ai-integration/mcp-server): Stateless Streamable HTTP MCP (`2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` exposing 8 clinical tools.
 - [AI Agent Integration Guide](https://docs.saferx.online/guides/integration-guides/ai-agent): Safely connecting LLMs and clinical agents to SafeRx.
-- [Changelog](https://docs.saferx.online/guides/changelog): Versioned release history through `v3.3.5`.
+- [Changelog](https://docs.saferx.online/guides/changelog): Versioned release history through `v3.3.6`.
 
 ## Core Repository Files
 
 - [OpenAPI 3.1.1 Specification](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/openapi/enterprise-v1.yaml): 21 live Enterprise API operations across registry, safety checks, eRx, allergy reference, and prescription OCR.
 - [Closed Schema Components](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/openapi/components.yaml): Strict `schema_version: 2` clinical safety result, medication resolution, OCR certainty, and RFC 9457 Problem Details schemas.
-- [Release Manifest](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/release/current.yaml): Canonical release version (`3.3.5`), SDK coordinates, and Hosted MCP tool inventory.
+- [Release Manifest](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/release/current.yaml): Canonical release version (`3.3.6`), SDK coordinates, and Hosted MCP tool inventory.
 - [Example Fixtures](https://github.com/KaRamHelal/SafeRx_Pharma/tree/main/examples/enterprise): Schema-validated bilingual request/response payloads.
 - [Security Policy](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/SECURITY.md): Responsible vulnerability reporting (`security@saferx.online`) and synthetic-data testing policy.
 

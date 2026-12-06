@@ -73,7 +73,7 @@ ambiguous between "not asked" and "asked, no allergies." When
 `allergy_state` is `has_entries`, populate `allergies[]` with free-text
 entries; `entry_type` tags each as `free_text`, `family`, or `product` to
 help matching. To turn what the patient said into entries that resolve reliably,
-use [`POST /allergies/resolve`](/concepts/allergy-reference) and pass each result's
+use [`POST /allergies/resolve`](/api-reference/core-concepts/allergy-reference) and pass each result's
 `patient_context_entry` unchanged.
 
 ## Diet, supplements, and fasting
@@ -95,5 +95,5 @@ The result's `patient_context` tells you whether any of this was used:
 or `none`, so only medication-level evaluation ran. Each finding's
 `based_on_context` names the fields that shaped it, and a domain that needed more
 context is `not_enough_context` with `missing_context` naming the fields — see
-[Safety results](/concepts/safety-results). The result never echoes your raw
+[Safety results](/api-reference/core-concepts/safety-results). The result never echoes your raw
 `patient_context` values back.

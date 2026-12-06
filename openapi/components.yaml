@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: 2.0.2-preview.1
+  version: "3.3.6"
 paths: {}
 components:
   securitySchemes:
@@ -909,10 +909,7 @@ components:
         than 50 medications is `422 request.collection_too_large`; an `sfrx_id` that does
         not match `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`. A
         well-formed `sfrx_id` that no product carries is not an error: the item reports
-        `sfrx_id_unknown`, and its text never rescues it. (This schema previously
-        required response-shaped fields -- educational_context, source_provenance,
-        review, summary -- that no client could construct; it matches the
-        medications[]/locale shape of the hosted MCP's resolve_medications tool.)
+        `sfrx_id_unknown`, and its text never rescues it.
       type: object
       required:
       - locale
@@ -1144,13 +1141,9 @@ components:
           type: boolean
       additionalProperties: false
     RegistryProductDetail:
-      description: Corrected against the real backend response contract --
-        the previous version of this schema used invented field names
-        (display_name/generic_name/generic_components) that don't match the
-        real response (tradename/generic), and typed pharmacology/prose_details/
-        warnings as always-empty objects, which would have rejected every real
-        response. price and in_stock are intentionally omitted, since this is
-        a curated educational reference, not a commerce/inventory API.
+      description: Full curated registry product record for a known sfrx_id.
+        Commerce and inventory fields (such as price and stock status) are
+        intentionally omitted; this is a curated pharmaceutical reference.
       type: object
       required:
       - request_id
@@ -1581,13 +1574,8 @@ components:
           $ref: '#/components/schemas/DisplayObligations'
       additionalProperties: false
     SafetyCapabilities:
-      description: Release and domain readiness metadata. Rebuilt to match the
-        real backend response contract -- the previous version of this schema
-        did not match the actual response shape at all. Fields present only
-        for internal/Browser
-        workflows (action_readiness.clinical_review, .dispensing_review;
-        runtime_cache, an app-preload caching implementation detail)
-        are intentionally omitted from this public projection.
+      description: Release and per-domain readiness metadata for the safety-check
+        capability.
       type: object
       additionalProperties: false
       required:
@@ -1649,21 +1637,13 @@ components:
       - generated_at_utc
       - request_id
       - trace_id
-      - policy_version
       - auth_scheme
-      - operation_group
-      - response_format_id
-      - quota_metric
       - available_operation_ids
-      - response_format_ids
       - quota_classes
       - capability_refs
       - operations
       - dependency_status
       - degraded
-      - stores_workflow_state
-      - clinical_intelligence_source
-      - source_provenance
       properties:
         metadata_kind:
           type: string
@@ -1674,22 +1654,10 @@ components:
           type: string
         trace_id:
           type: string
-        policy_version:
-          type: string
         auth_scheme:
           type: string
           const: api_key
-        operation_group:
-          type: string
-        response_format_id:
-          type: string
-        quota_metric:
-          type: string
         available_operation_ids:
-          type: array
-          items:
-            type: string
-        response_format_ids:
           type: array
           items:
             type: string
@@ -1711,13 +1679,6 @@ components:
             $ref: '#/components/schemas/EnterpriseDependencyStatus'
         degraded:
           type: boolean
-        stores_workflow_state:
-          type: boolean
-        clinical_intelligence_source:
-          type: string
-          const: owner_services_only
-        source_provenance:
-          $ref: '#/components/schemas/EnterpriseMetadataSourceProvenance'
     EnterpriseStatus:
       type: object
       additionalProperties: false
@@ -1726,21 +1687,13 @@ components:
       - generated_at_utc
       - request_id
       - trace_id
-      - policy_version
       - auth_scheme
-      - operation_group
-      - response_format_id
-      - quota_metric
       - available_operation_ids
-      - response_format_ids
       - quota_classes
       - capability_refs
       - operations
       - dependency_status
       - degraded
-      - stores_workflow_state
-      - clinical_intelligence_source
-      - source_provenance
       properties:
         metadata_kind:
           type: string
@@ -1751,22 +1704,10 @@ components:
           type: string
         trace_id:
           type: string
-        policy_version:
-          type: string
         auth_scheme:
           type: string
           const: api_key
-        operation_group:
-          type: string
-        response_format_id:
-          type: string
-        quota_metric:
-          type: string
         available_operation_ids:
-          type: array
-          items:
-            type: string
-        response_format_ids:
           type: array
           items:
             type: string
@@ -1788,13 +1729,6 @@ components:
             $ref: '#/components/schemas/EnterpriseDependencyStatus'
         degraded:
           type: boolean
-        stores_workflow_state:
-          type: boolean
-        clinical_intelligence_source:
-          type: string
-          const: owner_services_only
-        source_provenance:
-          $ref: '#/components/schemas/EnterpriseMetadataSourceProvenance'
     EnterpriseCapabilityReference:
       type: object
       additionalProperties: false
@@ -1802,8 +1736,6 @@ components:
       - capability_ref
       - status
       - operation_ids
-      - response_format_ids
-      - quota_metrics
       properties:
         capability_ref:
           type: string
@@ -1813,22 +1745,12 @@ components:
           type: array
           items:
             type: string
-        response_format_ids:
-          type: array
-          items:
-            type: string
-        quota_metrics:
-          type: array
-          items:
-            type: string
     EnterpriseCapabilityState:
       type: string
       enum:
       - implemented
       - degraded
       - unavailable
-      - deferred
-      - scaffolded
     EnterpriseDependencyStatus:
       type: object
       additionalProperties: false
@@ -1865,27 +1787,6 @@ components:
           type: boolean
         review_state_required:
           type: boolean
-    EnterpriseMetadataSourceProvenance:
-      type: object
-      additionalProperties: false
-      required:
-      - route_policy_contract
-      - response_formats_contract
-      - quota_metrics_contract
-      - activation_contract
-      properties:
-        route_policy_contract:
-          type: string
-          const: public-contract
-        response_formats_contract:
-          type: string
-          const: public-contract
-        quota_metrics_contract:
-          type: string
-          const: public-contract
-        activation_contract:
-          type: string
-          const: public-contract
     EnterpriseOperationMetadata:
       type: object
       additionalProperties: false
@@ -1893,10 +1794,6 @@ components:
       - operation_id
       - method
       - path
-      - operation_group
-      - auth_policy
-      - response_format_id
-      - quota_metric
       - capability_ref
       - display_obligations
       - idempotency_required
@@ -1907,14 +1804,6 @@ components:
         method:
           type: string
         path:
-          type: string
-        operation_group:
-          type: string
-        auth_policy:
-          type: string
-        response_format_id:
-          type: string
-        quota_metric:
           type: string
         capability_ref:
           type: string
@@ -1965,7 +1854,7 @@ components:
             $ref: '#/components/schemas/EvidenceReference'
         allergy_release_id:
           type: string
-          description: The allergy release every item was read from (for example V1.2.26).
+          description: The allergy release identifier every item was read from.
     AllergyFamilyRef:
       type: object
       additionalProperties: false
@@ -2342,10 +2231,9 @@ components:
     SafetyCheckBatchRequest:
       type: object
       additionalProperties: false
-      description: An asynchronous batch of Enterprise safety checks (2026-10-25). Each item is evaluated
+      description: An asynchronous batch of Enterprise safety checks. Each item is evaluated
         exactly like POST /safety/checks (batch-level locale, requested_domains and patient_context apply
-        unless the item sets its own). Charged one safety_boards unit per evaluated item; at most 100 items
-        (request_size_limits).
+        unless the item sets its own). Charged one safety_boards unit per evaluated item; at most 100 items.
       required:
       - requested_domains
       - items
@@ -2512,11 +2400,13 @@ components:
           type: string
           format: binary
         pipeline_profile:
-          description: Which OCR pipeline to use. v5_fast trades accuracy for
-            speed; v7_smart trades speed for accuracy; auto lets the platform
-            choose.
+          description: Which OCR pipeline to use. Active pipelines are `auto`
+            (default, routes to `v71_smart`), `v71_smart`, `v70_smart`, and
+            `v50_fast`. `v5_fast` and `v7_smart` are deprecated
+            backward-compatibility aliases. Any other value returns
+            `422 request.pipeline_profile_invalid`.
           type: string
-          enum: [v5_fast, v7_smart, auto]
+          enum: [auto, v50_fast, v70_smart, v71_smart, v5_fast, v7_smart]
           default: auto
         source:
           description: Caller-declared source label for this upload, used for
@@ -2574,11 +2464,8 @@ components:
         source_provenance: {$ref: '#/components/schemas/SourceProvenance'}
         review: {$ref: '#/components/schemas/ReviewState'}
     PrescriptionResult:
-      description: candidate_medications and document_context were corrected
-        against the real backend response contract -- candidate_medications was
-        typed as an always-empty object, which would have rejected every real
-        response once resolution had actually run, and document_context was
-        missing entirely despite being required.
+      description: Current workflow state, transition history, document context,
+        and candidate medications for an OCR prescription workflow.
       type: object
       additionalProperties: false
       required: [request_id, prescription_id, workflow_id, status, created_at, updated_at, transitions, locale, educational_context, source_provenance, review, candidate_medications, document_context, display_obligations]
@@ -2836,15 +2723,15 @@ components:
                 type: string
               review_reason_codes:
                 description: >-
-                  Why the line needs review (3.1.0). The medication-resolution codes
+                  Why the line needs review. Includes medication-resolution codes
                   (`ambiguous_candidates`, `ocr_readings_disagree`, `lookalike_risk`,
                   `strength_not_available`, `form_not_available`, `route_not_available`,
                   `salt_not_available`, `release_not_available`, `approximate_name_match`,
-                  `default_variant_selected`, `unmapped_medication`, ...) and the reading's
-                  own: `ocr_reading_uncertain` (the two reads disagree; reading certainty
-                  below 0.9), `ocr_consensus_selection` (the AI judge disagreed with the registry
-                  search), `ocr_line_unreadable` (nothing legible was read). Empty when no
-                  review is needed. New codes may be added.
+                  `default_variant_selected`, `unmapped_medication`, ...) and OCR reading
+                  codes such as `ocr_reading_uncertain` (the reads disagree; reading
+                  certainty below 0.9) and `ocr_line_unreadable` (nothing legible was
+                  read), as well as secondary verification conflicts requiring human
+                  confirmation. Empty when no review is needed. New codes may be added.
                 type: array
                 items:
                   type: string
@@ -3078,24 +2965,6 @@ components:
         arabic_content_snapshot_id:
           description: Arabic content snapshot used for the Arabic text in this
             response, when the response carries registry content.
-          type:
-          - string
-          - 'null'
-        engine_version:
-          description: Release identifier of the clinical model that produced the
-            content, or null when none applies. (Declared 2.0.4.)
-          type:
-          - string
-          - 'null'
-        matching_version:
-          description: Version of the medication resolver that identified the
-            products, or null. (Declared 2.0.4.)
-          type:
-          - string
-          - 'null'
-        index_version:
-          description: Identifier of the registry search artifact used, or null.
-            (Declared 2.0.4.)
           type:
           - string
           - 'null'
@@ -3350,9 +3219,7 @@ components:
             enterprise_api for calls made through this API.
           type: string
           enum:
-          - browser
           - enterprise_api
-          - partner_api
         locale:
           $ref: '#/components/schemas/Locale'
         educational_context:
@@ -3377,10 +3244,7 @@ components:
               - 'null'
         candidates:
           description: Ranked resolution candidates. Empty means no confident
-            match was found -- do not treat that as "no product exists." Rebuilt
-            to match the real backend response contract -- the previous version
-            invented a {sfrx_id, label, score} shape no real response ever
-            returned.
+            match was found -- do not treat that as "no product exists."
           type: array
           items:
             type: object
@@ -3452,11 +3316,10 @@ components:
                   $ref: '#/components/schemas/LocalizedString'
               equivalent_candidates:
                 description: Other registry listings that are the same medicine
-                  as this candidate, each with the reason. Today this lists the
-                  same product in other pack sizes, published beside the selected
-                  candidate (pack-size listings are one medicine and are selected
-                  without a review code). Empty for other candidates. (3.1.0;
-                  until 3.0.1 this was enterprise-declared as an array of strings.)
+                  as this candidate, each with the reason. Lists the same product
+                  in other pack sizes, published beside the selected candidate
+                  (pack-size listings are one medicine and are selected without a
+                  review code). Empty for other candidates.
                 type: array
                 items:
                   type: object
@@ -3529,8 +3392,7 @@ components:
         display_obligations:
           $ref: '#/components/schemas/DisplayObligations'
     EnterpriseSafetyCheckResult:
-      description: 'Public Enterprise safety-check result, schema_version 2 (2026-10-26). Built field by field by packages/common/safety_public_v2.py;
-        every text is exactly {en, ar}; a value the sources do not state is null. Decision: docs/decisions/2026-10-26--enterprise-safety-response-v2-in-place.md.'
+      description: 'Public Enterprise safety-check result (schema_version 2). Every localized text object is {en, ar}; values not stated by the clinical reference sources are null.'
       type: object
       additionalProperties: false
       required:

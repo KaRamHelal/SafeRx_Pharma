@@ -1,12 +1,23 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: 2026.07.28
+  version: "3.3.6"
   summary: Contract-first medication intelligence for enterprise integrations
-  description: The current SafeRx Enterprise developer surface for registry lookup and
+  description: >-
+    The current SafeRx Enterprise developer surface for registry lookup and
     medication safety review, allergy reference, and prescription OCR workflows.
     Responses are bilingual, bounded, and closed-schema. Access requires an issued
     Enterprise API key with the route entitlement for the requested operation.
+    Server-side use only: every request is authenticated with HMAC-SHA256 using
+    your API key as the signing secret — never embed API keys or signing logic in
+    browser, mobile, or client-controlled code.
+    Clinical decision-support reference only: SafeRx Enterprise is not a medical
+    device and does not provide medical advice, diagnosis, treatment, or dispensing
+    authorization; all outputs require qualified professional judgment and callers
+    must enforce `review.required` and `outcome.blocked` states returned by the API.
+    Open-source SDK packages in the developer repository are MIT-licensed, whereas
+    the SafeRx Enterprise API service, reference datasets, and clinical content are
+    governed by proprietary API terms (https://saferx.online/terms).
   termsOfService: https://saferx.online/terms
   contact:
     name: SafeRx API Support
@@ -74,10 +85,9 @@ paths:
       operationId: enterprise_capabilities
       summary: List the Enterprise operations and capabilities available to this key
       description: Account-level capability metadata -- every Enterprise operation with
-        its activation state, the response profiles and quota classes that apply to the
-        calling key, and dependency health. Makes no clinical claim. Promoted in 2.0.4
-        after live verification; use `enterprise_safety_capabilities` for safety-domain
-        readiness.
+        its activation state, the quota classes that apply to the
+        calling key, and dependency health. Makes no clinical claim. Use
+        `enterprise_safety_capabilities` for safety-domain readiness.
       responses:
         '200':
           description: Capability metadata for the calling key
@@ -183,7 +193,7 @@ paths:
       summary: Current Enterprise service status for this key
       description: Dependency health and degradation flags for the Enterprise API as seen
         by the calling key, with the same operation metadata as `enterprise_capabilities`.
-        Makes no clinical claim. Promoted in 2.0.4 after live verification.
+        Makes no clinical claim.
       responses:
         '200':
           description: Service status for the calling key
@@ -372,6 +382,9 @@ paths:
         double-evaluate the same prescription.
       x-idempotency-required: true
       parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
       - $ref: ./components.yaml#/components/parameters/idempotencyKey
       requestBody:
         required: true
@@ -513,6 +526,9 @@ paths:
       x-entitlement-required: ocr_prescription
       x-idempotency-required: true
       parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
       - $ref: ./components.yaml#/components/parameters/idempotencyKey
       requestBody:
         required: true
@@ -539,6 +555,17 @@ paths:
         `enterprise_ocr_prescription_events` rather than assuming a fixed
         processing time.
       x-entitlement-required: ocr_prescription
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - name: prescription_id
+        in: path
+        required: true
+        description: Identifier for the prescription workflow returned by enterprise_ocr_prescription_create.
+        schema:
+          type: string
+          minLength: 1
       responses:
         '200':
           description: OCR prescription workflow result
@@ -556,6 +583,17 @@ paths:
         prescription, as an alternative to polling
         `enterprise_ocr_prescription_read`.
       x-entitlement-required: ocr_prescription
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - name: prescription_id
+        in: path
+        required: true
+        description: Identifier for the prescription workflow returned by enterprise_ocr_prescription_create.
+        schema:
+          type: string
+          minLength: 1
       responses:
         '200':
           description: OCR prescription events
@@ -576,6 +614,17 @@ paths:
         `enterprise_registry_resolve`, with each independent reading of the line
         as evidence.
       x-entitlement-required: ocr_prescription
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - name: prescription_id
+        in: path
+        required: true
+        description: Identifier for the prescription workflow returned by enterprise_ocr_prescription_create.
+        schema:
+          type: string
+          minLength: 1
       requestBody:
         required: true
         content:
@@ -602,6 +651,17 @@ paths:
         (`enterprise_ocr_prescription_review`). This call reports the state and
         does not start a new check.
       x-entitlement-required: ocr_prescription
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - name: prescription_id
+        in: path
+        required: true
+        description: Identifier for the prescription workflow returned by enterprise_ocr_prescription_create.
+        schema:
+          type: string
+          minLength: 1
       requestBody:
         required: true
         content:
@@ -647,6 +707,17 @@ paths:
           verified, or the safety check could not run (the decisions are saved). Post again.
         - `404 NOT_FOUND`: no such prescription for this organization.
       x-entitlement-required: ocr_prescription
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - name: prescription_id
+        in: path
+        required: true
+        description: Identifier for the prescription workflow returned by enterprise_ocr_prescription_create.
+        schema:
+          type: string
+          minLength: 1
       requestBody:
         required: false
         content:

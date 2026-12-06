@@ -22,7 +22,7 @@ empty response as correct, not as an error.
 
 The hosted MCP is reached through the same gateway as the REST API and is
 authenticated the same way: a signed Enterprise API key
-(`saferx-hmac-sha256-v1`, see [Authentication](/authentication/overview)) with
+(`saferx-hmac-sha256-v1`, see [Authentication](/api-reference/authentication/overview)) with
 the `mcp_standard` entitlement enabled on the key. OAuth/OIDC is the preferred
 long-term credential mode for hosted MCP clients; API-key compatibility is
 supported today.
@@ -85,7 +85,7 @@ the REST [`enterprise_safety_check`](/api-reference) operation.
 Treat the response the same way you would a REST safety-check response: surface
 `outcome`, `domains`, `findings`, `review` and the `disclaimer` to the end user,
 and never reduce it to a bare `safe: true/false` claim. See
-[Safety results](/concepts/safety-results) for the full result shape.
+[Safety results](/api-reference/core-concepts/safety-results) for the full result shape.
 
 ### `get_safety_capabilities`
 
@@ -128,12 +128,12 @@ characters is required; it cannot list or export the vocabulary.
 - Backend operation: `GET /allergies/substances` (same contract as
   `enterprise_allergy_substances`)
 - Output: `AllergySubstanceList`
-- `kinds` narrows the result to any of `family`, `ingredient`, `product`
+- `kind` narrows the result to `family`, `ingredient`, or `product`
 
 ```json title="Input"
 {
   "q": "amox",
-  "kinds": ["ingredient"],
+  "kind": "ingredient",
   "limit": 5
 }
 ```
@@ -165,7 +165,7 @@ A typical agent flow is: `resolve_allergies` for what the patient reports, then
 Starts reading a prescription photo. The image is patient data and is kept under
 the same retention policy as a REST OCR upload: the prescription, its photo and its OCR
 results are deleted 90 days after upload (see
-[OCR prescription lifecycle](/concepts/ocr-lifecycle#retention)).
+[OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle#retention)).
 
 - Backend operation: `POST /ocr/prescriptions` (same contract as
   `enterprise_ocr_prescription_create`; the tool sends your image as its
@@ -179,7 +179,7 @@ results are deleted 90 days after upload (see
 - `mime_type`: `image/jpeg`, `image/png`, `image/webp`, `image/heic` or
   `image/heif`. It must match the image's content (magic bytes); a mismatch is
   refused before anything is sent or charged.
-- `pipeline_profile` (optional): `auto` (default), `v50_fast` or `v70_smart`
+- `pipeline_profile` (optional): `auto` (default, routes to `v71_smart`), `v50_fast`, `v70_smart`, or `v71_smart`
 
 ```json title="Input"
 {
@@ -217,7 +217,7 @@ medicines before passing them to `check_medication_safety`.
 
 Stop polling at a terminal status (`completed`, `failed`, `cancelled`, `expired`)
 or at `awaiting_review`; `reason_code` explains a result without medications. See
-[OCR prescription lifecycle](/concepts/ocr-lifecycle) for the full result shape.
+[OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle) for the full result shape.
 
 ## Structured output
 
@@ -235,7 +235,7 @@ Enterprise API."`) — do not parse it for data; read `structuredContent`.
 ## Quotas, timeouts, and retries
 
 MCP calls draw from the same daily `mcp_calls` allowance as your plan (see
-[Rate limits](/authentication/rate-limits)); each tool call counts as one
+[Rate limits](/api-reference/authentication/rate-limits)); each tool call counts as one
 unit regardless of which tool. `tools/list` calls are metadata reads and do
 not draw down that allowance. A `submit_prescription_ocr` call also counts
 one OCR page from your `ocr_prescriptions` allowance, exactly like a REST scan;
@@ -245,7 +245,8 @@ recorded as one prescription read, exactly like a REST `enterprise_ocr_prescript
 which may be up to 7 MiB. On a transient upstream failure the tool
 returns an MCP error result rather than a partial clinical answer — no
 clinical conclusion is returned on failure. Apply the same bounded-retry and
-`Idempotency-Key` guidance as the REST API for `check_medication_safety`.
+`Idempotency-Key` guidance as the REST API for `check_medication_safety` and
+`submit_prescription_ocr`.
 
 ## What is intentionally absent
 
@@ -262,10 +263,3 @@ Point any MCP-Streamable-HTTP-capable client at the endpoint above with your
 signed Enterprise API key. Keep the key and its signing material server-side
 only — never place it in a prompt, a client-side agent configuration synced to
 a browser, or logged tool output.
-
-## Legacy stdio package
-
-The previously published `@saferx_pharma/mcp-server` stdio adapter is
-deprecated in favor of this hosted endpoint. It is not the supported MCP
-integration path going forward; new integrations should use the hosted
-Streamable HTTP endpoint documented above.

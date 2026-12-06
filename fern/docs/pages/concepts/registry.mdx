@@ -21,7 +21,7 @@ result shape.
 `enterprise_registry_search` — use it for typeahead, not as a substitute for
 a real search or a resolution call. Charging autocomplete traffic against a
 search budget is why the two are billed as separate quota classes (see
-[Limits and retries](/authentication/rate-limits)).
+[Limits and retries](/api-reference/authentication/rate-limits)).
 
 ## Field names
 
@@ -46,6 +46,12 @@ availability for this specific product), and loosely-structured educational
 content (`pharmacology`, `prose_details`, `warnings`) whose exact shape
 varies by product. This is a curated educational reference, not a
 commerce/inventory API — there's no price or stock-level field.
+
+<Warning>
+`parent_sfrx_id` is a display-only family grouping identifier and is **never** an
+ingredient-equivalence or substitution signal. Products sharing a `parent_sfrx_id`
+must not be treated as interchangeable.
+</Warning>
 
 ## Ingredients
 

@@ -49,8 +49,8 @@ calls use one index, so they can't disagree.
 - **Ingredients keep their own families.** A combination product's families are never
   attributed to each of its components. For example, trimethoprim is not reported as a
   sulfonamide because it is sold combined with sulfamethoxazole.
-- **No curated reference data identifiers are returned.** Ingredients are named by an opaque, stable
-  `substance_id` that resolve accepts.
+- **Opaque substance identifiers.** Ingredients are named by an opaque, stable
+  `substance_id` that resolve accepts; no third-party database identifiers are returned.
 - **Search is bounded.** `q` must be 2-80 characters, `limit` is at most 20, and `cursor`
   stops 100 results deep. There is no empty-query browse.
 

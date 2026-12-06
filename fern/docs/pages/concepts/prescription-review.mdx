@@ -6,7 +6,7 @@ subtitle: Completing a prescription that waits for a person
 A prescription whose `status` is `awaiting_review` has at least one line that
 SafeRx would not decide on its own: the reads disagreed, the line touches a
 look-alike pair, no product has what was read, or nothing legible was read
-(see [OCR prescription lifecycle](/concepts/ocr-lifecycle)). Those lines have
+(see [OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle)). Those lines have
 `review_required: true` and say why in `review_reason_codes`. Lines read with
 certainty are already resolved and need nothing from you.
 

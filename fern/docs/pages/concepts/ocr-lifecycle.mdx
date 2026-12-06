@@ -36,10 +36,14 @@ Requires `Idempotency-Key`. Returns `202` immediately with a
 `prescription_id` and initial `status` (`accepted` or `processing`) — the
 image has not been processed yet.
 
+Active `pipeline_profile` values are `auto` (default, which selects `v71_smart`),
+`v71_smart`, `v70_smart`, and `v50_fast`; invalid values return
+`422 request.pipeline_profile_invalid`.
+
 <Note>
 This is the one Enterprise operation with a `multipart/form-data` body. The
 request signature covers the exact raw multipart bytes sent, the same rule
-as every other content type — see [Authentication](/authentication/overview).
+as every other content type — see [Authentication](/api-reference/authentication/overview).
 All three SDKs build this correctly; if you're hand-rolling requests, sign
 the literal bytes you send, not a JSON re-encoding of the form fields.
 </Note>
@@ -55,7 +59,7 @@ than assuming a fixed processing time. The result carries `status`,
 | `status` | Meaning |
 |---|---|
 | `accepted`, `artifact_validating`, `queued`, `processing`, `ocr_running`, `resolving_medications`, `safety_running` | In progress. Keep polling |
-| `awaiting_review` | A person must decide one or more lines. See [Prescription review](/concepts/prescription-review) |
+| `awaiting_review` | A person must decide one or more lines. See [Prescription review](/api-reference/core-concepts/prescription-review) |
 | `safety_incomplete` | Review decisions were saved, but the safety check after them could not run. Post the review again |
 | `completed`, `failed`, `cancelled`, `expired` | Terminal. Read `reason_code` |
 
@@ -158,7 +162,7 @@ Each line carries `certainty`, with two parts that SafeRx never blends into one 
 - **`reading`: was the line read as written?** It is the per-field breakdown behind
   `winner.confidence`, and `reads` is the number of reads compared (1 or 2).
 - **`match`: how was the product chosen?** It is the same `MedicationMatch` that
-  [medication resolution](/concepts/medication-identity) returns. The precision of each
+  [medication resolution](/api-reference/core-concepts/medication-identity) returns. The precision of each
   `basis` is measured and published there.
 - **`agreeing_reads` on each reading** tells two readings apart. With two reads, 2 means
   both reads agreed on it, and 1 means it is one read's version against the other's.
@@ -191,7 +195,7 @@ certainty, as documented; `final_score` is unchanged.
 ### How a line is resolved
 
 Every line is resolved by the same rules as `enterprise_registry_resolve`
-([Medication identity](/concepts/medication-identity)), with each reading of
+([Medication identity](/api-reference/core-concepts/medication-identity)), with each reading of
 the line as evidence. The read dose is part of the evidence, so the selected
 product can never contradict the dose that was read: a read dose no product
 has is `strength_not_available`. In addition:
@@ -217,13 +221,12 @@ and carries no code.
 | Code | Meaning |
 |---|---|
 | `ocr_reading_uncertain` | Reading certainty below 0.9: the two reads disagree |
-| `ocr_consensus_selection` | The AI judge disagreed with the registry search; a person decides |
 | `ocr_line_unreadable` | Nothing legible was read on the line |
 | `ocr_readings_disagree`, `lookalike_risk` | See above |
 | `ambiguous_candidates`, `strength_not_available`, `form_not_available`, `route_not_available`, `salt_not_available`, `release_not_available`, `approximate_name_match` | No product could be selected from what was read; choose from `alternatives` |
 | `unmapped_medication` | No registry candidate; enter a product or mark the line not a medicine |
 
-New codes may be added: treat an unknown code as "needs a person".
+Additional review codes may be returned when automated verification conflicts with candidate selection or cannot confirm a line; treat any unknown code as "needs a person".
 
 ### Alternatives
 
@@ -239,8 +242,8 @@ Never substitute an `ocr_alternative_match` without a person confirming it.
 When no line needs a person, the workflow runs the six-domain safety check
 over the resolved lines and the prescription becomes `completed`. When a line
 needs a person, the check waits for the review; see
-[Prescription review](/concepts/prescription-review). The safety semantics are
-those of [Safety results](/concepts/safety-results).
+[Prescription review](/api-reference/core-concepts/prescription-review). The safety semantics are
+those of [Safety results](/api-reference/core-concepts/safety-results).
 
 ## Retrying
 

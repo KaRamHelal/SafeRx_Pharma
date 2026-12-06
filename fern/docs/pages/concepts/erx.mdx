@@ -4,7 +4,7 @@ subtitle: Safety-check a whole electronic prescription in one call
 ---
 
 `enterprise_erx_safety_check` runs the same safety evaluation as
-[`enterprise_safety_check`](/concepts/safety-results) on one prescription: the
+[`enterprise_safety_check`](/api-reference/core-concepts/safety-results) on one prescription: the
 lines being prescribed, checked against each other and against the medications
 the patient already takes.
 
@@ -31,7 +31,7 @@ the patient already takes.
     "current_medications": [
       { "medication_ref": "home-1", "input_text": "Aspirin" }
     ],
-    "patient_context": { "age_years": 67 }
+    "patient_context": { "age_years": 67, "age_reference_date": "2026-10-26" }
   }
 }
 ```
@@ -41,14 +41,14 @@ the patient already takes.
 | `prescription_ref` | Your identifier for the prescription. Echoed in the response. |
 | `lines[]` | The medications being prescribed, 1-50. Each needs a `line_ref` and `input_text`, `sfrx_id`, or both. |
 | `current_medications[]` | What the patient already takes. Each needs a `medication_ref` and `input_text`, `sfrx_id`, or both. |
-| `patient_context` | Optional [patient context](/concepts/patient-context) for this request only. |
+| `patient_context` | Optional [patient context](/api-reference/core-concepts/patient-context) for this request only. |
 | `requested_domains` | Optional. All six domains when omitted. |
 
 Lines and current medications together hold at most 50 medications, and every
 `line_ref` and `medication_ref` must be unique.
 
 Medications are identified exactly as in a safety check (see
-[medication identity](/concepts/medication-identity)): `sfrx_id` is
+[medication identity](/api-reference/core-concepts/medication-identity)): `sfrx_id` is
 authoritative when you have it, and `dose_text`, `route` and `dosage_form` pick
 the registry product when you send a name. A bare name is evaluated as its
 default systemic variant and the response says so.
@@ -74,7 +74,7 @@ resend reuses it and an amended prescription gets a new one.
 
 ## Response
 
-A [safety result](/concepts/safety-results) plus an `erx` object:
+A [safety result](/api-reference/core-concepts/safety-results) plus an `erx` object:
 
 ```json
 "erx": {
@@ -82,8 +82,9 @@ A [safety result](/concepts/safety-results) plus an `erx` object:
   "lines": [
     {
       "line_ref": "1",
+      "medication_ref": "1",
       "sfrx_id": "SRX-010-000334",
-      "resolution_status": "resolved",
+      "status": "resolved",
       "frequency_text": "once daily",
       "duration_text": "30 days"
     }

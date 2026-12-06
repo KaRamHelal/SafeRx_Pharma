@@ -15,7 +15,7 @@ names the class in `quota.metric`.
 | `autocomplete` | `enterprise_registry_autocomplete` (separate, so typing never eats into your lookup budget) | 1 |
 | `safety_boards` | `enterprise_safety_check`, `enterprise_erx_safety_check` (sharing one pool) and `enterprise_allergy_resolve`; `enterprise_safety_check_batch` is 1 **per evaluated item** (nothing for a failed item); reading a stored check (`enterprise_safety_check_read`) is 0 | 1 / 0 |
 | `ocr_prescriptions` | `enterprise_ocr_prescription_create`; the read, events, resolve, review and safety calls that follow one upload draw 0 | 1 / 0 |
-| `mcp_calls` | Every hosted MCP tool call (see [MCP Server](/ai-integration/mcp-server)); `initialize`, `tools/list` and other protocol requests draw 0 | 1 / 0 |
+| `mcp_calls` | Every hosted MCP tool call (see [MCP Server](/guides/ai-integration/mcp-server)); `initialize`, `tools/list` and other protocol requests draw 0 | 1 / 0 |
 
 A call costs the units above whatever its size: a 25-result search or a ten-medication
 safety check is still 1 (a batch is the one exception: it costs what its items would cost
@@ -95,7 +95,8 @@ Every Enterprise request is size-checked before anything is reserved or charged.
 | `enterprise_safety_check_batch` `items`: 100 | `422 request.collection_too_large` |
 | `enterprise_safety_check` `medications`: 50 | `422 request.collection_too_large` |
 | `enterprise_allergy_resolve` `items`: 50 | `422 request.collection_too_large` |
-| `enterprise_registry_resolve` `items`: 50 | `422 request.collection_too_large` |
+| `enterprise_registry_resolve` `medications`: 50 | `422 request.collection_too_large` |
+| `enterprise_erx_safety_check` `lines` + `current_medications`: 50 combined | `422 request.collection_too_large` |
 
 The problem `detail` names the field and the maximum. OCR uploads (multipart) are not
 affected by the JSON limit; they may be up to 20 MiB. A body larger than the platform
@@ -118,9 +119,9 @@ outcome — that creates a second logical operation.
 
 ## Idempotency
 
-`enterprise_safety_check`, `enterprise_erx_safety_check`, and
-`enterprise_ocr_prescription_create` require `Idempotency-Key`. The key
-identifies the request together with its body:
+`enterprise_safety_check`, `enterprise_safety_check_batch`,
+`enterprise_erx_safety_check`, and `enterprise_ocr_prescription_create`
+require `Idempotency-Key`. The key identifies the request together with its body:
 
 | Retry | Result |
 |---|---|
@@ -131,9 +132,6 @@ identifies the request together with its body:
 
 A new key means a new logical operation; don't generate a fresh key on every
 retry attempt. The official SDKs reuse the key across their retry loop.
-
-Before 2.0.4 a same-key retry returned `503 quota_accounting_unavailable`;
-that was a server-side defect, fixed on 2026-10-21, not a client error.
 
 ## Pagination
 

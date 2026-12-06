@@ -85,8 +85,6 @@ def test_public_response_schemas_are_closed() -> None:
     result = components["components"]["schemas"]["EnterpriseSafetyCheckResult"]
     assert result["additionalProperties"] is False
     assert result["properties"]["schema_version"] == {"const": 2}
-    assert "hosted_mcp" not in serialized
-    assert "management_portal" not in serialized
 
 
 def test_signature_binds_the_full_enterprise_path() -> None:
@@ -109,10 +107,9 @@ def test_safety_check_request_is_request_scoped_patient_context() -> None:
     components = yaml.safe_load((ROOT / "openapi/components.yaml").read_text())
     schemas = components["components"]["schemas"]
     request = schemas["ClientSafetyCheckRequest"]
-    # Enterprise has no saved profile: these are Browser-only session controls and
-    # must never be accepted on the Enterprise request.
-    assert "request_context_mode" not in request["properties"]
-    assert "include_request_medications" not in request["properties"]
+    assert set(request["properties"]) == {
+        "idempotency_key", "locale", "medications", "patient_context", "requested_domains",
+    }
     assert request["additionalProperties"] is False
     assert "patient_context" in request["properties"]
     assert request["properties"]["patient_context"]["$ref"] == "#/components/schemas/PatientSafetyContext"
@@ -127,22 +124,26 @@ def test_safety_check_request_is_request_scoped_patient_context() -> None:
 
 
 def test_sdk_clients_carry_no_private_route_metadata() -> None:
-    # operation_group/response_format/quota_metric are internal backend routing/accounting
-    # vocabulary and were always emitted as a hardcoded fallback (no OpenAPI
-    # x-operation-group/x-response-format/x-usage-category extension ever set them) --
-    # pure private-naming leakage into every consumer's dependency tree.
-    forbidden = ("operation_group", "response_format", "quota_metric", "enterprise_default", "enterprise_operation")
-    py_source = (ROOT / "packages/python/src/saferx_pharma/client.py").read_text()
+    import dataclasses
+    import re
+
+    from saferx_pharma.client import Operation
+
+    assert [field.name for field in dataclasses.fields(Operation)] == [
+        "operation_id", "method", "path", "idempotency_required",
+    ]
+
     ts_source = (ROOT / "packages/typescript/src/client.ts").read_text()
+    ts_match = re.search(r"export\s+type\s+EnterpriseOperation\s*=\s*\{([^}]*)\}", ts_source, re.DOTALL)
+    assert ts_match is not None, "TypeScript EnterpriseOperation type declaration not found"
+    ts_fields = re.findall(r"([A-Za-z_][A-Za-z0-9_]*)\s*:", ts_match.group(1))
+    assert ts_fields == ["operationId", "method", "path", "idempotencyRequired"]
+
     cs_source = (ROOT / "packages/csharp/SafeRxClient.cs").read_text()
-    for term in forbidden:
-        assert term not in py_source
-        assert term not in ts_source
-        assert term not in cs_source
-    for term in ("routeClass", "responseProfile", "quotaMetric"):
-        assert term not in ts_source
-    for term in ("RouteClass", "ResponseProfile", "QuotaMetric"):
-        assert term not in cs_source
+    cs_match = re.search(r"public\s+sealed\s+record\s+EnterpriseOperation\(([^)]*)\)", cs_source)
+    assert cs_match is not None, "C# EnterpriseOperation record declaration not found"
+    cs_fields = [part.strip().split()[-1] for part in cs_match.group(1).split(",") if part.strip()]
+    assert cs_fields == ["OperationId", "Method", "Path", "IdempotencyRequired"]
 
 
 def test_sdk_clients_honor_retry_after_on_429() -> None:
@@ -234,10 +235,9 @@ def test_sdk_clients_support_multipart_upload_signing() -> None:
 def test_sdk_doc_examples_only_call_available_operations() -> None:
     # A doc example calling a deferred operation (e.g. client.enterprise_status())
     # would raise immediately, since deferred operations are excluded from
-    # OPERATIONS and get no generated method -- exactly the class of bug a
-    # live-contract read-the-docs-and-try-it pass is meant to catch (see specification section
-    # 12). Every deferred operation id appearing as `client.<id>(` or
-    # `client.request("<id>"` in any SDK doc page is that bug.
+    # OPERATIONS and get no generated method. Every deferred operation id
+    # appearing as `client.<id>(` or `client.request("<id>"` in any SDK doc
+    # page is that bug.
     import re
 
     deferred = DEFERRED_OPERATIONS
@@ -305,21 +305,16 @@ def test_safety_check_medication_entry_matches_the_real_backend_contract() -> No
 
 
 def test_safety_capabilities_matches_the_real_backend_contract() -> None:
-    # Previously required educational_context/source_provenance/locale/review/
-    # display_name/summary/items -- none of which are actual fields of the real
-    # backend response contract, for an actively-available operation. Also
-    # confirms the two fields
-    # deliberately dropped from the real contract (action_readiness, which mixes
-    # in Browser/admin-only workflow names, and preload, an app-preload caching
-    # implementation detail) never reappear.
+    # SafetyCapabilities must remain a closed schema with only its documented
+    # public fields.
     components = yaml.safe_load((ROOT / "openapi/components.yaml").read_text())
     schema = components["components"]["schemas"]["SafetyCapabilities"]
+    assert schema["additionalProperties"] is False
     assert set(schema["required"]) == {
         "request_id", "schema_version", "domains", "available", "status",
         "safety_snapshot_id", "registry_snapshot_id",
     }
-    assert "action_readiness" not in schema["properties"]
-    assert "preload" not in schema["properties"]
+    assert set(schema["properties"]) == set(schema["required"])
     domain_status = schema["properties"]["domains"]["additionalProperties"]["properties"]["status"]
     assert set(domain_status["enum"]) == {"active", "unavailable", "failed", "pending_implementation"}
 
@@ -432,7 +427,7 @@ def test_every_sfrx_id_pattern_covers_every_registry_tier() -> None:
     assert patterns, "no sfrx_id pattern found in the public OpenAPI"
     assert set(patterns) == {SFRX_ID_PATTERN}
     for text in ("fern/docs/pages/concepts/medication-identity.mdx", "openapi/enterprise-v1.yaml",
-                 "openapi/components.yaml", "packages/mcp-server/src/index.ts"):
+                 "openapi/components.yaml"):
         assert "SRX-[0-9]{3}-[0-9]{6}" not in (ROOT / text).read_text(encoding="utf-8"), text
     compiled = re.compile(SFRX_ID_PATTERN)
     for ok in ("SRX-010-835310", "SRX-S-010-835310", "SRX-N-010-835310"):
@@ -520,37 +515,28 @@ def test_core_concept_guides_exist_and_are_navigated() -> None:
 
 
 def test_problem_details_matches_a_real_live_error_response() -> None:
-    # Confirmed live against the production gateway 2026-08-15 (a real signed
-    # 403 API_KEY_DENIED response to enterprise_safety_capabilities). The real
-    # response carries operation_id and path -- both genuinely safe/useful and
-    # now added -- and also rule_id, which is deliberately NOT added: it is
-    # private-policy-engine vocabulary (e.g. "policy.enterprise_safety_capabilities")
-    # that should be stripped at the gateway before reaching Enterprise callers,
-    # not legitimized by documenting it as public surface.
+    # ProblemDetails must remain closed and expose only its documented public
+    # error metadata fields.
     components = yaml.safe_load((ROOT / "openapi/components.yaml").read_text())
     schema = components["components"]["schemas"]["ProblemDetails"]
-    assert "operation_id" in schema["properties"]
-    assert "path" in schema["properties"]
-    assert "rule_id" not in schema["properties"]
-
-
-def test_mcp_adapter_uses_only_signed_enterprise_operations() -> None:
-    import json
-
-    source = (ROOT / "packages/mcp-server/src/index.ts").read_text()
-    for header in (
-        "X-SafeRx-API-Key",
-        "X-SafeRx-Timestamp",
-        "X-SafeRx-Nonce",
-        "X-SafeRx-Signature",
-    ):
-        assert header in source
-    assert "/api/enterprise/v1" in source
-    assert "new URL(BASE_URL).pathname" in source
-    assert "medication_safety" not in source
-    pkg = json.loads((ROOT / "packages/mcp-server/package.json").read_text())
-    assert pkg.get("private") is True
-    assert pkg["repository"]["directory"] == "packages/mcp-server"
+    assert schema["additionalProperties"] is False
+    assert set(schema["properties"]) == {
+        "code",
+        "detail",
+        "instance",
+        "operation_id",
+        "path",
+        "quota",
+        "quota_metric",
+        "rate_limit",
+        "request_id",
+        "retry_after",
+        "retry_after_seconds",
+        "safe_to_retry",
+        "status",
+        "title",
+        "type",
+    }
 
 
 def test_csharp_sdk_supports_and_signs_query_parameters() -> None:
@@ -559,6 +545,292 @@ def test_csharp_sdk_supports_and_signs_query_parameters() -> None:
     assert "IReadOnlyDictionary<string, object>? query = null" in cs_source
     assert "signingPath, canonicalQuery, bodyHash" in cs_source
     assert 'string.IsNullOrEmpty(canonicalQuery) ? "" : "?" + canonicalQuery' in cs_source
+
+
+def test_cross_language_canonical_query_and_signing_parity() -> None:
+    import json
+    import shutil
+    import subprocess
+    import tempfile
+    from urllib.parse import urlsplit
+
+    from saferx_pharma.client import canonical_query
+
+    assert shutil.which("node"), "node is required to verify TypeScript SDK runtime parity"
+    assert shutil.which("dotnet"), "dotnet is required to verify C# SDK runtime parity"
+
+    base_url = "https://saferx.online/api/enterprise/v1"
+    test_signing_key = "sk_test_example_not_a_real_key"
+    idem_key = "parity-idem-example"
+    query_vectors: dict[str, dict[str, object]] = {
+        "empty": {},
+        "simple": {"q": "amox", "locale": "en"},
+        "arabic_utf8": {"ق": "أوغمنتين"},
+        "spaces_and_specials": {"expr": "a/b c+d"},
+        "repeated_list": {"tag": ["z", "a"]},
+        "prefix_hyphen": {"q": "aspirin", "q-filter": "active"},
+    }
+    get_query: dict[str, object] = {
+        "q": "أوغمنتين",
+        "q-filter": "active",
+        "expr": "a/b c+d",
+        "tag": ["z", "a"],
+    }
+    post_body: dict[str, object] = {
+        "idempotency_key": idem_key,
+        "locale": "en",
+        "medications": [{"input_text": "amoxicillin 500mg"}],
+        "requested_domains": ["ddi"],
+    }
+    payload = {
+        "base_url": base_url,
+        "api_key": test_signing_key,
+        "idempotency_key": idem_key,
+        "query_vectors": query_vectors,
+        "get_query": get_query,
+        "post_body": post_body,
+    }
+
+    py_canonical = {name: canonical_query(vec) for name, vec in query_vectors.items()}
+    expected_get_query = canonical_query(get_query)
+
+    with tempfile.TemporaryDirectory(prefix="saferx-sdk-parity-") as tmp:
+        tmp_dir = Path(tmp)
+        payload_path = tmp_dir / "payload.json"
+        payload_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+
+        # 1. Execute TypeScript SDK (packages/typescript/src/client.ts) via Node.
+        ts_client_url = (ROOT / "packages/typescript/src/client.ts").resolve().as_uri()
+        ts_harness = tmp_dir / "ts_parity.mjs"
+        ts_harness.write_text(
+            f"""import fs from "node:fs";
+import {{ canonicalQuery, SafeRxClient }} from {json.dumps(ts_client_url)};
+
+const payload = JSON.parse(fs.readFileSync(process.argv[2], "utf8"));
+const canonicalQueries = {{}};
+for (const [name, vec] of Object.entries(payload.query_vectors)) {{
+  canonicalQueries[name] = canonicalQuery(vec);
+}}
+
+const captured = [];
+const mockFetch = async (url, init = {{}}) => {{
+  captured.push({{
+    method: String(init.method ?? "GET"),
+    url: String(url),
+    headers: Object.fromEntries(Object.entries(init.headers ?? {{}})),
+    body: typeof init.body === "string" ? init.body : "",
+  }});
+  return new Response('{{"ok":true}}', {{
+    status: 200,
+    headers: {{ "Content-Type": "application/json" }},
+  }});
+}};
+
+const client = new SafeRxClient(payload.base_url, payload.api_key, "parity-test", mockFetch);
+await client.request("enterprise_registry_search", {{ query: payload.get_query }});
+await client.request("enterprise_safety_check", {{
+  body: payload.post_body,
+  idempotencyKey: payload.idempotency_key,
+}});
+
+process.stdout.write(JSON.stringify({{ canonical_queries: canonicalQueries, requests: captured }}));
+""",
+            encoding="utf-8",
+        )
+        ts_run = subprocess.run(
+            ["node", str(ts_harness), str(payload_path)],
+            capture_output=True, text=True,
+        )
+        if ts_run.returncode != 0:
+            ts_run = subprocess.run(
+                ["node", "--experimental-transform-types", str(ts_harness), str(payload_path)],
+                capture_output=True, text=True,
+            )
+        assert ts_run.returncode == 0, f"TypeScript parity harness failed:\n{ts_run.stdout}\n{ts_run.stderr}"
+        ts_result = json.loads(ts_run.stdout)
+
+        # 2. Execute C# SDK (packages/csharp/SafeRxClient.cs) via temp .csproj + HttpMessageHandler.
+        cs_dir = tmp_dir / "cs_parity"
+        cs_dir.mkdir()
+        cs_client_path = str((ROOT / "packages/csharp/SafeRxClient.cs").resolve())
+        (cs_dir / "ParityHarness.csproj").write_text(
+            f"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="{cs_client_path}" Link="SafeRxClient.cs" />
+  </ItemGroup>
+</Project>
+""",
+            encoding="utf-8",
+        )
+        (cs_dir / "Program.cs").write_text(
+            r"""using System.Net;
+using System.Text;
+using System.Text.Json;
+using SafeRx;
+
+static Dictionary<string, object> ToQueryDict(JsonElement element)
+{
+    var dict = new Dictionary<string, object>();
+    foreach (var prop in element.EnumerateObject())
+    {
+        if (prop.Value.ValueKind == JsonValueKind.Array)
+        {
+            var list = new List<string>();
+            foreach (var item in prop.Value.EnumerateArray())
+            {
+                list.Add(item.ToString());
+            }
+            dict[prop.Name] = list;
+        }
+        else
+        {
+            dict[prop.Name] = prop.Value.ToString();
+        }
+    }
+    return dict;
+}
+
+var payloadText = File.ReadAllText(args[0], Encoding.UTF8);
+using var doc = JsonDocument.Parse(payloadText);
+var root = doc.RootElement;
+
+var canonicalQueries = new Dictionary<string, string>();
+foreach (var prop in root.GetProperty("query_vectors").EnumerateObject())
+{
+    canonicalQueries[prop.Name] = SafeRxClient.CanonicalQuery(ToQueryDict(prop.Value));
+}
+
+var captured = new List<Dictionary<string, object>>();
+using var handler = new CapturingHandler(captured);
+using var http = new HttpClient(handler);
+var client = new SafeRxClient(
+    http,
+    new Uri(root.GetProperty("base_url").GetString()!),
+    root.GetProperty("api_key").GetString()!,
+    "parity-test"
+);
+
+await client.RequestAsync(
+    "enterprise_registry_search",
+    query: ToQueryDict(root.GetProperty("get_query"))
+);
+await client.RequestAsync(
+    "enterprise_safety_check",
+    body: root.GetProperty("post_body").Clone(),
+    idempotencyKey: root.GetProperty("idempotency_key").GetString()
+);
+
+var output = new Dictionary<string, object>
+{
+    ["canonical_queries"] = canonicalQueries,
+    ["requests"] = captured,
+};
+Console.OutputEncoding = Encoding.UTF8;
+Console.Write(JsonSerializer.Serialize(output));
+
+sealed class CapturingHandler : HttpMessageHandler
+{
+    private readonly List<Dictionary<string, object>> _captured;
+    public CapturingHandler(List<Dictionary<string, object>> captured) => _captured = captured;
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var headers = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var header in request.Headers)
+        {
+            headers[header.Key] = string.Join(",", header.Value);
+        }
+        var body = request.Content is null
+            ? ""
+            : await request.Content.ReadAsStringAsync(cancellationToken);
+        _captured.Add(new Dictionary<string, object>
+        {
+            ["method"] = request.Method.Method,
+            ["url"] = request.RequestUri!.AbsoluteUri,
+            ["headers"] = headers,
+            ["body"] = body,
+        });
+        return new HttpResponseMessage(HttpStatusCode.OK)
+        {
+            Content = new StringContent("{\"ok\":true}", Encoding.UTF8, "application/json"),
+        };
+    }
+}
+""",
+            encoding="utf-8",
+        )
+        cs_run = subprocess.run(
+            ["dotnet", "run", "--project", str(cs_dir / "ParityHarness.csproj"), "--", str(payload_path)],
+            capture_output=True, text=True,
+        )
+        assert cs_run.returncode == 0, f"C# parity harness failed:\n{cs_run.stdout}\n{cs_run.stderr}"
+        cs_result = json.loads(cs_run.stdout)
+
+    # Assert byte-for-byte identical canonical query strings across Python, TypeScript, and C#.
+    for name, expected_q in py_canonical.items():
+        assert ts_result["canonical_queries"][name] == expected_q, (
+            f"TypeScript canonicalQuery mismatch for {name!r}: "
+            f"{ts_result['canonical_queries'][name]!r} != {expected_q!r}"
+        )
+        assert cs_result["canonical_queries"][name] == expected_q, (
+            f"C# CanonicalQuery mismatch for {name!r}: "
+            f"{cs_result['canonical_queries'][name]!r} != {expected_q!r}"
+        )
+
+    # Assert end-to-end signed request parity against Python's sign_request for both GET and POST.
+    for lang, result in (("TypeScript", ts_result), ("C#", cs_result)):
+        requests = result["requests"]
+        assert len(requests) == 2, f"{lang} expected 2 captured requests, got {len(requests)}"
+
+        get_req, post_req = requests
+        get_parts = urlsplit(get_req["url"])
+        assert get_req["method"] == "GET", lang
+        assert get_parts.path == "/api/enterprise/v1/registry/search", lang
+        assert get_parts.query == expected_get_query, f"{lang} GET query mismatch: {get_parts.query!r} != {expected_get_query!r}"
+        assert get_req["body"] == "", lang
+        get_headers = get_req["headers"]
+        assert get_headers["X-SafeRx-API-Key"] == test_signing_key, lang
+        assert get_headers["X-SafeRx-Timestamp"] and get_headers["X-SafeRx-Nonce"], lang
+        expected_get_sig = sign_request(
+            test_signing_key,
+            "GET",
+            get_parts.path,
+            get_parts.query,
+            b"",
+            get_headers["X-SafeRx-Timestamp"],
+            get_headers["X-SafeRx-Nonce"],
+        )
+        assert get_headers["X-SafeRx-Signature"] == expected_get_sig, (
+            f"{lang} GET X-SafeRx-Signature mismatch: {get_headers['X-SafeRx-Signature']!r} != {expected_get_sig!r}"
+        )
+
+        post_parts = urlsplit(post_req["url"])
+        assert post_req["method"] == "POST", lang
+        assert post_parts.path == "/api/enterprise/v1/safety/checks", lang
+        assert post_parts.query == "", lang
+        assert json.loads(post_req["body"]) == post_body, lang
+        post_headers = post_req["headers"]
+        assert post_headers["X-SafeRx-API-Key"] == test_signing_key, lang
+        assert post_headers["Idempotency-Key"] == idem_key, lang
+        assert post_headers["X-SafeRx-Timestamp"] and post_headers["X-SafeRx-Nonce"], lang
+        expected_post_sig = sign_request(
+            test_signing_key,
+            "POST",
+            post_parts.path,
+            post_parts.query,
+            post_req["body"].encode("utf-8"),
+            post_headers["X-SafeRx-Timestamp"],
+            post_headers["X-SafeRx-Nonce"],
+        )
+        assert post_headers["X-SafeRx-Signature"] == expected_post_sig, (
+            f"{lang} POST X-SafeRx-Signature mismatch: {post_headers['X-SafeRx-Signature']!r} != {expected_post_sig!r}"
+        )
 
 
 def test_sdk_readmes_include_hmac_warning_and_clinical_disclaimer() -> None:
@@ -586,11 +858,168 @@ def test_hosted_mcp_release_manifest_matches_the_promoted_tools() -> None:
     }
     assert hosted_mcp["resources"] == []
     assert hosted_mcp["prompts"] == []
+    import re
+
     doc = (ROOT / "fern/docs/pages/ai-integration/mcp-server.mdx").read_text()
-    for forbidden in (
-        "X-SafeRx-Actor-Class",
-        "X-SafeRx-Partner-ID",
-        "X-SafeRx-Organization-ID",
-        "X-SafeRx-Quota-Reservation-ID",
+    public_saferx_headers = {
+        "X-SafeRx-API-Key",
+        "X-SafeRx-Signature",
+        "X-SafeRx-Nonce",
+        "X-SafeRx-Timestamp",
+        "X-SafeRx-Request-ID",
+    }
+    mentioned_headers = set(re.findall(r"X-SafeRx-[A-Za-z0-9-]+", doc))
+    assert mentioned_headers <= public_saferx_headers, (
+        f"unexpected X-SafeRx-* headers in mcp-server.mdx: {sorted(mentioned_headers - public_saferx_headers)}"
+    )
+
+
+def test_fern_docs_internal_links_anchors_and_public_urls_are_valid() -> None:
+    """Validate Fern canonical routes, redirect targets, heading anchors, and public docs URLs."""
+    import re
+    from urllib.parse import urlsplit
+
+    fern_dir = ROOT / "fern"
+    docs_cfg = yaml.safe_load((fern_dir / "docs.yml").read_text(encoding="utf-8"))
+
+    def fern_kebab_case(label: str) -> str:
+        # Mirrors lodash kebabCase used by Fern when an explicit slug is omitted.
+        text = re.sub(r"([a-z0-9])([A-Z])", r"\1-\2", label)
+        text = re.sub(r"([A-Z]+)([A-Z][a-z])", r"\1-\2", text)
+        return re.sub(r"[^a-zA-Z0-9]+", "-", text).strip("-").lower()
+
+    def strip_fenced_code_blocks(markdown: str) -> str:
+        return re.sub(r"```.*?```", "", markdown, flags=re.DOTALL)
+
+    def heading_anchor_id(raw_heading: str) -> str:
+        explicit = re.search(r"\s*\{#([A-Za-z0-9_-]+)\}\s*$", raw_heading)
+        if explicit:
+            return explicit.group(1)
+        text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", raw_heading)
+        text = re.sub(r"<[^>]+>", "", text)
+        text = text.replace("`", "").replace("*", "").strip().lower()
+        text = re.sub(r"[^a-z0-9\s_-]", "", text)
+        return re.sub(r"\s+", "-", text).strip("-")
+
+    def extract_heading_anchors(mdx_path: Path) -> set[str]:
+        cleaned = strip_fenced_code_blocks(mdx_path.read_text(encoding="utf-8"))
+        anchors: set[str] = set()
+        seen: dict[str, int] = {}
+        for match in re.finditer(r"^#{2,6}\s+(.+?)\s*$", cleaned, flags=re.MULTILINE):
+            base = heading_anchor_id(match.group(1))
+            if not base:
+                continue
+            count = seen.get(base, 0)
+            slug = base if count == 0 else f"{base}-{count}"
+            seen[base] = count + 1
+            anchors.add(slug)
+        return anchors
+
+    tabs_cfg = docs_cfg.get("tabs", {})
+    route_to_file: dict[str, Path] = {}
+    valid_tab_roots: set[str] = set()
+
+    def collect_nav_items(items: list[dict], prefix_segments: list[str]) -> None:
+        for item in items:
+            if not isinstance(item, dict):
+                continue
+            if "section" in item:
+                section_slug = item.get("slug") or fern_kebab_case(str(item["section"]))
+                collect_nav_items(item.get("contents", []), [*prefix_segments, section_slug])
+            elif "page" in item and "path" in item:
+                page_slug = item.get("slug") or fern_kebab_case(str(item["page"]))
+                route = "/" + "/".join([*prefix_segments, page_slug])
+                mdx_path = (fern_dir / str(item["path"])).resolve()
+                assert mdx_path.is_file(), f"docs.yml references missing page file: {item['path']}"
+                route_to_file[route] = mdx_path
+
+    for nav_entry in docs_cfg.get("navigation", []):
+        tab_key = nav_entry.get("tab")
+        if not tab_key:
+            continue
+        tab_meta = tabs_cfg.get(tab_key, {}) if isinstance(tabs_cfg, dict) else {}
+        tab_slug = tab_meta.get("slug") or fern_kebab_case(str(tab_key))
+        valid_tab_roots.add(f"/{tab_slug}")
+        collect_nav_items(nav_entry.get("layout", []), [tab_slug])
+
+    assert {"/api-reference", "/guides", "/sdks"} <= valid_tab_roots
+
+    # Validate redirects point to real canonical routes and are never circular.
+    redirect_sources: set[str] = set()
+    redirect_destinations: set[str] = set()
+    for redirect in docs_cfg.get("redirects", []):
+        source = str(redirect["source"])
+        destination = str(redirect["destination"])
+        assert source != destination, f"circular redirect in fern/docs.yml: {source}"
+        assert destination in route_to_file or destination in valid_tab_roots, (
+            f"redirect destination in fern/docs.yml is not a canonical route: {source} -> {destination}"
+        )
+        redirect_sources.add(source)
+        redirect_destinations.add(destination)
+    assert not (redirect_sources & redirect_destinations), (
+        f"chained/circular redirect sources and destinations overlap: {sorted(redirect_sources & redirect_destinations)}"
+    )
+
+    valid_routes = set(route_to_file) | valid_tab_roots | redirect_destinations
+    anchors_by_route = {route: extract_heading_anchors(path) for route, path in route_to_file.items()}
+    file_to_route = {path: route for route, path in route_to_file.items()}
+
+    errors: list[str] = []
+
+    def check_target(source_label: str, raw_target: str, *, allow_root: bool, current_route: str | None = None) -> None:
+        parts = urlsplit(raw_target)
+        path = parts.path
+        fragment = parts.fragment
+
+        if not path and fragment and current_route is not None:
+            path = current_route
+        elif path in ("", "/") and allow_root:
+            if fragment:
+                errors.append(f"{source_label}: root docs URL has unexpected anchor {raw_target!r}")
+            return
+
+        if path in redirect_sources:
+            errors.append(
+                f"{source_label}: link {raw_target!r} points to retired redirect source {path!r}"
+            )
+            return
+
+        if path not in valid_routes:
+            errors.append(f"{source_label}: link {raw_target!r} resolves to unknown Fern route {path!r}")
+            return
+
+        if fragment:
+            if path not in anchors_by_route:
+                errors.append(
+                    f"{source_label}: link {raw_target!r} uses anchor #{fragment} on non-page route {path!r}"
+                )
+            elif fragment not in anchors_by_route[path]:
+                errors.append(
+                    f"{source_label}: link {raw_target!r} targets missing anchor #{fragment} "
+                    f"(available: {sorted(anchors_by_route[path])})"
+                )
+
+    # 1. Scan every internal markdown link across all .mdx files under fern/docs/pages/.
+    md_link_re = re.compile(r"(?<!!)\[[^\]]*\]\(((/[^)\s]*)|(#[^)\s]+))\)")
+    for mdx_path in sorted((fern_dir / "docs/pages").rglob("*.mdx")):
+        rel = mdx_path.relative_to(ROOT).as_posix()
+        current_route = file_to_route.get(mdx_path.resolve())
+        cleaned = strip_fenced_code_blocks(mdx_path.read_text(encoding="utf-8"))
+        cleaned = re.sub(r"`[^`\n]*`", "", cleaned)
+        for match in md_link_re.finditer(cleaned):
+            raw_target = match.group(1)
+            check_target(rel, raw_target, allow_root=False, current_route=current_route)
+
+    # 2. Scan every https://docs.saferx.online/... URL across public entrypoints.
+    public_url_re = re.compile(r"https://docs\.saferx\.online(?:/[^\s)\"'<>\]\\]*)?")
+    for rel in (
+        "README.md",
+        "llms.txt",
+        "postman/SafeRx-Enterprise-API.postman_collection.json",
     ):
-        assert forbidden not in doc
+        text = (ROOT / rel).read_text(encoding="utf-8")
+        for match in public_url_re.finditer(text):
+            raw_url = match.group(0).rstrip(".,;:")
+            check_target(rel, raw_url, allow_root=True)
+
+    assert not errors, "Broken Fern docs links/anchors found:\n" + "\n".join(f"- {err}" for err in errors)

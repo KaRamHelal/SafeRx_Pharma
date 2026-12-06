@@ -31,6 +31,7 @@ jobs:
         run: |
           version="$(python -c 'import json; print(json.load(open("fern/fern.config.json"))["version"])')"
           npm install --global "fern-api@${version}"
-          fern generate --docs --no-prompt
+          fern check --strict-broken-links --warnings
+          fern generate --docs --strict-broken-links --no-prompt
         env:
           FERN_TOKEN: ${{ secrets.FERN_TOKEN }}

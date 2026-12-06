@@ -12,12 +12,19 @@ whoever can open dev tools. Call the Enterprise API from your backend, then
 serve only the results to the browser.
 </Warning>
 
+Current release: **`3.3.6`** ([npm](https://www.npmjs.com/package/saferx-pharma-sdk)).
+
 ```bash
-npm install saferx-pharma-sdk
+npm install saferx-pharma-sdk@3.3.6
 ```
 
 ```typescript
-import { SafeRxClient } from "saferx-pharma-sdk";
+import {
+  SafeRxClient,
+  SafeRxProblemDetailsError,
+  canonicalQuery,
+  type MultipartFile,
+} from "saferx-pharma-sdk";
 
 const client = new SafeRxClient(
   "https://saferx.online/api/enterprise/v1",
@@ -34,4 +41,83 @@ const result = await client.request("enterprise_safety_check", {
 });
 ```
 
-The client signs the exact method, path, query, body digest, timestamp, and nonce before sending.
+## Request options and helpers
+
+`client.request(operationId, options)` signs the exact method, escaped path,
+canonicalized query string, raw body digest, timestamp, and fresh nonce on every
+attempt (including bounded retries). Supported `RequestOptions` properties:
+
+- `query`: key/value map (scalar or array values) canonicalized with the
+  exported `canonicalQuery(query)` helper before signing and dispatch.
+- `pathParams`: URL template values such as `{ sfrx_id }` or
+  `{ prescription_id }`.
+- `body`: JSON payload serialized with deterministic key sorting.
+- `multipart`: `Record<string, string | MultipartFile>` for
+  `multipart/form-data` uploads (`{ filename, content: Uint8Array, contentType? }`,
+  mutually exclusive with `body`).
+- `idempotencyKey`: sent as `Idempotency-Key`; required for
+  `enterprise_safety_check`, `enterprise_erx_safety_check`,
+  `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
+- `signal`: optional `AbortSignal` passed through to `fetch` for timeouts or
+  cancellation.
+
+```typescript
+// Query parameters & AbortSignal
+const search = await client.request("enterprise_registry_search", {
+  query: { q: "Augmentin", limit: 5 },
+  signal: AbortSignal.timeout(10_000),
+});
+
+// Path parameters
+const detail = await client.request("enterprise_registry_product_detail", {
+  pathParams: { sfrx_id: "SRX-101-000042" },
+});
+
+// Multipart OCR upload
+const file: MultipartFile = {
+  filename: "prescription.jpg",
+  content: imageBytes,
+  contentType: "image/jpeg",
+};
+const created = await client.request("enterprise_ocr_prescription_create", {
+  multipart: { file, pipeline_profile: "auto" },
+  idempotencyKey: "ocr-upload-001",
+});
+
+// Deterministic query helper used internally for signing
+const qs = canonicalQuery({ q: "Augmentin", limit: 5 });
+// "limit=5&q=Augmentin"
+```
+
+## Error handling
+
+Non-success responses throw `SafeRxProblemDetailsError` with RFC 9457 fields:
+
+- `status`: HTTP status code (`number`)
+- `problem`: parsed problem-details object (`JsonObject`)
+- `requestId`: correlation ID (`string | undefined`)
+
+```typescript
+try {
+  await client.request("enterprise_safety_check", {
+    body: payload,
+    idempotencyKey: "chk-001",
+  });
+} catch (err) {
+  if (err instanceof SafeRxProblemDetailsError) {
+    console.error(err.status, err.requestId, err.problem.code);
+  }
+  throw err;
+}
+```
+
+## Clinical & licensing notice
+
+- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and clinical
+  decision-support data for licensed healthcare workflows. It is **not a medical
+  device**, does not provide medical advice or dispensing authorization, and
+  does not replace qualified pharmacist or physician judgment. Callers must
+  enforce `review.required` and `outcome.blocked` states returned by the API.
+- **Licensing:** This SDK package (`saferx-pharma-sdk`) is MIT-licensed. Hosted
+  SafeRx Enterprise API access and clinical/registry data remain proprietary
+  under [saferx.online/terms](https://saferx.online/terms).

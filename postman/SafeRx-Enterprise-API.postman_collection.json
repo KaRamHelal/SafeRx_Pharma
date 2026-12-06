@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "SafeRx Enterprise API preview",
+    "name": "SafeRx Enterprise API",
     "description": "Signed SafeRx Enterprise API requests. Set `api_key`, then send. The pre-request script implements saferx-hmac-sha256-v1 exactly as the SDKs do. Every request here is an available operation on the self-service enterprise_free plan.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -27,7 +27,7 @@
         "type": "text/javascript",
         "exec": [
           "const CryptoJS = require('crypto-js');",
-          "// saferx-hmac-sha256-v1 -- see https://docs.saferx.online/authentication/overview",
+          "// saferx-hmac-sha256-v1 -- see https://docs.saferx.online/api-reference/authentication/overview",
           "const resolved = pm.variables.replaceIn(pm.request.url.toString());",
           "const parsed = new URL(resolved);",
           "const base = new URL(pm.variables.replaceIn('{{base_url}}'));",

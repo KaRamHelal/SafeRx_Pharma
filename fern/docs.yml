@@ -11,7 +11,7 @@ logo:
 
 colors:
   accent-primary:
-    light: "#059669"
+    light: "#065f46"
     dark: "#34d399"
   background:
     light: "#FFFFFF"
@@ -63,6 +63,7 @@ navigation:
           - page: Registry Operations
             path: docs/pages/concepts/registry.mdx
           - page: eRx Safety Integration
+            slug: erx-safety-integration
             path: docs/pages/concepts/erx.mdx
           - page: OCR Prescription Lifecycle
             path: docs/pages/concepts/ocr-lifecycle.mdx
@@ -127,6 +128,19 @@ navigation:
           - page: Python
             path: docs/pages/sdks/python.mdx
           - page: TypeScript
+            slug: typescript
             path: docs/pages/sdks/typescript.mdx
           - page: "C#"
+            slug: csharp
             path: docs/pages/sdks/csharp.mdx
+
+redirects:
+  - source: /sdks/client-libraries/type-script
+    destination: /sdks/client-libraries/typescript
+    permanent: true
+  - source: /sdks/client-libraries/c
+    destination: /sdks/client-libraries/csharp
+    permanent: true
+  - source: /api-reference/core-concepts/e-rx-safety-integration
+    destination: /api-reference/core-concepts/erx-safety-integration
+    permanent: true

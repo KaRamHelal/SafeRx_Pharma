@@ -63,7 +63,7 @@ It is **`unresolved`** when there is nothing to offer: no registry match, an unk
 `sfrx_id`, or text that could not be searched. An ambiguous or unresolved medication was
 **not evaluated**; findings never involve it. Resolve it (pass the chosen `sfrx_id`) and
 run the check again. The full list of resolution reason codes is in
-[Medication identity](/concepts/medication-identity#reason-codes).
+[Medication identity](/api-reference/core-concepts/medication-identity#reason-codes).
 
 If no `new` medication resolves, the check is `422 enterprise.safety.target_resolution_required`.
 The problem body carries the same `medications` array, with candidates.
@@ -116,7 +116,7 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 ## patient_context and the rest
 
 - `patient_context` is `{status: applied|none, applied_fields}`. It names the fields that
-  were used, never their values. See [Patient context](/concepts/patient-context).
+  were used, never their values. See [Patient context](/api-reference/core-concepts/patient-context).
 - `release` gives the safety and registry snapshot ids used.
 - `disclaimer` is the bilingual educational boundary. Show it with every result.
 - `erx` (eRx checks only) lists each prescription line with its `medication_ref`,
@@ -125,6 +125,6 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 ## Stored checks
 
 Every result carries a `check_id`, readable for 90 days with `GET /safety/checks/{check_id}`
-(see [Stored checks and batches](/concepts/stored-checks-and-batches)). A check stored before
+(see [Stored checks and batches](/api-reference/core-concepts/stored-checks-and-batches)). A check stored before
 3.0.0, in the retired format, returns `410 enterprise.safety.stored_check_format_retired`. Run
 the check again to get a current result.

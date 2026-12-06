@@ -11,8 +11,12 @@ so exposes your signing secret. Call the Enterprise API from your backend
 service and return only the results to client apps.
 </Warning>
 
+Current release: **`3.3.6`** ([NuGet](https://www.nuget.org/packages/SafeRx)).
+Builds target .NET 8 and use the same signed-request contract as the Python and
+TypeScript clients.
+
 ```xml
-<PackageReference Include="SafeRx" Version="3.3.5" />
+<PackageReference Include="SafeRx" Version="3.3.6" />
 ```
 
 ```csharp
@@ -27,13 +31,110 @@ var client = new SafeRxClient(
 
 var result = await client.RequestAsync(
     "enterprise_safety_check",
-    new {
+    body: new
+    {
         locale = "en",
         medications = new[] { new { input_text = "Augmentin 1g" } },
-        requested_domains = new[] { "ddi" }
+        requested_domains = new[] { "ddi" },
     },
     idempotencyKey: "safety-check-001"
 );
 ```
 
-Builds target .NET 8 and use the same signed-request contract as the other clients.
+## Request parameters and helpers
+
+`RequestAsync` accepts optional named parameters for every Enterprise operation:
+
+```csharp
+Task<JsonElement> RequestAsync(
+    string operationId,
+    object? body = null,
+    IReadOnlyDictionary<string, object>? multipart = null,
+    IReadOnlyDictionary<string, string>? pathParams = null,
+    string? idempotencyKey = null,
+    IReadOnlyDictionary<string, object>? query = null,
+    CancellationToken cancellationToken = default
+)
+```
+
+- `body`: JSON request payload (mutually exclusive with `multipart`).
+- `query` (`IReadOnlyDictionary<string, object>?`): query parameters
+  canonicalized and percent-encoded with `SafeRxClient.CanonicalQuery(...)`
+  before signing and dispatch.
+- `pathParams` (`IReadOnlyDictionary<string, string>?`): URL template
+  substitutions such as `sfrx_id` or `prescription_id`.
+- `multipart` (`IReadOnlyDictionary<string, object>?`): `multipart/form-data`
+  fields and file parts using `MultipartFilePart(fileName, content, contentType)`.
+- `idempotencyKey`: sent as `Idempotency-Key`; required for
+  `enterprise_safety_check`, `enterprise_erx_safety_check`,
+  `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
+- `cancellationToken`: cancels in-flight HTTP calls and retry waits.
+
+```csharp
+// Query parameters (signed via SafeRxClient.CanonicalQuery)
+var search = await client.RequestAsync(
+    "enterprise_registry_search",
+    query: new Dictionary<string, object>
+    {
+        ["q"] = "Augmentin",
+        ["limit"] = 5,
+    }
+);
+
+// Deterministic canonical query helper
+string qs = SafeRxClient.CanonicalQuery(new Dictionary<string, object>
+{
+    ["q"] = "Augmentin",
+    ["limit"] = 5,
+});
+// "limit=5&q=Augmentin"
+
+// Path parameters
+var detail = await client.RequestAsync(
+    "enterprise_registry_product_detail",
+    pathParams: new Dictionary<string, string> { ["sfrx_id"] = "SRX-101-000042" }
+);
+
+// Multipart OCR upload
+var created = await client.RequestAsync(
+    "enterprise_ocr_prescription_create",
+    multipart: new Dictionary<string, object>
+    {
+        ["file"] = new MultipartFilePart("prescription.jpg", imageBytes, "image/jpeg"),
+        ["pipeline_profile"] = "auto",
+    },
+    idempotencyKey: "ocr-upload-001"
+);
+```
+
+## Error handling
+
+Non-success responses throw `SafeRxProblemDetailsException`, exposing
+`StatusCode` (`HttpStatusCode`) and `Problem` (`JsonElement`):
+
+```csharp
+try
+{
+    var check = await client.RequestAsync(
+        "enterprise_safety_check",
+        body: payload,
+        idempotencyKey: "chk-001"
+    );
+}
+catch (SafeRxProblemDetailsException ex)
+{
+    Console.Error.WriteLine($"{(int)ex.StatusCode}: {ex.Message}");
+    Console.Error.WriteLine(ex.Problem.GetRawText());
+}
+```
+
+## Clinical & licensing notice
+
+- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and clinical
+  decision-support data for licensed healthcare workflows. It is **not a medical
+  device**, does not provide medical advice or dispensing authorization, and
+  does not replace qualified pharmacist or physician judgment. Callers must
+  enforce `review.required` and `outcome.blocked` states returned by the API.
+- **Licensing:** This SDK package (`SafeRx`) is MIT-licensed. Hosted SafeRx
+  Enterprise API access and clinical/registry data remain proprietary under
+  [saferx.online/terms](https://saferx.online/terms).

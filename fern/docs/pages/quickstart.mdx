@@ -6,7 +6,7 @@ subtitle: Make a signed Enterprise request
 ## 1. Get an Enterprise key
 
 The existing `enterprise_free` plan is self-service — see
-[Developer access](/authentication/developer-portal). Your key is shown
+[Developer access](/api-reference/authentication/developer-portal). Your key is shown
 exactly once at issuance; store it securely right away.
 
 Once you have signed your first request (next section), `GET /capabilities`
@@ -36,11 +36,13 @@ pip install saferx-pharma
 ```
 
 ```python
+import os
+
 from saferx_pharma import SafeRxClient
 
 client = SafeRxClient(
     base_url="https://saferx.online/api/enterprise/v1",
-    api_key="YOUR_API_KEY",
+    api_key=os.environ["SAFERX_API_KEY"],
 )
 
 result = client.enterprise_safety_check(
@@ -55,21 +57,21 @@ result = client.enterprise_safety_check(
 
 ## 3. Read the bounded result
 
-A safety result (`schema_version: 2`) contains `check_id`, `request_id`, `created_at`, `outcome`, `release`, `medications`, `domains`, `findings`, `review`, `patient_context` and `disclaimer`. Never reduce this to a bare `safe: true/false` claim — read `findings` alongside `domains` (a domain that was not evaluated is unknown, not clear; `outcome.blocked` says so) and preserve `review`. See [Safety results](/concepts/safety-results) for the full breakdown.
+A safety result (`schema_version: 2`) contains `check_id`, `request_id`, `created_at`, `outcome`, `release`, `medications`, `domains`, `findings`, `review`, `patient_context` and `disclaimer`. Never reduce this to a bare `safe: true/false` claim — read `findings` alongside `domains` (a domain that was not evaluated is unknown, not clear; `outcome.blocked` says so) and preserve `review`. See [Safety results](/api-reference/core-concepts/safety-results) for the full breakdown.
 
 ## 4. Explore the registry
 
 Use `enterprise_registry_autocomplete`, `enterprise_registry_search`,
 `enterprise_registry_resolve`, `enterprise_registry_product_detail`, and
 `enterprise_registry_ingredients` to resolve and display registry medication
-content. See [Registry operations](/concepts/registry) for which one to use.
+content. See [Registry operations](/api-reference/core-concepts/registry-operations) for which one to use.
 
 ## 5. Use OCR prescription intake
 
 Prescription OCR is an asynchronous, multi-step Enterprise workflow starting
 with `enterprise_ocr_prescription_create` (a `multipart/form-data` upload).
-See [OCR prescription lifecycle](/concepts/ocr-lifecycle) for the full
+See [OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle) for the full
 create → read/events → resolve → safety → review sequence.
 
 eRx integrations use `enterprise_erx_safety_check` — see
-[eRx safety integration](/concepts/erx).
+[eRx safety integration](/api-reference/core-concepts/erx-safety-integration).

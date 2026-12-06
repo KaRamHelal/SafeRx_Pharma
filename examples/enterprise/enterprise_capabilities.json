@@ -33,12 +33,6 @@
           "enterprise_capabilities",
           "enterprise_status"
         ],
-        "quota_metrics": [
-          "metadata_read"
-        ],
-        "response_format_ids": [
-          "enterprise_default"
-        ],
         "status": "implemented"
       },
       {
@@ -49,19 +43,6 @@
           "enterprise_registry_resolve",
           "enterprise_registry_product_detail",
           "enterprise_registry_ingredients"
-        ],
-        "quota_metrics": [
-          "ingredient_search_enterprise",
-          "registry_product_detail_enterprise",
-          "registry_resolve_enterprise",
-          "registry_search_enterprise",
-          "registry_suggest_enterprise"
-        ],
-        "response_format_ids": [
-          "enterprise_default_product",
-          "enterprise_default_search",
-          "enterprise_default_suggestion",
-          "enterprise_default"
         ],
         "status": "implemented"
       },
@@ -74,19 +55,6 @@
           "enterprise_safety_capabilities",
           "enterprise_erx_safety_check"
         ],
-        "quota_metrics": [
-          "erx_safety_check",
-          "metadata_read",
-          "safety_check_batch_enterprise",
-          "safety_check_enterprise",
-          "safety_check_read_enterprise"
-        ],
-        "response_format_ids": [
-          "enterprise_default",
-          "enterprise_default",
-          "enterprise_default",
-          "enterprise_default_standard"
-        ],
         "status": "implemented"
       },
       {
@@ -95,14 +63,6 @@
           "enterprise_allergy_resolve",
           "enterprise_allergy_families",
           "enterprise_allergy_substances"
-        ],
-        "quota_metrics": [
-          "allergy_resolve_enterprise",
-          "allergy_substance_search",
-          "metadata_read"
-        ],
-        "response_format_ids": [
-          "enterprise_default"
         ],
         "status": "implemented"
       },
@@ -116,17 +76,6 @@
           "enterprise_ocr_prescription_safety",
           "enterprise_ocr_prescription_review"
         ],
-        "quota_metrics": [
-          "ocr_prescription_enterprise",
-          "ocr_prescription_events_enterprise",
-          "ocr_prescription_read_enterprise",
-          "ocr_prescription_resolve_enterprise",
-          "ocr_prescription_review_enterprise",
-          "ocr_prescription_safety_enterprise"
-        ],
-        "response_format_ids": [
-          "enterprise_default"
-        ],
         "status": "implemented"
       },
       {
@@ -134,16 +83,9 @@
         "operation_ids": [
           "mcp_hosted_streamable_http"
         ],
-        "quota_metrics": [
-          "mcp_metadata_read"
-        ],
-        "response_format_ids": [
-          "rp_mcp_capabilities"
-        ],
         "status": "implemented"
       }
     ],
-    "clinical_intelligence_source": "owner_services_only",
     "degraded": false,
     "dependency_status": [
       {
@@ -187,7 +129,6 @@
     "metadata_kind": "capabilities",
     "operations": [
       {
-        "auth_policy": "api_key",
         "capability_ref": "enterprise_metadata",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -199,13 +140,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_capabilities",
-        "path": "/api/enterprise/v1/capabilities",
-        "quota_metric": "metadata_read",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_metadata"
+        "path": "/api/enterprise/v1/capabilities"
       },
       {
-        "auth_policy": "api_key",
         "capability_ref": "enterprise_metadata",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -217,13 +154,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_status",
-        "path": "/api/enterprise/v1/status",
-        "quota_metric": "metadata_read",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_metadata"
+        "path": "/api/enterprise/v1/status"
       },
       {
-        "auth_policy": "api_key_plus_catalog_policy",
         "capability_ref": "registry",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -235,13 +168,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_registry_autocomplete",
-        "path": "/api/enterprise/v1/registry/suggest",
-        "quota_metric": "registry_suggest_enterprise",
-        "response_format_id": "enterprise_default_suggestion",
-        "operation_group": "enterprise_registry_read"
+        "path": "/api/enterprise/v1/registry/suggest"
       },
       {
-        "auth_policy": "api_key_plus_catalog_policy",
         "capability_ref": "registry",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -253,13 +182,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_registry_search",
-        "path": "/api/enterprise/v1/registry/search",
-        "quota_metric": "registry_search_enterprise",
-        "response_format_id": "enterprise_default_search",
-        "operation_group": "enterprise_registry_read"
+        "path": "/api/enterprise/v1/registry/search"
       },
       {
-        "auth_policy": "api_key_plus_catalog_policy",
         "capability_ref": "registry",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -271,13 +196,9 @@
         "idempotency_required": false,
         "method": "POST",
         "operation_id": "enterprise_registry_resolve",
-        "path": "/api/enterprise/v1/registry/resolve",
-        "quota_metric": "registry_resolve_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_registry_resolve"
+        "path": "/api/enterprise/v1/registry/resolve"
       },
       {
-        "auth_policy": "api_key_plus_catalog_policy",
         "capability_ref": "registry",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -289,13 +210,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_registry_product_detail",
-        "path": "/api/enterprise/v1/registry/products/{sfrx_id}",
-        "quota_metric": "registry_product_detail_enterprise",
-        "response_format_id": "enterprise_default_product",
-        "operation_group": "enterprise_registry_read"
+        "path": "/api/enterprise/v1/registry/products/{sfrx_id}"
       },
       {
-        "auth_policy": "api_key_plus_catalog_policy",
         "capability_ref": "registry",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -307,13 +224,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_registry_ingredients",
-        "path": "/api/enterprise/v1/registry/ingredients",
-        "quota_metric": "ingredient_search_enterprise",
-        "response_format_id": "enterprise_default_search",
-        "operation_group": "enterprise_registry_read"
+        "path": "/api/enterprise/v1/registry/ingredients"
       },
       {
-        "auth_policy": "api_key_plus_entitlement_policy",
         "capability_ref": "safety",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -325,13 +238,9 @@
         "idempotency_required": true,
         "method": "POST",
         "operation_id": "enterprise_safety_check",
-        "path": "/api/enterprise/v1/safety/checks",
-        "quota_metric": "safety_check_enterprise",
-        "response_format_id": "enterprise_default_standard",
-        "operation_group": "enterprise_safety"
+        "path": "/api/enterprise/v1/safety/checks"
       },
       {
-        "auth_policy": "api_key_plus_entitlement_policy",
         "capability_ref": "safety",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -343,13 +252,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_safety_check_read",
-        "path": "/api/enterprise/v1/safety/checks/{check_id}",
-        "quota_metric": "safety_check_read_enterprise",
-        "response_format_id": "enterprise_default_standard",
-        "operation_group": "enterprise_safety"
+        "path": "/api/enterprise/v1/safety/checks/{check_id}"
       },
       {
-        "auth_policy": "api_key_plus_batch_entitlement_policy",
         "capability_ref": "safety",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -361,13 +266,9 @@
         "idempotency_required": true,
         "method": "POST",
         "operation_id": "enterprise_safety_check_batch",
-        "path": "/api/enterprise/v1/safety/check-batches",
-        "quota_metric": "safety_check_batch_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_safety"
+        "path": "/api/enterprise/v1/safety/check-batches"
       },
       {
-        "auth_policy": "api_key",
         "capability_ref": "safety",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -379,13 +280,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_safety_capabilities",
-        "path": "/api/enterprise/v1/safety/capabilities",
-        "quota_metric": "metadata_read",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_metadata"
+        "path": "/api/enterprise/v1/safety/capabilities"
       },
       {
-        "auth_policy": "api_key_plus_erx_entitlement_policy",
         "capability_ref": "safety",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -397,13 +294,9 @@
         "idempotency_required": true,
         "method": "POST",
         "operation_id": "enterprise_erx_safety_check",
-        "path": "/api/enterprise/v1/erx/safety-checks",
-        "quota_metric": "erx_safety_check",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_safety"
+        "path": "/api/enterprise/v1/erx/safety-checks"
       },
       {
-        "auth_policy": "api_key_plus_entitlement_policy",
         "capability_ref": "allergy",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -415,13 +308,9 @@
         "idempotency_required": false,
         "method": "POST",
         "operation_id": "enterprise_allergy_resolve",
-        "path": "/api/enterprise/v1/allergies/resolve",
-        "quota_metric": "allergy_resolve_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_allergy_reference"
+        "path": "/api/enterprise/v1/allergies/resolve"
       },
       {
-        "auth_policy": "api_key_plus_entitlement_policy",
         "capability_ref": "allergy",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -433,13 +322,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_allergy_families",
-        "path": "/api/enterprise/v1/allergies/families",
-        "quota_metric": "metadata_read",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_allergy_reference"
+        "path": "/api/enterprise/v1/allergies/families"
       },
       {
-        "auth_policy": "api_key_plus_entitlement_policy",
         "capability_ref": "allergy",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -451,13 +336,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_allergy_substances",
-        "path": "/api/enterprise/v1/allergies/substances",
-        "quota_metric": "allergy_substance_search",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_allergy_reference"
+        "path": "/api/enterprise/v1/allergies/substances"
       },
       {
-        "auth_policy": "api_key_plus_ocr_entitlement_policy",
         "capability_ref": "ocr",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -469,13 +350,9 @@
         "idempotency_required": true,
         "method": "POST",
         "operation_id": "enterprise_ocr_prescription_create",
-        "path": "/api/enterprise/v1/ocr/prescriptions",
-        "quota_metric": "ocr_prescription_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_ocr"
+        "path": "/api/enterprise/v1/ocr/prescriptions"
       },
       {
-        "auth_policy": "api_key_plus_ocr_entitlement_policy",
         "capability_ref": "ocr",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -487,13 +364,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_ocr_prescription_read",
-        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}",
-        "quota_metric": "ocr_prescription_read_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_ocr"
+        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}"
       },
       {
-        "auth_policy": "api_key_plus_ocr_entitlement_policy",
         "capability_ref": "ocr",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -505,13 +378,9 @@
         "idempotency_required": false,
         "method": "GET",
         "operation_id": "enterprise_ocr_prescription_events",
-        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/events",
-        "quota_metric": "ocr_prescription_events_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_ocr"
+        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/events"
       },
       {
-        "auth_policy": "api_key_plus_ocr_entitlement_policy",
         "capability_ref": "ocr",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -523,13 +392,9 @@
         "idempotency_required": false,
         "method": "POST",
         "operation_id": "enterprise_ocr_prescription_resolve",
-        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/medications/resolve",
-        "quota_metric": "ocr_prescription_resolve_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_ocr"
+        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/medications/resolve"
       },
       {
-        "auth_policy": "api_key_plus_ocr_entitlement_policy",
         "capability_ref": "ocr",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -541,13 +406,9 @@
         "idempotency_required": false,
         "method": "POST",
         "operation_id": "enterprise_ocr_prescription_safety",
-        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/safety-checks",
-        "quota_metric": "ocr_prescription_safety_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_ocr"
+        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/safety-checks"
       },
       {
-        "auth_policy": "api_key_plus_ocr_entitlement_policy",
         "capability_ref": "ocr",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -559,13 +420,9 @@
         "idempotency_required": false,
         "method": "POST",
         "operation_id": "enterprise_ocr_prescription_review",
-        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/review",
-        "quota_metric": "ocr_prescription_review_enterprise",
-        "response_format_id": "enterprise_default",
-        "operation_group": "enterprise_ocr"
+        "path": "/api/enterprise/v1/ocr/prescriptions/{prescription_id}/review"
       },
       {
-        "auth_policy": "api_key_plus_entitlement_policy",
         "capability_ref": "mcp",
         "dependency_status": "implemented",
         "display_obligations": {
@@ -577,58 +434,17 @@
         "idempotency_required": false,
         "method": "POST",
         "operation_id": "mcp_hosted_streamable_http",
-        "path": "/api/enterprise-mcp/v1/mcp",
-        "quota_metric": "mcp_metadata_read",
-        "response_format_id": "rp_mcp_capabilities",
-        "operation_group": "mcp_hosted_streamable_http"
+        "path": "/api/enterprise-mcp/v1/mcp"
       }
     ],
-    "policy_version": "pol_2026_06_21_p4r_preflight",
     "quota_classes": [
-      "allergy_resolve_enterprise",
-      "allergy_substance_search",
-      "erx_safety_check",
-      "ingredient_search_enterprise",
-      "mcp_metadata_read",
-      "metadata_read",
-      "ocr_prescription_enterprise",
-      "ocr_prescription_events_enterprise",
-      "ocr_prescription_read_enterprise",
-      "ocr_prescription_resolve_enterprise",
-      "ocr_prescription_review_enterprise",
-      "ocr_prescription_safety_enterprise",
-      "registry_product_detail_enterprise",
-      "registry_resolve_enterprise",
-      "registry_search_enterprise",
-      "registry_suggest_enterprise",
-      "safety_check_batch_enterprise",
-      "safety_check_enterprise",
-      "safety_check_read_enterprise"
+      "autocomplete",
+      "drug_lookups",
+      "mcp_calls",
+      "ocr_prescriptions",
+      "safety_boards"
     ],
-    "quota_metric": "metadata_read",
     "request_id": "req_example_0001",
-    "response_format_id": "enterprise_default",
-    "response_format_ids": [
-      "enterprise_default",
-      "enterprise_default",
-      "enterprise_default",
-      "enterprise_default",
-      "enterprise_default",
-      "enterprise_default_product",
-      "enterprise_default_search",
-      "enterprise_default_suggestion",
-      "enterprise_default",
-      "enterprise_default_standard",
-      "rp_mcp_capabilities"
-    ],
-    "operation_group": "enterprise_metadata",
-    "source_provenance": {
-      "activation_contract": "public-contract",
-      "quota_metrics_contract": "public-contract",
-      "response_formats_contract": "public-contract",
-      "route_policy_contract": "public-contract"
-    },
-    "stores_workflow_state": false,
     "trace_id": "trc_example_0001"
   }
 }

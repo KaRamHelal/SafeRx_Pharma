@@ -24,7 +24,7 @@
       "not_medical_advice": true,
       "policy_version": "2026.08.01",
       "professional_review_required": false,
-      "source_snapshot_id": "edu-snapshot-2026-08-01",
+      "source_snapshot_id": "registry-2026-08-01",
       "supported_locales": [
         "ar-EG",
         "ar",
@@ -33,7 +33,6 @@
     },
     "items": [
       {
-        "correction_anchors": [],
         "display_name": {
           "ar": "أموكسيسيلين",
           "en": "Amoxicillin"
