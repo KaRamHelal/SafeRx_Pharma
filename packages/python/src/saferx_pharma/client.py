@@ -12,10 +12,12 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import secrets
 import time
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
@@ -27,7 +29,11 @@ RETRY_BACKOFF_BASE_SECONDS = 0.1
 RETRY_BACKOFF_MAX_SECONDS = 2.0
 CLIENT_KIND = "python_sdk"
 SDK_LANGUAGE = "python"
-SDK_VERSION = "3.4.0"
+SDK_VERSION = "3.4.1"
+
+_SSE_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_events"})
+_NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_review"})
+_RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 502, 503, 504})
 
 
 @dataclass(frozen=True)
@@ -67,28 +73,36 @@ class SafeRxProblemDetailsError(RuntimeError):
     """RFC 9457 error with bounded response metadata and safe retry advice."""
 
     def __init__(self, status: int, problem: dict[str, Any], request_id: str | None = None):
+        safe_problem: dict[str, Any] = problem if isinstance(problem, dict) else {"status": status, "title": "REQUEST_FAILED"}
         self.status = status
-        self.problem = problem
-        self.request_id = request_id or problem.get("request_id")
-        self.retry_after = problem.get("retry_after")
-        super().__init__(problem.get("detail") or problem.get("title") or "Enterprise request failed")
+        self.problem = safe_problem
+        raw_request_id = safe_problem.get("request_id")
+        self.request_id = request_id or (raw_request_id if isinstance(raw_request_id, str) and raw_request_id else None)
+        self.retry_after = safe_problem.get("retry_after") if safe_problem.get("retry_after") is not None else safe_problem.get("retry_after_seconds")
+        detail = safe_problem.get("detail")
+        title = safe_problem.get("title")
+        message = detail if isinstance(detail, str) and detail else (title if isinstance(title, str) and title else "Enterprise request failed")
+        super().__init__(message)
 
 
 def canonical_query(query: dict[str, Any] | None) -> str:
     if not query:
         return ""
-    pairs: list[tuple[str, str]] = []
+    encoded: list[tuple[str, str]] = []
     for key, value in query.items():
+        if value is None:
+            continue
+        encoded_key = quote(str(key), safe="-._~")
         values = value if isinstance(value, (list, tuple)) else [value]
-        pairs.extend((str(key), str(item)) for item in values)
-    return "&".join(
-        f"{quote(key, safe='-._~')}={quote(value, safe='-._~')}"
-        for key, value in sorted(pairs)
-    )
+        for item in values:
+            if item is not None:
+                encoded.append((encoded_key, quote(str(item), safe="-._~")))
+    encoded.sort()
+    return "&".join(f"{key}={value}" for key, value in encoded)
 
 
 def canonical_request(method: str, path: str, query: str, body_sha256: str, timestamp: str, nonce: str) -> str:
-    return "\n".join((method.upper(), quote(path, safe="/-._~"), query, body_sha256, timestamp, nonce))
+    return "\n".join((method.upper(), path, query, body_sha256, timestamp, nonce))
 
 
 def sign_request(api_key: str, method: str, path: str, query: str, body: bytes, timestamp: str, nonce: str) -> str:
@@ -109,20 +123,32 @@ class MultipartFile:
         self.content_type = content_type
 
 
+def _escape_multipart_param(value: str) -> str:
+    return value.replace("\r", "").replace("\n", "").replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _sanitize_header_value(value: str, fallback: str = "application/octet-stream") -> str:
+    cleaned = value.replace("\r", "").replace("\n", "").replace("\\", "").replace('"', "").strip()
+    return cleaned or fallback
+
+
 def encode_multipart(fields: dict[str, Any]) -> tuple[bytes, str]:
     """Build a multipart/form-data body. Signing always covers these exact bytes --
     the same raw-bytes-over-the-wire rule the gateway applies to every content type."""
     boundary = f"----saferx-{secrets.token_hex(16)}"
     parts: list[bytes] = []
     for name, value in fields.items():
+        safe_name = _escape_multipart_param(str(name))
         if isinstance(value, MultipartFile):
+            safe_filename = _escape_multipart_param(str(value.filename))
+            safe_ct = _sanitize_header_value(str(value.content_type))
             header = (
-                f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"; '
-                f'filename="{value.filename}"\r\nContent-Type: {value.content_type}\r\n\r\n'
+                f'--{boundary}\r\nContent-Disposition: form-data; name="{safe_name}"; '
+                f'filename="{safe_filename}"\r\nContent-Type: {safe_ct}\r\n\r\n'
             )
             parts.append(header.encode("utf-8") + value.content + b"\r\n")
         else:
-            header = f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n'
+            header = f'--{boundary}\r\nContent-Disposition: form-data; name="{safe_name}"\r\n\r\n'
             parts.append(header.encode("utf-8") + str(value).encode("utf-8") + b"\r\n")
     parts.append(f"--{boundary}--\r\n".encode("utf-8"))
     return b"".join(parts), f"multipart/form-data; boundary={boundary}"
@@ -131,17 +157,74 @@ def encode_multipart(fields: dict[str, Any]) -> tuple[bytes, str]:
 RETRY_AFTER_MAX_SECONDS = 60.0
 
 
-def _retry_delay(retry_after: str | None, attempt: int) -> float:
-    backoff = min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * (2**attempt))
-    if not retry_after:
-        return backoff
+def _parse_problem(status: int, raw: bytes) -> dict[str, Any]:
+    if not raw:
+        return {"status": status, "title": "REQUEST_FAILED"}
     try:
-        # A server-specified Retry-After is authoritative and may legitimately exceed
-        # our internal transient-failure backoff ceiling; bound it only against a
-        # separate, larger sanity limit so a real rate-limit wait is honored.
-        return min(RETRY_AFTER_MAX_SECONDS, max(backoff, float(retry_after)))
-    except ValueError:
-        return backoff
+        parsed = json.loads(raw)
+        if isinstance(parsed, dict):
+            return parsed
+    except (ValueError, UnicodeDecodeError):
+        pass
+    snippet = raw.decode("utf-8", errors="replace").strip()[:500]
+    problem: dict[str, Any] = {"status": status, "title": "REQUEST_FAILED"}
+    if snippet:
+        problem["detail"] = snippet
+    return problem
+
+
+def _parse_retry_after_value(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        numeric = float(value)
+        return numeric if math.isfinite(numeric) else None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            numeric = float(text)
+            return numeric if math.isfinite(numeric) else None
+        except ValueError:
+            pass
+        try:
+            dt = parsedate_to_datetime(text)
+            if dt is not None:
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=UTC)
+                return (dt - datetime.now(UTC)).total_seconds()
+        except (TypeError, ValueError, OverflowError):
+            return None
+    return None
+
+
+def _retry_delay(retry_after: str | None, attempt: int, problem: dict[str, Any] | None = None) -> float:
+    backoff = min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * (2**attempt))
+    candidates: list[Any] = [retry_after]
+    if isinstance(problem, dict):
+        candidates.append(problem.get("retry_after_seconds"))
+        candidates.append(problem.get("retry_after"))
+    for candidate in candidates:
+        parsed = _parse_retry_after_value(candidate)
+        if parsed is not None:
+            # A server-specified Retry-After is authoritative and may legitimately exceed
+            # our internal transient-failure backoff ceiling; bound it only against a
+            # separate, larger sanity limit so a real rate-limit wait is honored.
+            return min(RETRY_AFTER_MAX_SECONDS, max(backoff, parsed))
+    return backoff
+
+
+def _is_retryable_http_error(status: int, problem: dict[str, Any], non_idempotent: bool) -> bool:
+    if status not in _RETRYABLE_STATUS_CODES:
+        return False
+    if non_idempotent and status in {502, 504}:
+        return False
+    if problem.get("safe_to_retry") is False:
+        return False
+    if status == 503 and problem.get("code") == "capability_unavailable":
+        return False
+    return True
 
 
 class SafeRxClient:
@@ -164,6 +247,8 @@ class SafeRxClient:
         if body is not None and multipart is not None:
             raise ValueError("pass either body or multipart, not both")
         operation = OPERATIONS[operation_id]
+        is_sse = operation_id in _SSE_OPERATIONS
+        is_non_idempotent = operation_id in _NON_IDEMPOTENT_OPERATIONS
         path = operation.path
         for name, value in (path_params or {}).items():
             path = path.replace("{" + name + "}", quote(str(value), safe="-._~"))
@@ -181,6 +266,7 @@ class SafeRxClient:
         signing_path = urlsplit(self.base_url).path.rstrip("/") + path
         if operation.idempotency_required and not idempotency_key:
             raise ValueError(f"{operation_id} requires idempotency_key")
+        accept_header = "text/event-stream, application/json" if is_sse else "application/json"
         for attempt in range(MAX_ATTEMPTS):
             # Every attempt is signed afresh: the API rejects a reused nonce as a replay,
             # so re-sending the first attempt's headers turns a transient 429/5xx into a
@@ -189,7 +275,7 @@ class SafeRxClient:
             timestamp = datetime.now(UTC).isoformat(timespec="seconds")
             nonce = secrets.token_urlsafe(24)
             headers = {
-                "Accept": "application/json",
+                "Accept": accept_header,
                 "X-SafeRx-API-Key": self.api_key,
                 "X-SafeRx-Timestamp": timestamp,
                 "X-SafeRx-Nonce": nonce,
@@ -211,19 +297,35 @@ class SafeRxClient:
             try:
                 with urlopen(request, timeout=self.timeout) as response:
                     raw = response.read()
-                    return json.loads(raw) if raw else None
+                    if not raw:
+                        return None
+                    response_headers = getattr(response, "headers", None)
+                    resp_ct = (response_headers.get("Content-Type") if response_headers is not None else "") or ""
+                    if is_sse or "text/event-stream" in resp_ct.lower():
+                        return raw.decode("utf-8", errors="replace")
+                    try:
+                        return json.loads(raw)
+                    except ValueError:
+                        return raw.decode("utf-8", errors="replace")
             except HTTPError as error:
                 raw = error.read()
-                problem = json.loads(raw) if raw else {"status": error.code, "title": "REQUEST_FAILED"}
-                if error.code in {429, 502, 503, 504} and attempt + 1 < MAX_ATTEMPTS:
-                    time.sleep(_retry_delay(error.headers.get("Retry-After") if error.headers else None, attempt))
+                status_retryable = error.code in _RETRYABLE_STATUS_CODES
+                problem = _parse_problem(error.code, raw)
+                if status_retryable and _is_retryable_http_error(error.code, problem, is_non_idempotent) and attempt + 1 < MAX_ATTEMPTS:
+                    error_headers = getattr(error, "headers", None)
+                    retry_header = error_headers.get("Retry-After") if error_headers is not None else None
+                    time.sleep(_retry_delay(retry_header, attempt, problem))
                     continue
                 raise SafeRxProblemDetailsError(error.code, problem, request_id) from error
             except (TimeoutError, URLError) as error:
-                if attempt + 1 < MAX_ATTEMPTS:
+                if not is_non_idempotent and attempt + 1 < MAX_ATTEMPTS:
                     time.sleep(min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * (2**attempt)))
                     continue
-                raise SafeRxProblemDetailsError(503, {"status": 503, "title": "UPSTREAM_UNAVAILABLE", "safe_to_retry": True}, request_id) from error
+                raise SafeRxProblemDetailsError(
+                    503,
+                    {"status": 503, "title": "UPSTREAM_UNAVAILABLE", "safe_to_retry": not is_non_idempotent},
+                    request_id,
+                ) from error
         raise AssertionError("retry loop exhausted")
 
 

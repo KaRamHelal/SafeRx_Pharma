@@ -1,52 +1,70 @@
 {
   "_type": "https://in-toto.io/Statement/v1",
   "predicate": {
-    "buildType": "saferx-pharma/enterprise-sdk-generator",
-    "generator": "scripts/generate_enterprise_sdks.py",
-    "materials": [
-      {
-        "digest": {
-          "sha256": "aea0f82d85269f649d7f5fdb653a8dd0307fa8e764238072d9e334196f03c58f"
-        },
-        "uri": "openapi/components.yaml"
+    "buildDefinition": {
+      "buildType": "https://saferx.online/build-types/enterprise-sdk-generator/v1",
+      "externalParameters": {
+        "api_contract_version": "enterprise-v1",
+        "generator": "scripts/generate_enterprise_sdks.py",
+        "sdk_version": "3.4.1"
       },
-      {
-        "digest": {
-          "sha256": "ce1fc1d44dafda4ff3ac38bde7f244d67bdc4ca075103f9c190d7444e3a0f488"
+      "internalParameters": {
+        "release_id": "enterprise-v1-2026.12.07.2",
+        "release_status": "available"
+      },
+      "resolvedDependencies": [
+        {
+          "digest": {
+            "sha256": "a8bc8a894f7f5d8e770793a50a1afa303e3b8b8c75b0df221692a7403d4325b3"
+          },
+          "uri": "openapi/components.yaml"
         },
-        "uri": "openapi/enterprise-v1.yaml"
+        {
+          "digest": {
+            "sha256": "16f847a4211ba83eac84383b8d8293b502f62f606eca02aea7c9a94d37a76301"
+          },
+          "uri": "openapi/enterprise-v1.yaml"
+        }
+      ]
+    },
+    "runDetails": {
+      "builder": {
+        "id": "https://saferx.online/builders/enterprise-sdk-generator/v1"
+      },
+      "metadata": {
+        "invocationId": "enterprise-v1-2026.12.07.2"
       }
-    ]
+    }
   },
   "predicateType": "https://slsa.dev/provenance/v1",
   "subject": [
     {
       "digest": {
-        "sha256": "461081bea0d05a0b89a1dedf92dc58ab509b8b37ff0157eb611936e654e68817"
+        "sha256": "9392ff49f178beaf0585d9ac2cbd42f327e49cc521b5580c8f7789d29e0d40e1"
       },
       "name": "packages/csharp/README.md"
     },
     {
       "digest": {
-        "sha256": "c74fb1508c6630cca13709434196ba5a9b92216143fa6b522cd74dab406e2718"
+        "sha256": "56876222657dcd14efd0a34866fda15f56d94d6dbfd3fd913c3904970bbf3598"
       },
       "name": "packages/csharp/SafeRx.csproj"
     },
     {
       "digest": {
-        "sha256": "6577778bbbafa37e1a7e8c39b5ea4a839663cfb9826ba7b5deda94188620218a"
+        "sha256": "8b7027e181b3a6a9ba1871451fe31a9832f1c59dabb5c43ab00c50450ec70cf7"
       },
       "name": "packages/csharp/SafeRxClient.cs"
     },
     {
       "digest": {
-        "sha256": "e94f038b7bfcd534731c61370804ac36efcd938ba5e52a32f10974e2b0f24b97"
+        "sha256": "d94c55304e1f44245be3ddcffd52d74d1570d67a8115db1676160caa0a6f6dd4"
       },
       "name": "packages/python/README.md"
     },
     {
       "digest": {
-        "sha256": "d3605c0a5b753f5fa41a9ab632d1e4410d6554731b1414337caf45f00cef014c"
+        "sha256": "2f5a5495ae06551f093c6404985d6e22f7a6ae5365078545cfe270f361857725"
       },
       "name": "packages/python/pyproject.toml"
     },
@@ -58,25 +76,25 @@
     },
     {
       "digest": {
-        "sha256": "8e26e458cb479ac23af3a8e7f78a687d04ee9d17fbcde0c5d3cfa1139c8c7b3a"
+        "sha256": "05e2fd5533ac1136ae94424abc58f3da117a6dca9493f771365721159624734a"
       },
       "name": "packages/python/src/saferx_pharma/client.py"
     },
     {
       "digest": {
-        "sha256": "83b8a9a841353248718e2312119e43da9016d031d5a2a847b56fdd4fea9f70b1"
+        "sha256": "27345c1b52aa6dcc236f37a02adb5dd9a4b870c056937b1fb996dab1e80856a4"
       },
       "name": "packages/typescript/README.md"
     },
     {
       "digest": {
-        "sha256": "0078a6cde2834f4740c9656374a7d3a20a63a22e00db09d863659a4ea9c9d56d"
+        "sha256": "6929dbbd471d90250a6ca6bea1c0c56fc1e8070a38ccecd5e7774622630791c8"
       },
       "name": "packages/typescript/package.json"
     },
     {
       "digest": {
-        "sha256": "d42b4d74b1fa3c2bb2abb9a5724114807d765821c8e36ab8658142397ff21802"
+        "sha256": "466207ee668ff41b4642daccd7b936eb57f1c0c1dc03608e262acdc82b9ca8ae"
       },
       "name": "packages/typescript/src/client.ts"
     },

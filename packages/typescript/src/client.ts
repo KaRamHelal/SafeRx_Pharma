@@ -4,7 +4,7 @@ export type EnterpriseOperation = {
   operationId: string; method: string; path: string; idempotencyRequired: boolean;
 };
 
-export const SDK_VERSION = "3.4.0";
+export const SDK_VERSION = "3.4.1";
 export const CLIENT_KIND = "typescript_sdk";
 export const SDK_LANGUAGE = "typescript";
 export const MAX_ATTEMPTS = 3;
@@ -34,14 +34,31 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {
   enterprise_status: { operationId: 'enterprise_status', method: 'GET', path: '/status', idempotencyRequired: false },
 };
 
+const _SSE_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_events"]);
+const _NON_IDEMPOTENT_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_review"]);
+const _RETRYABLE_STATUS_CODES: ReadonlySet<number> = new Set([429, 502, 503, 504]);
+
 export type MultipartFile = { filename: string; content: Uint8Array; contentType?: string };
 export type RequestOptions = { query?: Record<string, string | number | boolean | (string | number | boolean)[]>; body?: unknown; multipart?: Record<string, string | MultipartFile>; pathParams?: Record<string, string | number>; idempotencyKey?: string; signal?: AbortSignal; };
 
 export class SafeRxProblemDetailsError extends Error {
-  readonly status: number; readonly problem: JsonObject; readonly requestId?: string;
+  readonly status: number; readonly problem: JsonObject; readonly requestId?: string; readonly retryAfter?: string | number;
   constructor(status: number, problem: JsonObject, requestId?: string) {
-    super(String(problem.detail ?? problem.title ?? "Enterprise request failed"));
-    this.name = "SafeRxProblemDetailsError"; this.status = status; this.problem = problem; this.requestId = requestId ?? (String(problem.request_id ?? "") || undefined);
+    const safeProblem: JsonObject = problem && typeof problem === "object" && !Array.isArray(problem)
+      ? problem
+      : { status, title: "REQUEST_FAILED" };
+    const message = typeof safeProblem.detail === "string" && safeProblem.detail
+      ? safeProblem.detail
+      : typeof safeProblem.title === "string" && safeProblem.title
+        ? safeProblem.title
+        : "Enterprise request failed";
+    super(message);
+    this.name = "SafeRxProblemDetailsError";
+    this.status = status;
+    this.problem = safeProblem;
+    this.requestId = requestId ?? (typeof safeProblem.request_id === "string" && safeProblem.request_id ? safeProblem.request_id : undefined);
+    const ra = safeProblem.retry_after ?? safeProblem.retry_after_seconds;
+    if (typeof ra === "string" || typeof ra === "number") this.retryAfter = ra;
   }
 }
 
@@ -49,26 +66,111 @@ function encode(value: string): string { return encodeURIComponent(value).replac
 export function canonicalQuery(query: RequestOptions["query"]): string {
   if (!query) return "";
   const pairs: [string, string][] = [];
-  for (const [key, raw] of Object.entries(query)) for (const value of Array.isArray(raw) ? raw : [raw]) pairs.push([key, String(value)]);
+  for (const [key, raw] of Object.entries(query)) {
+    if (raw === undefined || raw === null) continue;
+    const encodedKey = encode(key);
+    for (const value of Array.isArray(raw) ? raw : [raw]) {
+      if (value !== undefined && value !== null) pairs.push([encodedKey, encode(String(value))]);
+    }
+  }
   pairs.sort(([ak, av], [bk, bv]) => (ak < bk ? -1 : ak > bk ? 1 : av < bv ? -1 : av > bv ? 1 : 0));
-  return pairs.map(([key, value]) => `${encode(key)}=${encode(value)}`).join("&");
+  return pairs.map(([key, value]) => `${key}=${value}`).join("&");
 }
-function canonicalJson(value: unknown): string {
+function canonicalJsonValue(value: unknown): string | undefined {
+  if (value !== null && typeof value === "object" && typeof (value as { toJSON?: unknown }).toJSON === "function") {
+    value = (value as { toJSON: () => unknown }).toJSON();
+  }
+  if (value === undefined || typeof value === "function" || typeof value === "symbol") return undefined;
   if (value === null || typeof value !== "object") return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(canonicalJson).join(",")}]`;
-  return `{${Object.entries(value as JsonObject).sort(([a], [b]) => a.localeCompare(b)).map(([key, item]) => `${JSON.stringify(key)}:${canonicalJson(item)}`).join(",")}}`;
+  if (Array.isArray(value)) return `[${value.map((item) => canonicalJsonValue(item) ?? "null").join(",")}]`;
+  const entries: [string, string][] = [];
+  for (const [key, item] of Object.entries(value as JsonObject)) {
+    const serialized = canonicalJsonValue(item);
+    if (serialized !== undefined) entries.push([key, serialized]);
+  }
+  entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+  return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${item}`).join(",")}}`;
+}
+export function canonicalJson(value: unknown): string {
+  return canonicalJsonValue(value) ?? "null";
 }
 function bytes(value: string): Uint8Array { return new TextEncoder().encode(value) as Uint8Array; }
 async function sha256(value: Uint8Array): Promise<string> { const digest = await crypto.subtle.digest("SHA-256", value as BufferSource); return [...new Uint8Array(digest)].map((item) => item.toString(16).padStart(2, "0")).join(""); }
 async function hmac(key: string, value: string): Promise<string> { const cryptoKey = await crypto.subtle.importKey("raw", bytes(key) as BufferSource, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); const digest = await crypto.subtle.sign("HMAC", cryptoKey, bytes(value) as BufferSource); return btoa(String.fromCharCode(...new Uint8Array(digest))).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_"); }
-export function canonicalRequest(method: string, path: string, query: string, bodyHash: string, timestamp: string, nonce: string): string { return [method.toUpperCase(), encode(path).replace(/%2F/g, "/"), query, bodyHash, timestamp, nonce].join("\n"); }
+export function canonicalRequest(method: string, path: string, query: string, bodyHash: string, timestamp: string, nonce: string): string { return [method.toUpperCase(), path, query, bodyHash, timestamp, nonce].join("\n"); }
 const RETRY_AFTER_MAX_SECONDS = 60;
-function retryDelaySeconds(retryAfter: string | null, attempt: number): number {
+
+function parseProblem(status: number, raw: string): JsonObject {
+  if (!raw) return { status, title: "REQUEST_FAILED" };
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (parsed !== null && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as JsonObject;
+    }
+  } catch {
+    // Fall through to synthetic problem object for HTML / non-JSON responses.
+  }
+  const snippet = raw.trim().slice(0, 500);
+  return snippet ? { status, title: "REQUEST_FAILED", detail: snippet } : { status, title: "REQUEST_FAILED" };
+}
+
+function parseRetryAfterSeconds(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return null;
+    const numeric = Number(trimmed);
+    if (Number.isFinite(numeric)) return numeric;
+    const timestampMs = Date.parse(trimmed);
+    if (Number.isFinite(timestampMs)) return (timestampMs - Date.now()) / 1000;
+  }
+  return null;
+}
+
+function retryDelaySeconds(retryAfter: string | null, attempt: number, problem?: JsonObject): number {
   const backoff = Math.min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * 2 ** attempt);
-  if (!retryAfter) return backoff;
-  const parsed = Number(retryAfter);
-  if (!Number.isFinite(parsed)) return backoff;
-  return Math.min(RETRY_AFTER_MAX_SECONDS, Math.max(backoff, parsed));
+  const candidates: unknown[] = [retryAfter, problem?.retry_after_seconds, problem?.retry_after];
+  for (const candidate of candidates) {
+    const parsed = parseRetryAfterSeconds(candidate);
+    if (parsed !== null) return Math.min(RETRY_AFTER_MAX_SECONDS, Math.max(backoff, parsed));
+  }
+  return backoff;
+}
+
+function isRetryableHttpError(status: number, problem: JsonObject, nonIdempotent: boolean): boolean {
+  if (!_RETRYABLE_STATUS_CODES.has(status)) return false;
+  if (nonIdempotent && (status === 502 || status === 504)) return false;
+  if (problem.safe_to_retry === false) return false;
+  if (status === 503 && problem.code === "capability_unavailable") return false;
+  return true;
+}
+
+function abortReason(signal: AbortSignal): unknown {
+  return signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) return Promise.reject(abortReason(signal));
+  return new Promise((resolve, reject) => {
+    const onAbort = (): void => {
+      clearTimeout(timer);
+      reject(abortReason(signal!));
+    };
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    signal?.addEventListener("abort", onAbort, { once: true });
+  });
+}
+
+function escapeMultipartParam(value: string): string {
+  return value.replace(/[\r\n]/g, "").replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function sanitizeHeaderValue(value: string, fallback = "application/octet-stream"): string {
+  const cleaned = value.replace(/[\r\n"\\]/g, "").trim();
+  return cleaned || fallback;
 }
 
 function isMultipartFile(value: string | MultipartFile): value is MultipartFile { return typeof value === "object" && value !== null && "content" in value; }
@@ -76,12 +178,15 @@ export function encodeMultipart(fields: Record<string, string | MultipartFile>):
   const boundary = `----saferx-${crypto.randomUUID().replace(/-/g, "")}`;
   const chunks: Uint8Array[] = [];
   for (const [name, value] of Object.entries(fields)) {
+    const safeName = escapeMultipartParam(name);
     if (isMultipartFile(value)) {
-      chunks.push(bytes(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"; filename="${value.filename}"\r\nContent-Type: ${value.contentType ?? "application/octet-stream"}\r\n\r\n`));
+      const safeFilename = escapeMultipartParam(value.filename);
+      const safeContentType = sanitizeHeaderValue(value.contentType ?? "application/octet-stream");
+      chunks.push(bytes(`--${boundary}\r\nContent-Disposition: form-data; name="${safeName}"; filename="${safeFilename}"\r\nContent-Type: ${safeContentType}\r\n\r\n`));
       chunks.push(value.content);
       chunks.push(bytes("\r\n"));
     } else {
-      chunks.push(bytes(`--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`));
+      chunks.push(bytes(`--${boundary}\r\nContent-Disposition: form-data; name="${safeName}"\r\n\r\n${value}\r\n`));
     }
   }
   chunks.push(bytes(`--${boundary}--\r\n`));
@@ -105,6 +210,8 @@ export class SafeRxClient {
   }
   async request(operationId: string, options: RequestOptions = {}): Promise<unknown> {
     const operation = OPERATIONS[operationId]; if (!operation) throw new Error(`Unknown Enterprise operation: ${operationId}`);
+    const isSse = _SSE_OPERATIONS.has(operationId);
+    const isNonIdempotent = _NON_IDEMPOTENT_OPERATIONS.has(operationId);
     let path = operation.path; for (const [key, value] of Object.entries(options.pathParams ?? {})) path = path.replace(`{${key}}`, encode(String(value)));
     if (operation.idempotencyRequired && !options.idempotencyKey) throw new Error(`${operationId} requires idempotencyKey`);
     if (options.body !== undefined && options.multipart !== undefined) throw new Error("pass either body or multipart, not both");
@@ -121,17 +228,40 @@ export class SafeRxClient {
     const signingPath = new URL(this.baseUrl).pathname.replace(/\/+$/, "") + path;
     const bodyHash = await sha256(bodyBytes);
     const target = `${this.baseUrl.replace(/\/+$/, "")}${path}${query ? `?${query}` : ""}`;
+    const acceptHeader = isSse ? "text/event-stream, application/json" : "application/json";
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+      if (options.signal?.aborted) throw abortReason(options.signal);
       // Every attempt is signed afresh: a reused nonce is rejected as a replay (401
       // API_KEY_NONCE_REJECTED), so a retry must carry a new timestamp, nonce and signature.
       const timestamp = new Date().toISOString(); const nonce = crypto.randomUUID();
       const signature = await hmac(this.apiKey, canonicalRequest(operation.method, signingPath, query, bodyHash, timestamp, nonce));
-      const headers: Record<string, string> = { Accept: "application/json", "X-SafeRx-API-Key": this.apiKey, "X-SafeRx-Timestamp": timestamp, "X-SafeRx-Nonce": nonce, "X-SafeRx-Signature": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION };
+      const headers: Record<string, string> = { Accept: acceptHeader, "X-SafeRx-API-Key": this.apiKey, "X-SafeRx-Timestamp": timestamp, "X-SafeRx-Nonce": nonce, "X-SafeRx-Signature": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION };
       if (contentType !== undefined) headers["Content-Type"] = contentType; if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
-      try { const response = await this.fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, signal: options.signal }); const raw = await response.text(); const parsed = raw ? JSON.parse(raw) : undefined;
-        if (response.ok) return parsed; if ([429, 502, 503, 504].includes(response.status) && attempt + 1 < MAX_ATTEMPTS) { await new Promise((resolve) => setTimeout(resolve, retryDelaySeconds(response.headers.get("Retry-After"), attempt) * 1000)); continue; }
-        throw new SafeRxProblemDetailsError(response.status, (parsed ?? { status: response.status, title: "REQUEST_FAILED" }) as JsonObject, requestId);
-      } catch (error) { if (error instanceof SafeRxProblemDetailsError) throw error; if (attempt + 1 >= MAX_ATTEMPTS) throw new SafeRxProblemDetailsError(503, { status: 503, title: "UPSTREAM_UNAVAILABLE", safe_to_retry: true }, requestId); await new Promise((resolve) => setTimeout(resolve, Math.min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * 2 ** attempt) * 1000)); }
+      try {
+        const response = await this.fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, signal: options.signal });
+        const raw = await response.text();
+        if (response.ok) {
+          if (!raw) return undefined;
+          const respCt = (response.headers?.get("content-type") ?? "").toLowerCase();
+          if (isSse || respCt.includes("text/event-stream")) return raw;
+          try { return JSON.parse(raw); } catch { return raw; }
+        }
+        const statusRetryable = _RETRYABLE_STATUS_CODES.has(response.status);
+        const problem = parseProblem(response.status, raw);
+        if (statusRetryable && isRetryableHttpError(response.status, problem, isNonIdempotent) && attempt + 1 < MAX_ATTEMPTS) {
+          if (options.signal?.aborted) throw abortReason(options.signal);
+          await sleep(retryDelaySeconds(response.headers?.get("Retry-After") ?? null, attempt, problem) * 1000, options.signal);
+          continue;
+        }
+        throw new SafeRxProblemDetailsError(response.status, problem, requestId);
+      } catch (error) {
+        if (error instanceof SafeRxProblemDetailsError) throw error;
+        if (options.signal?.aborted || (error instanceof Error && error.name === "AbortError")) throw error;
+        if (isNonIdempotent || attempt + 1 >= MAX_ATTEMPTS) {
+          throw new SafeRxProblemDetailsError(503, { status: 503, title: "UPSTREAM_UNAVAILABLE", safe_to_retry: !isNonIdempotent }, requestId);
+        }
+        await sleep(Math.min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * 2 ** attempt) * 1000, options.signal);
+      }
     }
     throw new Error("retry loop exhausted");
   }

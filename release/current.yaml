@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.07.1
-release_version: 3.4.0
+release_id: enterprise-v1-2026.12.07.2
+release_version: 3.4.1
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.4.0
-  typescript: saferx-pharma-sdk@3.4.0
-  csharp: SafeRx==3.4.0
+  python: saferx-pharma==3.4.1
+  typescript: saferx-pharma-sdk@3.4.1
+  csharp: SafeRx==3.4.1
 
 hosted_mcp:
   status: preview
@@ -35,6 +35,20 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.4.1 -- SDK resilience, signing parity, closed Allergy schemas, and supply-chain
+    hardening: Python, TypeScript, and .NET 8 SDKs now handle non-JSON error bodies and
+    SSE responses safely without breaking the 4-field Operation ABI or C# Task<JsonElement>
+    return type, sort canonical query parameters as RFC 3986 post-encode 2-tuples without
+    double-encoding path parameters, escape multipart header fields, skip unsafe retries on
+    non-idempotent prescription review or non-retryable 503 capability_unavailable /
+    safe_to_retry=false responses, support HTTP-date and problem-body Retry-After values,
+    honor AbortSignal in TypeScript, fix TypeScript canonicalJson and package.json types
+    export, and cache JsonSerializerOptions + retry HttpClient timeouts cleanly in C#.
+    AllergyFamilyList, AllergyResolutionResponse, AllergySubstanceList, and
+    AllergyReferenceEnvelope are flattened and closed (additionalProperties: false),
+    packages/provenance.intoto.json emits compliant SLSA v1 buildDefinition/runDetails,
+    and CI workflows are SHA-pinned with split publish jobs.
   - >-
     3.4.0 -- additive: adds optional closed-schema route_context
     (EnterpriseSafetyRouteContext + EnterpriseSafetyProductRoute) on

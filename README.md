@@ -1,12 +1,12 @@
 <p align="center">
   <a href="https://docs.saferx.online">
-    <img src="fern/docs/assets/github-social-preview.png" alt="SafeRx Enterprise API — Bilingual Medication Safety & Clinical Decision Support API" width="100%" />
+    <img src="fern/docs/assets/github-social-preview.png" alt="SafeRx Enterprise API — Bilingual Medication Safety & Pharmaceutical Reference API" width="100%" />
   </a>
 </p>
 
 <p align="center">
   <a href="https://github.com/KaRamHelal/SafeRx_Pharma/actions/workflows/public-release-preflight.yml"><img src="https://img.shields.io/github/actions/workflow/status/KaRamHelal/SafeRx_Pharma/public-release-preflight.yml?branch=main&style=flat-square&label=Preflight" alt="Public Release Preflight" /></a>
-  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.4.0"><img src="https://img.shields.io/badge/release-v3.4.0-065f46?style=flat-square" alt="Release v3.4.0" /></a>
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.4.1"><img src="https://img.shields.io/badge/release-v3.4.1-065f46?style=flat-square" alt="Release v3.4.1" /></a>
   <a href="https://pypi.org/project/saferx-pharma/"><img src="https://img.shields.io/pypi/v/saferx-pharma?style=flat-square&label=PyPI&color=0f766e" alt="PyPI saferx-pharma" /></a>
   <a href="https://www.npmjs.com/package/saferx-pharma-sdk"><img src="https://img.shields.io/npm/v/saferx-pharma-sdk?style=flat-square&label=npm&color=0f766e" alt="npm saferx-pharma-sdk" /></a>
   <a href="https://www.nuget.org/packages/SafeRx"><img src="https://img.shields.io/nuget/v/SafeRx?style=flat-square&label=NuGet&color=0f766e" alt="NuGet SafeRx" /></a>
@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <strong>Bilingual (English / Arabic) Medication Safety, Drug-Interaction &amp; Clinical Decision Support (CDSS) API for Pharmacies, EHRs, Prescribers, and Healthcare AI Agents in Egypt &amp; MENA.</strong>
+  <strong>Bilingual (English / Arabic) Medication Safety, Drug-Interaction &amp; Pharmaceutical Reference API for Pharmacies, EHRs, Prescribers, and Healthcare AI Agents in Egypt &amp; MENA.</strong>
 </p>
 
 <p align="center">
@@ -255,7 +255,7 @@ packages/csharp/            # Generated .NET 8 SDK (SafeRx)
 examples/enterprise/        # Schema-validated request/response fixtures
 postman/                    # Signed-request Postman collection
 fern/                       # Source for docs.saferx.online
-release/current.yaml        # Current public release manifest (v3.4.0)
+release/current.yaml        # Current public release manifest (v3.4.1)
 scripts/                    # Preflight, SDK generator & validators
 tests/                      # Contract, signing & schema test suite
 ```
@@ -274,7 +274,7 @@ python3 -m pytest tests/ -v
 ## Clinical &amp; Regulatory Disclaimer
 
 > [!IMPORTANT]
-> **Not a medical device.** SafeRx Enterprise API provides pharmaceutical reference and clinical decision support (CDSS) information for qualified healthcare workflows. It does **not** provide medical advice, diagnosis, treatment, or dispensing authorization, and does **not** replace licensed pharmacist or physician judgment. Integrating applications are responsible for enforcing `review.required`, `review.minimum_reviewer_role`, and `outcome.blocked` states before relying on any response. Never submit real patient records when testing; use synthetic data only (see [SECURITY.md](SECURITY.md)).
+> **Not a medical device.** SafeRx Enterprise API provides pharmaceutical reference and educational medication-safety information for qualified healthcare workflows. It does **not** provide medical advice, diagnosis, treatment, or dispensing authorization, and does **not** replace licensed pharmacist or physician judgment. Integrating applications are responsible for enforcing `review.required`, `review.minimum_reviewer_role`, and `outcome.blocked` states before relying on any response. Never submit real patient records when testing; use synthetic data only (see [SECURITY.md](SECURITY.md)).
 
 ## Licensing
 
@@ -287,13 +287,13 @@ python3 -m pytest tests/ -v
 
 ## العربية — ملخص سريع
 
-**واجهة SafeRx Enterprise API** هي واجهة برمجة تطبيقات ثنائية اللغة (العربية والإنجليزية) **لفحص التفاعلات الدوائية** و**أنظمة دعم القرار السريري (CDSS)**، مبنية لخدمة الصيدليات والمستشفيات وأنظمة السجلات الطبية الإلكترونية (EHR) وتطبيقات الذكاء الاصطناعي الطبي في مصر والشرق الأوسط.
+**واجهة SafeRx Enterprise API** هي واجهة برمجة تطبيقات ثنائية اللغة (العربية والإنجليزية) **لفحص التفاعلات الدوائية** و**المراجع الدوائية وسلامة الدواء**، مبنية لخدمة الصيدليات والمستشفيات وأنظمة السجلات الطبية الإلكترونية (EHR) وتطبيقات الذكاء الاصطناعي الطبي في مصر والشرق الأوسط.
 
 - **فحص التعارض الدوائي عبر 6 نطاقات سريرية:** التداخلات الدوائية (`ddi`)، الحمل والرضاعة (`pllr`)، الجرعات السريرية (`clinical_dose`)، تفاعلات الطعام (`food_interactions`)، توقيت الوجبات (`meal_timing`)، والحساسية الدوائية (`allergy`) مع نتائج موثّقة بالعربية والإنجليزية.
 - **قاعدة بيانات الأدوية المصرية:** بحث وإكمال تلقائي وتحديد دقيق للمنتجات الدوائية (<code dir="ltr">SRX-</code> و<code dir="ltr">SRX-S-</code> و<code dir="ltr">SRX-N-</code>) مع دعم الأسماء التجارية والتركيبات والجرعات باللغة العربية.
 - **قراءة الروشتات الطبية (Prescription OCR):** رفع صور الروشتات بقراءة مزدوجة ومراجعة صيدلانية لكل سطر قبل الاعتماد.
 - **مكتبات برمجية رسمية وموقّعة (<code dir="ltr">HMAC-SHA256</code>):** متاحة مباشرة للـ **Python** (<code dir="ltr">saferx-pharma</code>) و**TypeScript** (<code dir="ltr">saferx-pharma-sdk</code>) و**C# / .NET 8** (<code dir="ltr">SafeRx</code>)، بالإضافة إلى خادم **Hosted MCP** بـ 8 أدوات جاهزة لوكلاء الذكاء الاصطناعي.
-- **تنبيه سريري:** توفر واجهة SafeRx معلومات دوائية مرجعية لدعم القرار السريري للمختصين المؤهلين فقط؛ وهي **ليست جهازًا طبيًا** ولا تُعد نصيحة طبية أو تفويضًا بصرف الدواء ولا تغني عن مراجعة الصيدلي أو الطبيب المختص.
+- **تنبيه سريري:** توفر واجهة SafeRx معلومات دوائية مرجعية وتعليمية حول سلامة الدواء للمختصين المؤهلين فقط؛ وهي **ليست جهازًا طبيًا** ولا تُعد نصيحة طبية أو تفويضًا بصرف الدواء ولا تغني عن مراجعة الصيدلي أو الطبيب المختص.
 
 للحصول على مفتاح API مجاني عبر بوابة المطورين: [docs.saferx.online](https://docs.saferx.online/api-reference/authentication/developer-portal)
 

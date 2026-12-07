@@ -1,6 +1,7 @@
 name: Publish Enterprise SDKs
 
 # Publishes the Python, TypeScript, and C# Enterprise SDKs.
+# NEVER rename this workflow file: npm and NuGet OIDC Trusted Publishers bind to sdk-publish.yml.
 
 on:
   push:
@@ -10,31 +11,36 @@ on:
       version:
         description: "Immutable release version"
         required: true
-        default: "3.4.0"
+        default: "3.4.1"
 
 permissions:
-  contents: write
-  # npm trusted publishing (OIDC): the npm publish step exchanges this job's identity
-  # for a short-lived publish credential, so no long-lived npm token is needed once
-  # the package's Trusted Publisher (this repo, sdk-publish.yml) is configured on npmjs.com.
-  id-token: write
+  contents: read
 
 jobs:
-  publish:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0  # release_preflight.py compares against past git tags (vX.Y.Z)
 
+      - name: Setup Python for validation
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
       - name: Setup Node for validation
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
 
       - name: Setup .NET for validation
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "8.0.x"
 
@@ -47,6 +53,11 @@ jobs:
           python scripts/build_example_fixtures.py --check
           python scripts/validate_examples.py
           python -m pytest tests/ -v
+
+      - name: Build and verify TypeScript and C# SDKs
+        run: |
+          (cd packages/typescript && npm ci && npm run build && npm test)
+          dotnet build -c Release packages/csharp/SafeRx.csproj
 
       - name: Determine release version
         id: version
@@ -64,34 +75,59 @@ jobs:
         env:
           DISPATCH_VERSION: ${{ github.event.inputs.version }}
 
-      - name: Require an approved available release
+      - name: Enforce release availability, version parity, and changelog entry
         run: |
           python - <<'PY'
-          import yaml
-          from pathlib import Path
-          manifest = yaml.safe_load(Path("release/current.yaml").read_text())
-          if manifest.get("status") != "available" or manifest.get("publishable") is not True:
-              raise SystemExit("publication is blocked: the checked-in release is not available")
-          PY
-
-      - name: Require a matching CHANGELOG.md entry
-        id: changelog
-        run: |
-          python - <<'PY'
+          import json
           import os
           import re
+          import tomllib
+          import xml.etree.ElementTree as ET
           from pathlib import Path
+          import yaml
 
-          version = os.environ["VERSION"]
-          changelog = Path("CHANGELOG.md").read_text()
+          version = os.environ["VERSION"].strip()
+          release = yaml.safe_load(Path("release/current.yaml").read_text(encoding="utf-8"))
+          if release.get("status") != "available" or release.get("publishable") is not True:
+              raise SystemExit("publication is blocked: the checked-in release is not available")
+
+          openapi = yaml.safe_load(Path("openapi/enterprise-v1.yaml").read_text(encoding="utf-8"))
+          py_toml = tomllib.loads(Path("packages/python/pyproject.toml").read_text(encoding="utf-8"))
+          ts_pkg = json.loads(Path("packages/typescript/package.json").read_text(encoding="utf-8"))
+          cs_tree = ET.parse("packages/csharp/SafeRx.csproj")
+          cs_version = cs_tree.findtext("./PropertyGroup/Version")
+          rel_manifest = json.loads(Path("packages/release-manifest.json").read_text(encoding="utf-8"))
+
+          checks = {
+              "release/current.yaml::release_version": str(release.get("release_version")),
+              "openapi/enterprise-v1.yaml::info.version": str(openapi.get("info", {}).get("version")),
+              "packages/python/pyproject.toml::project.version": str(py_toml.get("project", {}).get("version")),
+              "packages/typescript/package.json::version": str(ts_pkg.get("version")),
+              "packages/csharp/SafeRx.csproj::Version": str(cs_version),
+              "packages/release-manifest.json::sdk_version": str(rel_manifest.get("sdk_version")),
+          }
+          mismatches = [f"{k}={v!r} (expected {version!r})" for k, v in checks.items() if v != version]
+          if mismatches:
+              raise SystemExit("version parity mismatch:\n- " + "\n- ".join(mismatches))
+
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
           if not re.search(rf"^## \[{re.escape(version)}\]", changelog, re.MULTILINE):
               raise SystemExit(f"CHANGELOG.md has no '## [{version}]' entry — add one before publishing")
           PY
         env:
           VERSION: ${{ steps.version.outputs.version }}
 
+  publish-pypi:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Setup Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.12"
 
@@ -105,63 +141,65 @@ jobs:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_TOKEN }}
 
+  publish-npm:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # npm trusted publishing (OIDC): exchanges this job's identity for a short-lived
+      # publish credential tied to this repo and .github/workflows/sdk-publish.yml.
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Setup Node
-        # Each registry publishes independently: an expired token for one must not
-        # leave the others unpublished. The job still fails, and the release step
-        # (default success() condition) runs only when every registry succeeded.
-        if: ${{ !cancelled() && steps.changelog.outcome == 'success' }}
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
           registry-url: https://registry.npmjs.org
 
       - name: Build and publish TypeScript client
-        # Each registry publishes independently: an expired token for one must not
-        # leave the others unpublished. The job still fails, and the release step
-        # (default success() condition) runs only when every registry succeeded.
-        if: ${{ !cancelled() && steps.changelog.outcome == 'success' }}
         working-directory: packages/typescript
         run: |
-          # npm is published ONLY by trusted publishing (OIDC): npmjs.com's Trusted Publisher
-          # for saferx-pharma-sdk names this repository and this workflow file, and the job's
-          # id-token is exchanged for a one-time publish credential with signed provenance.
-          # There is no npm token anywhere -- npm is retiring tokens that bypass 2FA, and a
-          # token in the environment would only get in the way. Needs npm >= 11.5.1.
           if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ]; then
-            echo "::error::npm trusted publishing needs 'id-token: write' on this workflow"; exit 1
+            echo "::error::npm trusted publishing needs 'id-token: write' on this job"; exit 1
           fi
           npm install -g npm@11.6.2
-          npm install
+          npm ci
           npm run build
+          npm test
           if npm view "saferx-pharma-sdk@${VERSION}" version >/dev/null 2>&1; then
             echo "saferx-pharma-sdk@${VERSION} is already published on npm; skipping"
           else
             npm publish --access public
           fi
         env:
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.validate.outputs.version }}
+
+  publish-nuget:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # NuGet trusted publishing (OIDC): exchanges this job's identity via NuGet/login.
+      id-token: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup .NET
-        # Each registry publishes independently: an expired token for one must not
-        # leave the others unpublished. The job still fails, and the release step
-        # (default success() condition) runs only when every registry succeeded.
-        if: ${{ !cancelled() && steps.changelog.outcome == 'success' }}
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
         with:
           dotnet-version: "8.0.x"
 
       - name: NuGet Login (Trusted Publishing)
         id: nuget_login
-        if: ${{ !cancelled() && steps.changelog.outcome == 'success' }}
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
         with:
           user: SafeRx
 
       - name: Pack and publish C# client
-        # Each registry publishes independently: an expired token for one must not
-        # leave the others unpublished. The job still fails, and the release step
-        # (default success() condition) runs only when every registry succeeded.
-        if: ${{ !cancelled() && steps.changelog.outcome == 'success' }}
         working-directory: packages/csharp
         run: |
           dotnet pack -c Release -o nupkg
@@ -169,7 +207,21 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
 
-      - name: Create GitHub Release
+  github-release:
+    needs: [validate, publish-pypi, publish-npm, publish-nuget]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Create GitHub Release with supply-chain artifacts
         run: |
           python - <<'PY' > /tmp/release_notes.md
           import os
@@ -177,11 +229,16 @@ jobs:
           from pathlib import Path
 
           version = os.environ["VERSION"]
-          changelog = Path("CHANGELOG.md").read_text()
+          changelog = Path("CHANGELOG.md").read_text(encoding="utf-8")
           match = re.search(rf"^## \[{re.escape(version)}\].*?(?=^## \[|\Z)", changelog, re.MULTILINE | re.DOTALL)
           print(match.group(0).strip() if match else f"See CHANGELOG.md for the [{version}] entry.")
           PY
-          gh release create "v${VERSION}" --title "SafeRx Enterprise SDKs v${VERSION}" --notes-file /tmp/release_notes.md
+          gh release create "v${VERSION}" \
+            --title "SafeRx Enterprise SDKs v${VERSION}" \
+            --notes-file /tmp/release_notes.md \
+            packages/sbom.cdx.json \
+            packages/provenance.intoto.json \
+            packages/release-manifest.json
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          VERSION: ${{ steps.version.outputs.version }}
+          VERSION: ${{ needs.validate.outputs.version }}

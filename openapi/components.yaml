@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "3.4.0"
+  version: "3.4.1"
 paths: {}
 components:
   securitySchemes:
@@ -1815,6 +1815,7 @@ components:
           $ref: '#/components/schemas/EnterpriseCapabilityState'
     AllergyReferenceEnvelope:
       type: object
+      additionalProperties: false
       description: Shared envelope of the three Enterprise allergy reference operations (2026-10-25). Every
         value is release vocabulary from the active allergy release, never patient data.
       required:
@@ -1827,7 +1828,6 @@ components:
       - review
       - evidence_refs
       - allergy_release_id
-      - items
       properties:
         request_id:
           type: string
@@ -1966,19 +1966,55 @@ components:
         patient_context_entry:
           $ref: '#/components/schemas/AllergyPatientContextEntry'
     AllergyFamilyList:
-      allOf:
-      - $ref: '#/components/schemas/AllergyReferenceEnvelope'
-      - type: object
-        required:
-        - items
-        - pagination
-        properties:
+      type: object
+      additionalProperties: false
+      description: Paginated list of allergy families from the active allergy release. Every value is release
+        vocabulary, never patient data.
+      required:
+      - request_id
+      - schema_version
+      - locale
+      - educational_context
+      - source_provenance
+      - display_obligations
+      - review
+      - evidence_refs
+      - allergy_release_id
+      - items
+      - pagination
+      properties:
+        request_id:
+          type: string
+        schema_version:
+          type: string
+        locale:
+          type: string
+          enum:
+          - ar-EG
+          - ar
+          - en
+          - mixed
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        display_obligations:
+          $ref: '#/components/schemas/DisplayObligations'
+        review:
+          $ref: '#/components/schemas/ReviewState'
+        evidence_refs:
+          type: array
           items:
-            type: array
-            items:
-              $ref: '#/components/schemas/AllergyFamily'
-          pagination:
-            $ref: '#/components/schemas/Pagination'
+            $ref: '#/components/schemas/EvidenceReference'
+        allergy_release_id:
+          type: string
+          description: The allergy release identifier every item was read from.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergyFamily'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
     AllergyResolutionItem:
       type: object
       additionalProperties: false
@@ -2095,21 +2131,57 @@ components:
           - $ref: '#/components/schemas/AllergyPatientContextEntry'
           - type: 'null'
     AllergyResolutionResponse:
-      allOf:
-      - $ref: '#/components/schemas/AllergyReferenceEnvelope'
-      - type: object
-        required:
-        - items
-        - limitations
-        properties:
+      type: object
+      additionalProperties: false
+      description: Resolution results mapping allergy inputs to active allergy release families. Every value
+        is release vocabulary, never patient data.
+      required:
+      - request_id
+      - schema_version
+      - locale
+      - educational_context
+      - source_provenance
+      - display_obligations
+      - review
+      - evidence_refs
+      - allergy_release_id
+      - items
+      - limitations
+      properties:
+        request_id:
+          type: string
+        schema_version:
+          type: string
+        locale:
+          type: string
+          enum:
+          - ar-EG
+          - ar
+          - en
+          - mixed
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        display_obligations:
+          $ref: '#/components/schemas/DisplayObligations'
+        review:
+          $ref: '#/components/schemas/ReviewState'
+        evidence_refs:
+          type: array
           items:
-            type: array
-            items:
-              $ref: '#/components/schemas/AllergyResolutionResult'
-          limitations:
-            type: array
-            items:
-              $ref: '#/components/schemas/LocalizedString'
+            $ref: '#/components/schemas/EvidenceReference'
+        allergy_release_id:
+          type: string
+          description: The allergy release identifier every item was read from.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergyResolutionResult'
+        limitations:
+          type: array
+          items:
+            $ref: '#/components/schemas/LocalizedString'
     AllergySubstance:
       type: object
       additionalProperties: false
@@ -2150,22 +2222,58 @@ components:
         patient_context_entry:
           $ref: '#/components/schemas/AllergyPatientContextEntry'
     AllergySubstanceList:
-      allOf:
-      - $ref: '#/components/schemas/AllergyReferenceEnvelope'
-      - type: object
-        required:
-        - items
-        - pagination
-        - query
-        properties:
-          query:
-            type: string
+      type: object
+      additionalProperties: false
+      description: Paginated prefix-search results over allergy families, ingredients, and products from the
+        active allergy release. Every value is release vocabulary, never patient data.
+      required:
+      - request_id
+      - schema_version
+      - locale
+      - educational_context
+      - source_provenance
+      - display_obligations
+      - review
+      - evidence_refs
+      - allergy_release_id
+      - items
+      - pagination
+      - query
+      properties:
+        request_id:
+          type: string
+        schema_version:
+          type: string
+        locale:
+          type: string
+          enum:
+          - ar-EG
+          - ar
+          - en
+          - mixed
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        display_obligations:
+          $ref: '#/components/schemas/DisplayObligations'
+        review:
+          $ref: '#/components/schemas/ReviewState'
+        evidence_refs:
+          type: array
           items:
-            type: array
-            items:
-              $ref: '#/components/schemas/AllergySubstance'
-          pagination:
-            $ref: '#/components/schemas/Pagination'
+            $ref: '#/components/schemas/EvidenceReference'
+        allergy_release_id:
+          type: string
+          description: The allergy release identifier every item was read from.
+        query:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AllergySubstance'
+        pagination:
+          $ref: '#/components/schemas/Pagination'
     SafetyCheckRecord:
       type: object
       additionalProperties: false

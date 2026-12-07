@@ -579,9 +579,13 @@ def test_cross_language_canonical_query_and_signing_parity() -> None:
         "empty": {},
         "simple": {"q": "amox", "locale": "en"},
         "arabic_utf8": {"ق": "أوغمنتين"},
+        "mixed_arabic_ascii": {"z": "1", "أ": "2", "a": "3"},
+        "mixed_arabic_ascii_values": {"q": ["z", "أ", "a"]},
+        "rfc3986_unreserved": {"tilde": "a~b-c.d_e!f'g(h)i*j"},
         "spaces_and_specials": {"expr": "a/b c+d"},
         "repeated_list": {"tag": ["z", "a"]},
         "prefix_hyphen": {"q": "aspirin", "q-filter": "active"},
+        "prefix_hyphen_equal": {"a-b": "1", "a": "1"},
     }
     get_query: dict[str, object] = {
         "q": "أوغمنتين",
@@ -589,6 +593,7 @@ def test_cross_language_canonical_query_and_signing_parity() -> None:
         "expr": "a/b c+d",
         "tag": ["z", "a"],
     }
+    special_path_param = "SRX-101 001+a%b~c"
     post_body: dict[str, object] = {
         "idempotency_key": idem_key,
         "locale": "en",
@@ -601,10 +606,15 @@ def test_cross_language_canonical_query_and_signing_parity() -> None:
         "idempotency_key": idem_key,
         "query_vectors": query_vectors,
         "get_query": get_query,
+        "special_path_param": special_path_param,
         "post_body": post_body,
     }
 
     py_canonical = {name: canonical_query(vec) for name, vec in query_vectors.items()}
+    assert py_canonical["prefix_hyphen_equal"] == "a=1&a-b=1"
+    assert py_canonical["mixed_arabic_ascii"].startswith("%D8%A3=2&a=3&z=1")
+    assert py_canonical["mixed_arabic_ascii_values"] == "q=%D8%A3&q=a&q=z"
+    assert py_canonical["rfc3986_unreserved"] == "tilde=a~b-c.d_e%21f%27g%28h%29i%2Aj"
     expected_get_query = canonical_query(get_query)
 
     with tempfile.TemporaryDirectory(prefix="saferx-sdk-parity-") as tmp:
@@ -644,6 +654,9 @@ await client.request("enterprise_registry_search", {{ query: payload.get_query }
 await client.request("enterprise_safety_check", {{
   body: payload.post_body,
   idempotencyKey: payload.idempotency_key,
+}});
+await client.request("enterprise_registry_product_detail", {{
+  pathParams: {{ sfrx_id: payload.special_path_param }},
 }});
 
 process.stdout.write(JSON.stringify({{ canonical_queries: canonicalQueries, requests: captured }}));
@@ -738,6 +751,13 @@ await client.RequestAsync(
     body: root.GetProperty("post_body").Clone(),
     idempotencyKey: root.GetProperty("idempotency_key").GetString()
 );
+await client.RequestAsync(
+    "enterprise_registry_product_detail",
+    pathParams: new Dictionary<string, string>
+    {
+        ["sfrx_id"] = root.GetProperty("special_path_param").GetString()!,
+    }
+);
 
 var output = new Dictionary<string, object>
 {
@@ -796,12 +816,12 @@ sealed class CapturingHandler : HttpMessageHandler
             f"{cs_result['canonical_queries'][name]!r} != {expected_q!r}"
         )
 
-    # Assert end-to-end signed request parity against Python's sign_request for both GET and POST.
+    # Assert end-to-end signed request parity against Python's sign_request for GET, POST, and special path_params.
     for lang, result in (("TypeScript", ts_result), ("C#", cs_result)):
         requests = result["requests"]
-        assert len(requests) == 2, f"{lang} expected 2 captured requests, got {len(requests)}"
+        assert len(requests) == 3, f"{lang} expected 3 captured requests, got {len(requests)}"
 
-        get_req, post_req = requests
+        get_req, post_req, path_req = requests
         get_parts = urlsplit(get_req["url"])
         assert get_req["method"] == "GET", lang
         assert get_parts.path == "/api/enterprise/v1/registry/search", lang
@@ -843,6 +863,27 @@ sealed class CapturingHandler : HttpMessageHandler
         )
         assert post_headers["X-SafeRx-Signature"] == expected_post_sig, (
             f"{lang} POST X-SafeRx-Signature mismatch: {post_headers['X-SafeRx-Signature']!r} != {expected_post_sig!r}"
+        )
+
+        path_parts = urlsplit(path_req["url"])
+        assert path_req["method"] == "GET", lang
+        assert path_parts.path == "/api/enterprise/v1/registry/products/SRX-101%20001%2Ba%25b~c", (
+            f"{lang} path_params double-encoding or mismatch: {path_parts.path!r}"
+        )
+        assert "%2520" not in path_parts.path and "%2525" not in path_parts.path, lang
+        path_headers = path_req["headers"]
+        assert path_headers.get("Accept") == "application/json", f"{lang} missing Accept: application/json"
+        expected_path_sig = sign_request(
+            test_signing_key,
+            "GET",
+            path_parts.path,
+            "",
+            b"",
+            path_headers["X-SafeRx-Timestamp"],
+            path_headers["X-SafeRx-Nonce"],
+        )
+        assert path_headers["X-SafeRx-Signature"] == expected_path_sig, (
+            f"{lang} path_params X-SafeRx-Signature mismatch: {path_headers['X-SafeRx-Signature']!r} != {expected_path_sig!r}"
         )
 
 
@@ -1036,3 +1077,446 @@ def test_fern_docs_internal_links_anchors_and_public_urls_are_valid() -> None:
             check_target(rel, raw_url, allow_root=True)
 
     assert not errors, "Broken Fern docs links/anchors found:\n" + "\n".join(f"- {err}" for err in errors)
+
+
+def test_python_sdk_resilience_sse_multipart_and_retry_safety() -> None:
+    import io
+    from email.utils import format_datetime
+    from datetime import UTC, datetime, timedelta
+    from urllib.error import HTTPError
+
+    import pytest
+    import saferx_pharma.client as client_module
+
+    # 1. Multipart header injection guard (PH-04)
+    body, _ = client_module.encode_multipart(
+        {
+            'field"\r\nX-Evil: 1\\': "val",
+            'file"\r\nInjected': client_module.MultipartFile(
+                'rx.jpg"\r\nContent-Type: text/html\\',
+                b"img",
+                'image/jpeg\r\nX-Bad: 1"\\',
+            ),
+        }
+    )
+    decoded = body.decode("utf-8")
+    assert "\r\nX-Evil:" not in decoded
+    assert "\r\nInjected" not in decoded
+    assert "\r\nContent-Type: text/html" not in decoded
+    assert "\r\nX-Bad:" not in decoded
+    assert 'filename="rx.jpg\\"Content-Type: text/html\\\\"' in decoded
+    assert "Content-Type: image/jpegX-Bad: 1\r\n" in decoded
+
+    # 2. HTTP-date and problem-body Retry-After (PH-10)
+    future_http_date = format_datetime(datetime.now(UTC) + timedelta(seconds=5), usegmt=True)
+    delay_from_date = client_module._retry_delay(future_http_date, 0)
+    assert 2.0 <= delay_from_date <= 6.0
+    assert client_module._retry_delay(None, 0, {"retry_after_seconds": 3}) == 3.0
+    assert client_module._retry_delay(None, 0, {"retry_after": "4"}) == 4.0
+
+    # 3. HTML 502 retries cleanly on idempotent op + SSE returns raw string (PH-01)
+    class _HeadersResponse:
+        def __init__(self, payload: bytes, headers: dict[str, str] | None = None) -> None:
+            self._payload = payload
+            self.headers = headers or {}
+
+        def read(self) -> bytes:
+            return self._payload
+
+        def __enter__(self) -> "_HeadersResponse":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    calls: list[dict[str, object]] = []
+    sleeps: list[float] = []
+
+    def make_client():
+        return client_module.SafeRxClient(base_url="https://saferx.online/api/enterprise/v1", api_key="k")
+
+    original_urlopen, original_sleep = client_module.urlopen, client_module.time.sleep
+    client_module.time.sleep = lambda sec: sleeps.append(sec)
+    try:
+        # 3a. HTML 502 then 200 JSON
+        calls.clear()
+        def fake_html_502(request, timeout=None):  # noqa: ANN001
+            calls.append({"url": request.full_url, "accept": request.get_header("Accept")})
+            if len(calls) == 1:
+                raise HTTPError(request.full_url, 502, "Bad Gateway", {}, io.BytesIO(b"<html>502 Bad Gateway</html>"))
+            return _HeadersResponse(b'{"status":"ok"}', {"Content-Type": "application/json"})
+
+        client_module.urlopen = fake_html_502
+        assert make_client().enterprise_status() == {"status": "ok"}
+        assert len(calls) == 2
+
+        # 3b. SSE returns raw string and sends text/event-stream Accept header
+        calls.clear()
+        def fake_sse(request, timeout=None):  # noqa: ANN001
+            calls.append({"accept": request.get_header("Accept")})
+            return _HeadersResponse(b"event: status\ndata: {\"state\":\"done\"}\n\n", {"Content-Type": "text/event-stream"})
+
+        client_module.urlopen = fake_sse
+        sse_out = make_client().enterprise_ocr_prescription_events(path_params={"prescription_id": "rx-1"})
+        assert sse_out == 'event: status\ndata: {"state":"done"}\n\n'
+        assert calls[0]["accept"] == "text/event-stream, application/json"
+
+        # 3c. Non-dict JSON error body guarded cleanly
+        def fake_non_dict_error(request, timeout=None):  # noqa: ANN001
+            raise HTTPError(request.full_url, 400, "Bad Request", {}, io.BytesIO(b'["unexpected"]'))
+
+        client_module.urlopen = fake_non_dict_error
+        with pytest.raises(client_module.SafeRxProblemDetailsError) as exc_info:
+            make_client().enterprise_status()
+        assert exc_info.value.status == 400
+        assert isinstance(exc_info.value.problem, dict)
+
+        # 3d. Non-idempotent review must NOT retry on 502, 504, or TimeoutError (PH-06)
+        for scenario in ("502", "504", "timeout"):
+            calls.clear()
+            def fake_review_fail(request, timeout=None, _sc=scenario):  # noqa: ANN001
+                calls.append({"sc": _sc})
+                if _sc == "timeout":
+                    raise TimeoutError("timed out")
+                raise HTTPError(request.full_url, int(_sc), "err", {}, io.BytesIO(b"<html>err</html>"))
+
+            client_module.urlopen = fake_review_fail
+            with pytest.raises(client_module.SafeRxProblemDetailsError):
+                make_client().enterprise_ocr_prescription_review(
+                    path_params={"prescription_id": "rx-1"},
+                    body={"complete": True},
+                )
+            assert len(calls) == 1, f"non-idempotent review retried on {scenario}"
+
+        # 3e. 503 capability_unavailable and safe_to_retry=False must NOT retry (PH-06)
+        for body_bytes in (
+            b'{"status":503,"code":"capability_unavailable","title":"Disabled"}',
+            b'{"status":503,"title":"Busy","safe_to_retry":false}',
+        ):
+            calls.clear()
+            def fake_non_retryable(request, timeout=None, _b=body_bytes):  # noqa: ANN001
+                calls.append({})
+                raise HTTPError(request.full_url, 503, "Unavailable", {}, io.BytesIO(_b))
+
+            client_module.urlopen = fake_non_retryable
+            with pytest.raises(client_module.SafeRxProblemDetailsError):
+                make_client().enterprise_status()
+            assert len(calls) == 1
+    finally:
+        client_module.urlopen, client_module.time.sleep = original_urlopen, original_sleep
+
+
+def test_typescript_and_csharp_sdk_runtime_resilience() -> None:
+    import json
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="saferx-sdk-resilience-") as tmp:
+        tmp_dir = Path(tmp)
+
+        # 1. TypeScript runtime resilience tests (PH-01, PH-02, PH-04, PH-06, PH-10)
+        ts_client_url = (ROOT / "packages/typescript/src/client.ts").resolve().as_uri()
+        ts_test = tmp_dir / "ts_resilience.mjs"
+        ts_test.write_text(
+            f"""import assert from "node:assert/strict";
+import {{ canonicalJson, encodeMultipart, SafeRxClient, SafeRxProblemDetailsError }} from {json.dumps(ts_client_url)};
+
+// PH-02 canonicalJson
+assert.equal(canonicalJson({{ b: undefined, a: 1, z: 2, A: 3, "أ": 4 }}), '{{"A":3,"a":1,"z":2,"أ":4}}');
+assert.equal(canonicalJson([1, undefined, 2]), "[1,null,2]");
+assert.equal(canonicalJson({{ d: new Date("2026-12-07T00:00:00.000Z"), skip: {{ toJSON() {{ return undefined; }} }} }}), '{{"d":"2026-12-07T00:00:00.000Z"}}');
+
+// PH-04 multipart header injection guard
+const mp = encodeMultipart({{
+  'k"\\r\\nX-Bad: 1\\\\': "v",
+  file: {{ filename: 'a.jpg"\\r\\nX-File: 1\\\\', content: new Uint8Array([1, 2]), contentType: 'image/jpeg\\r\\nX-CT: 1"\\\\' }},
+}});
+const mpText = new TextDecoder().decode(mp.body);
+assert.ok(!mpText.includes("\\r\\nX-Bad:"));
+assert.ok(!mpText.includes("\\r\\nX-File:"));
+assert.ok(!mpText.includes("\\r\\nX-CT:"));
+assert.ok(mpText.includes('filename="a.jpg\\\\"X-File: 1\\\\\\\\"'));
+
+// PH-01 HTML 502 retry on idempotent op
+let calls = 0;
+const clientHtml = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async () => {{
+  calls++;
+  if (calls === 1) return new Response("<html>502 Bad Gateway</html>", {{ status: 502, headers: {{ "Content-Type": "text/html", "Retry-After": "0" }} }});
+  return new Response('{{"ok":true}}', {{ status: 200, headers: {{ "Content-Type": "application/json" }} }});
+}});
+assert.deepEqual(await clientHtml.request("enterprise_status"), {{ ok: true }});
+assert.equal(calls, 2);
+
+// PH-01 SSE raw string + Accept header
+let seenAccept = "";
+const clientSse = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async (_url, init) => {{
+  seenAccept = init.headers.Accept;
+  return new Response("data: hello\\n\\n", {{ status: 200, headers: {{ "Content-Type": "text/event-stream" }} }});
+}});
+assert.equal(await clientSse.request("enterprise_ocr_prescription_events", {{ pathParams: {{ prescription_id: "rx-1" }} }}), "data: hello\\n\\n");
+assert.equal(seenAccept, "text/event-stream, application/json");
+
+// PH-01 non-object JSON error body guard
+const clientArrErr = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async () =>
+  new Response('["bad"]', {{ status: 400, headers: {{ "Content-Type": "application/json" }} }}));
+await assert.rejects(() => clientArrErr.request("enterprise_status"), (err) => err instanceof SafeRxProblemDetailsError && err.status === 400);
+
+// PH-06 non-idempotent review must not retry 502/504/network error
+for (const status of [502, 504]) {{
+  let reviewCalls = 0;
+  const c = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async () => {{
+    reviewCalls++;
+    return new Response("<html>err</html>", {{ status }});
+  }});
+  await assert.rejects(() => c.request("enterprise_ocr_prescription_review", {{ pathParams: {{ prescription_id: "rx-1" }}, body: {{ complete: true }} }}), SafeRxProblemDetailsError);
+  assert.equal(reviewCalls, 1);
+}}
+
+// PH-06 503 capability_unavailable & safe_to_retry=false must not retry
+for (const body of ['{{"status":503,"code":"capability_unavailable"}}', '{{"status":503,"safe_to_retry":false}}']) {{
+  let n = 0;
+  const c = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async () => {{
+    n++;
+    return new Response(body, {{ status: 503, headers: {{ "Content-Type": "application/json" }} }});
+  }});
+  await assert.rejects(() => c.request("enterprise_status"), SafeRxProblemDetailsError);
+  assert.equal(n, 1);
+}}
+
+// PH-06 AbortSignal rethrows natively without retrying
+const ac = new AbortController();
+let abortCalls = 0;
+const cAbort = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async () => {{
+  abortCalls++;
+  ac.abort(new DOMException("aborted", "AbortError"));
+  throw ac.signal.reason;
+}});
+await assert.rejects(() => cAbort.request("enterprise_status", {{ signal: ac.signal }}), (err) => !(err instanceof SafeRxProblemDetailsError) && err.name === "AbortError");
+assert.equal(abortCalls, 1);
+""",
+            encoding="utf-8",
+        )
+        ts_run = subprocess.run(["node", str(ts_test)], capture_output=True, text=True)
+        if ts_run.returncode != 0:
+            ts_run = subprocess.run(["node", "--experimental-transform-types", str(ts_test)], capture_output=True, text=True)
+        assert ts_run.returncode == 0, f"TypeScript resilience test failed:\n{ts_run.stdout}\n{ts_run.stderr}"
+
+        # 2. C# runtime resilience tests (PH-01, PH-04, PH-06, PH-10)
+        cs_dir = tmp_dir / "cs_resilience"
+        cs_dir.mkdir()
+        cs_client_path = str((ROOT / "packages/csharp/SafeRxClient.cs").resolve())
+        (cs_dir / "ResilienceHarness.csproj").write_text(
+            f"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="{cs_client_path}" Link="SafeRxClient.cs" />
+  </ItemGroup>
+</Project>
+""",
+            encoding="utf-8",
+        )
+        (cs_dir / "Program.cs").write_text(
+            r"""using System.Net;
+using System.Text;
+using System.Text.Json;
+using SafeRx;
+
+// PH-01: SafeRxProblemDetailsException non-string detail guard
+var nonStringDetail = JsonSerializer.Deserialize<JsonElement>("{\"detail\":123,\"title\":\"FallbackTitle\"}");
+var ex1 = new SafeRxProblemDetailsException(HttpStatusCode.BadRequest, nonStringDetail);
+if (ex1.Message != "FallbackTitle") throw new Exception($"Expected FallbackTitle, got {ex1.Message}");
+
+// PH-04: MultipartEncoder header injection guard
+var (mpBytes, _) = MultipartEncoder.Encode(new Dictionary<string, object>
+{
+    ["field\"\r\nX-Bad: 1\\"] = "v",
+    ["file"] = new MultipartFilePart("rx.jpg\"\r\nX-File: 1\\", new byte[] { 1, 2 }, "image/jpeg\r\nX-CT: 1\"\\"),
+});
+var mpText = Encoding.UTF8.GetString(mpBytes);
+if (mpText.Contains("\r\nX-Bad:") || mpText.Contains("\r\nX-File:") || mpText.Contains("\r\nX-CT:"))
+    throw new Exception("Multipart header injection not sanitized");
+
+// PH-01: HTML 502 retries cleanly on idempotent op
+var htmlCalls = 0;
+using (var http = new HttpClient(new DelegateHandler(_ =>
+{
+    htmlCalls++;
+    if (htmlCalls == 1)
+    {
+        var resp = new HttpResponseMessage(HttpStatusCode.BadGateway)
+        {
+            Content = new StringContent("<html>502 Bad Gateway</html>", Encoding.UTF8, "text/html"),
+        };
+        resp.Headers.TryAddWithoutValidation("Retry-After", "0");
+        return Task.FromResult(resp);
+    }
+    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"ok\":true}", Encoding.UTF8, "application/json"),
+    });
+})))
+{
+    var client = new SafeRxClient(http, new Uri("https://saferx.online/api/enterprise/v1"), "k");
+    var el = await client.RequestAsync("enterprise_status");
+    if (!el.GetProperty("ok").GetBoolean() || htmlCalls != 2) throw new Exception("HTML 502 retry failed");
+}
+
+// PH-01: SSE returns JsonValueKind.String from RequestAsync and raw text from RequestTextAsync
+string? seenAccept = null;
+using (var http = new HttpClient(new DelegateHandler(req =>
+{
+    seenAccept = string.Join(", ", req.Headers.GetValues("Accept"));
+    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+    {
+        Content = new StringContent("data: ok\n\n", Encoding.UTF8, "text/event-stream"),
+    });
+})))
+{
+    var client = new SafeRxClient(http, new Uri("https://saferx.online/api/enterprise/v1"), "k");
+    var el = await client.RequestAsync("enterprise_ocr_prescription_events", pathParams: new Dictionary<string, string> { ["prescription_id"] = "rx-1" });
+    if (el.ValueKind != JsonValueKind.String || el.GetString() != "data: ok\n\n") throw new Exception("SSE JsonElement mismatch");
+    if (seenAccept != "text/event-stream, application/json") throw new Exception($"Unexpected Accept: {seenAccept}");
+    var rawText = await client.RequestTextAsync("enterprise_ocr_prescription_events", pathParams: new Dictionary<string, string> { ["prescription_id"] = "rx-1" });
+    if (rawText != "data: ok\n\n") throw new Exception("RequestTextAsync mismatch");
+}
+
+// PH-06: non-idempotent review must not retry 502/504 or timeout; 503 capability_unavailable must not retry
+var reviewCalls = 0;
+using (var http = new HttpClient(new DelegateHandler(_ =>
+{
+    reviewCalls++;
+    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadGateway)
+    {
+        Content = new StringContent("<html>502</html>", Encoding.UTF8, "text/html"),
+    });
+})))
+{
+    var client = new SafeRxClient(http, new Uri("https://saferx.online/api/enterprise/v1"), "k");
+    try
+    {
+        await client.RequestAsync("enterprise_ocr_prescription_review", body: new { complete = true }, pathParams: new Dictionary<string, string> { ["prescription_id"] = "rx-1" });
+        throw new Exception("Expected exception");
+    }
+    catch (SafeRxProblemDetailsException) { }
+    if (reviewCalls != 1) throw new Exception($"Review retried: {reviewCalls}");
+}
+
+var capCalls = 0;
+using (var http = new HttpClient(new DelegateHandler(_ =>
+{
+    capCalls++;
+    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+    {
+        Content = new StringContent("{\"status\":503,\"code\":\"capability_unavailable\"}", Encoding.UTF8, "application/json"),
+    });
+})))
+{
+    var client = new SafeRxClient(http, new Uri("https://saferx.online/api/enterprise/v1"), "k");
+    try
+    {
+        await client.RequestAsync("enterprise_status");
+        throw new Exception("Expected exception");
+    }
+    catch (SafeRxProblemDetailsException) { }
+    if (capCalls != 1) throw new Exception($"capability_unavailable retried: {capCalls}");
+}
+
+// PH-10: TaskCanceledException timeout retries on idempotent op when not caller-cancelled
+var timeoutCalls = 0;
+using (var http = new HttpClient(new DelegateHandler(_ =>
+{
+    timeoutCalls++;
+    if (timeoutCalls == 1) throw new TaskCanceledException("HttpClient timeout");
+    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+    {
+        Content = new StringContent("{\"ok\":true}", Encoding.UTF8, "application/json"),
+    });
+})))
+{
+    var client = new SafeRxClient(http, new Uri("https://saferx.online/api/enterprise/v1"), "k");
+    var el = await client.RequestAsync("enterprise_status");
+    if (!el.GetProperty("ok").GetBoolean() || timeoutCalls != 2) throw new Exception("Timeout retry failed");
+}
+
+sealed class DelegateHandler : HttpMessageHandler
+{
+    private readonly Func<HttpRequestMessage, Task<HttpResponseMessage>> _fn;
+    public DelegateHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> fn) => _fn = fn;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => _fn(request);
+}
+""",
+            encoding="utf-8",
+        )
+        cs_run = subprocess.run(
+            ["dotnet", "run", "--project", str(cs_dir / "ResilienceHarness.csproj")],
+            capture_output=True, text=True,
+        )
+        assert cs_run.returncode == 0, f"C# resilience test failed:\n{cs_run.stdout}\n{cs_run.stderr}"
+
+
+def test_supply_chain_allergy_schemas_postman_and_ci_hardening() -> None:
+    import json
+    import re
+
+    # PH-03: Postman does not double-encode pathname
+    postman_text = (ROOT / "postman/SafeRx-Enterprise-API.postman_collection.json").read_text(encoding="utf-8")
+    assert "encodeURI(parsed.pathname)" not in postman_text
+    assert "const path = parsed.pathname;" in postman_text
+
+    # PH-05: SLSA v1 provenance structure
+    provenance = json.loads((ROOT / "packages/provenance.intoto.json").read_text(encoding="utf-8"))
+    assert provenance["_type"] == "https://in-toto.io/Statement/v1"
+    assert provenance["predicateType"] == "https://slsa.dev/provenance/v1"
+    predicate = provenance["predicate"]
+    assert set(predicate) == {"buildDefinition", "runDetails"}
+    assert predicate["buildDefinition"]["buildType"].startswith("https://")
+    assert predicate["buildDefinition"]["resolvedDependencies"]
+    assert predicate["runDetails"]["builder"]["id"].startswith("https://")
+    assert predicate["runDetails"]["metadata"]["invocationId"]
+
+    # PH-07: Flattened closed Allergy schemas (no allOf)
+    components = yaml.safe_load((ROOT / "openapi/components.yaml").read_text(encoding="utf-8"))
+    schemas = components["components"]["schemas"]
+    for name in ("AllergyReferenceEnvelope", "AllergyFamilyList", "AllergyResolutionResponse", "AllergySubstanceList"):
+        schema = schemas[name]
+        assert schema["type"] == "object", name
+        assert schema["additionalProperties"] is False, name
+        assert "allOf" not in schema, name
+
+    # PH-10: TS package.json types export + lockfile version sync
+    release = yaml.safe_load((ROOT / "release/current.yaml").read_text(encoding="utf-8"))
+    ts_pkg = json.loads((ROOT / "packages/typescript/package.json").read_text(encoding="utf-8"))
+    ts_lock = json.loads((ROOT / "packages/typescript/package-lock.json").read_text(encoding="utf-8"))
+    assert ts_pkg["exports"]["."]["types"] == "./dist/client.d.ts"
+    assert ts_pkg["version"] == str(release["release_version"])
+    assert ts_lock["version"] == str(release["release_version"])
+    assert ts_lock["packages"][""]["version"] == str(release["release_version"])
+
+    # PH-08: Workflows SHA-pinned, sdk-publish.yml filename & split jobs preserved, docs-publish fetch-depth: 0
+    workflows_dir = ROOT / ".github/workflows"
+    assert (workflows_dir / "sdk-publish.yml").is_file()
+    sha_re = re.compile(r"uses:\s*[^@\s]+@([0-9a-f]{40})\b")
+    for wf_path in sorted(workflows_dir.glob("*.yml")):
+        text = wf_path.read_text(encoding="utf-8")
+        for line in text.splitlines():
+            if "uses:" in line and not line.lstrip().startswith("#"):
+                assert sha_re.search(line), f"unpinned action in {wf_path.name}: {line.strip()}"
+    docs_wf = (workflows_dir / "docs-publish.yml").read_text(encoding="utf-8")
+    assert "fetch-depth: 0" in docs_wf
+    sdk_wf = yaml.safe_load((workflows_dir / "sdk-publish.yml").read_text(encoding="utf-8"))
+    assert {"validate", "publish-pypi", "publish-npm", "publish-nuget", "github-release"} <= set(sdk_wf["jobs"])
+    sdk_wf_text = (workflows_dir / "sdk-publish.yml").read_text(encoding="utf-8")
+    assert "npm ci" in sdk_wf_text and "npm install\n" not in sdk_wf_text
+    for asset in ("packages/sbom.cdx.json", "packages/provenance.intoto.json", "packages/release-manifest.json"):
+        assert asset in sdk_wf_text
+    preflight_wf = yaml.safe_load((workflows_dir / "public-release-preflight.yml").read_text(encoding="utf-8"))
+    preflight_on = preflight_wf.get("on") or preflight_wf.get(True)
+    for event in ("pull_request", "push"):
+        paths = preflight_on[event]["paths"]
+        assert "llms.txt" in paths and "CITATION.cff" in paths

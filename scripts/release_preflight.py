@@ -101,6 +101,9 @@ REPO_WIDE_FORBIDDEN_PATTERNS = (
     re.compile(r"\bsk_(?:live|prod)_[A-Za-z0-9_\-]{12,}\b"),
     re.compile(r"(?i)\bBearer\s+(?=\S*[a-z])(?=\S*[0-9])[A-Za-z0-9_\-\.]{20,}\b"),
 )
+FORBIDDEN_CDSS_PATTERN = re.compile(
+    r"(?i)\bCDSS\b|clinical[- ]decision[- ]support|decision[- ]support|دعم القرار السريري"
+)
 REPO_WIDE_EXCLUDE_EXTENSIONS = {
     ".ico", ".svg", ".png", ".jpg", ".jpeg", ".gif", ".lock",
 }
@@ -222,6 +225,67 @@ def _published_content_hash(version: str) -> str | None:
     return _content_hash(_read_at_tag)
 
 
+def _check_closed_schemas(document: dict[str, Any], label: str) -> list[str]:
+    """Verify every object schema declares closed additionalProperties without breaking Draft 2020-12 allOf/if."""
+    errors: list[str] = []
+
+    def walk_schema(node: Any, location: str, *, in_all_of_branch: bool = False) -> None:
+        if isinstance(node, list):
+            for idx, item in enumerate(node):
+                walk_schema(item, f"{location}[{idx}]", in_all_of_branch=in_all_of_branch)
+            return
+        if not isinstance(node, dict):
+            return
+        node_type = node.get("type")
+        is_object = (
+            node_type == "object"
+            or (isinstance(node_type, list) and "object" in node_type)
+            or "properties" in node
+        )
+        if is_object:
+            if node.get("additionalProperties") is True:
+                errors.append(f"permissive object schema (additionalProperties: true) at {label}:{location}")
+            elif "additionalProperties" not in node:
+                errors.append(f"open object schema missing additionalProperties: false at {label}:{location}")
+            elif in_all_of_branch and node.get("additionalProperties") is False:
+                errors.append(
+                    f"additionalProperties: false inside allOf branch breaks Draft 2020-12 composition at {label}:{location}"
+                )
+        for key, value in node.items():
+            # Skip JSON Schema conditional subschemas (e.g. EnterpriseSafetyMedicationResult.allOf[0].if).
+            if key in {"if", "then", "else"}:
+                continue
+            if key == "allOf" and isinstance(value, list):
+                for idx, branch in enumerate(value):
+                    walk_schema(branch, f"{location}.allOf[{idx}]", in_all_of_branch=True)
+            elif key == "properties" and isinstance(value, dict):
+                for prop_name, prop_schema in value.items():
+                    walk_schema(prop_schema, f"{location}.properties.{prop_name}")
+            elif key in {"items", "additionalProperties", "oneOf", "anyOf", "not"}:
+                walk_schema(value, f"{location}.{key}")
+
+    schemas = document.get("components", {}).get("schemas", {})
+    if isinstance(schemas, dict):
+        for name, schema in schemas.items():
+            walk_schema(schema, f"components.schemas.{name}")
+
+    def walk_openapi_tree(node: Any, location: str) -> None:
+        if isinstance(node, dict):
+            if "schema" in node and isinstance(node["schema"], dict):
+                walk_schema(node["schema"], f"{location}.schema")
+            for key, value in node.items():
+                if key == "schema":
+                    continue
+                walk_openapi_tree(value, f"{location}.{key}" if location else key)
+        elif isinstance(node, list):
+            for idx, item in enumerate(node):
+                walk_openapi_tree(item, f"{location}[{idx}]")
+
+    if "paths" in document:
+        walk_openapi_tree(document["paths"], "paths")
+    return errors
+
+
 def _check_release_version_is_immutable(release: dict[str, Any]) -> list[str]:
     version = release.get("release_version")
     if not version:
@@ -289,6 +353,8 @@ def main() -> int:
         if set(release.get("availability", {})) != {"plan", "key_required"}:
             errors.append("release manifest availability block must contain only plan and key_required")
         errors.extend(_check_release_version_is_immutable(release))
+        errors.extend(_check_closed_schemas(components, "openapi/components.yaml"))
+        errors.extend(_check_closed_schemas(public, "openapi/enterprise-v1.yaml"))
 
         for path in (PUBLIC_SPEC, PUBLIC_COMPONENTS, FERN_SPEC, FERN_COMPONENTS):
             text = path.read_text(encoding="utf-8")
@@ -316,6 +382,10 @@ def main() -> int:
             for pattern in REPO_WIDE_FORBIDDEN_PATTERNS:
                 if pattern.search(text):
                     errors.append(f"forbidden secret-shaped pattern in {path.relative_to(ROOT)}: {pattern.pattern}")
+            if FORBIDDEN_CDSS_PATTERN.search(text):
+                errors.append(
+                    f"forbidden regulatory terminology in {path.relative_to(ROOT)}: {FORBIDDEN_CDSS_PATTERN.pattern}"
+                )
 
     if errors:
         print("Enterprise public preflight failed:")

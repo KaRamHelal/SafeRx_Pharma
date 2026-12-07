@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "3.4.0"
+  version: "3.4.1"
   summary: Contract-first medication intelligence for enterprise integrations
   description: >-
     The current SafeRx Enterprise developer surface for registry lookup and
@@ -11,7 +11,7 @@ info:
     Server-side use only: every request is authenticated with HMAC-SHA256 using
     your API key as the signing secret — never embed API keys or signing logic in
     browser, mobile, or client-controlled code.
-    Clinical decision-support reference only: SafeRx Enterprise is not a medical
+    Pharmaceutical reference only: SafeRx Enterprise is not a medical
     device and does not provide medical advice, diagnosis, treatment, or dispensing
     authorization; all outputs require qualified professional judgment and callers
     must enforce `review.required` and `outcome.blocked` states returned by the API.

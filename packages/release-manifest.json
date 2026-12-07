@@ -1,16 +1,16 @@
 {
   "api_contract_version": "enterprise-v1",
   "artifact_sha256": {
-    "packages/csharp/README.md": "461081bea0d05a0b89a1dedf92dc58ab509b8b37ff0157eb611936e654e68817",
-    "packages/csharp/SafeRx.csproj": "c74fb1508c6630cca13709434196ba5a9b92216143fa6b522cd74dab406e2718",
-    "packages/csharp/SafeRxClient.cs": "6577778bbbafa37e1a7e8c39b5ea4a839663cfb9826ba7b5deda94188620218a",
-    "packages/python/README.md": "e94f038b7bfcd534731c61370804ac36efcd938ba5e52a32f10974e2b0f24b97",
-    "packages/python/pyproject.toml": "d3605c0a5b753f5fa41a9ab632d1e4410d6554731b1414337caf45f00cef014c",
+    "packages/csharp/README.md": "9392ff49f178beaf0585d9ac2cbd42f327e49cc521b5580c8f7789d29e0d40e1",
+    "packages/csharp/SafeRx.csproj": "56876222657dcd14efd0a34866fda15f56d94d6dbfd3fd913c3904970bbf3598",
+    "packages/csharp/SafeRxClient.cs": "8b7027e181b3a6a9ba1871451fe31a9832f1c59dabb5c43ab00c50450ec70cf7",
+    "packages/python/README.md": "d94c55304e1f44245be3ddcffd52d74d1570d67a8115db1676160caa0a6f6dd4",
+    "packages/python/pyproject.toml": "2f5a5495ae06551f093c6404985d6e22f7a6ae5365078545cfe270f361857725",
     "packages/python/src/saferx_pharma/__init__.py": "21b2b226095bb123f2640e059a7339641a2d35d898b57a414493e0f65da88db5",
-    "packages/python/src/saferx_pharma/client.py": "8e26e458cb479ac23af3a8e7f78a687d04ee9d17fbcde0c5d3cfa1139c8c7b3a",
-    "packages/typescript/README.md": "83b8a9a841353248718e2312119e43da9016d031d5a2a847b56fdd4fea9f70b1",
-    "packages/typescript/package.json": "0078a6cde2834f4740c9656374a7d3a20a63a22e00db09d863659a4ea9c9d56d",
-    "packages/typescript/src/client.ts": "d42b4d74b1fa3c2bb2abb9a5724114807d765821c8e36ab8658142397ff21802",
+    "packages/python/src/saferx_pharma/client.py": "05e2fd5533ac1136ae94424abc58f3da117a6dca9493f771365721159624734a",
+    "packages/typescript/README.md": "27345c1b52aa6dcc236f37a02adb5dd9a4b870c056937b1fb996dab1e80856a4",
+    "packages/typescript/package.json": "6929dbbd471d90250a6ca6bea1c0c56fc1e8070a38ccecd5e7774622630791c8",
+    "packages/typescript/src/client.ts": "466207ee668ff41b4642daccd7b936eb57f1c0c1dc03608e262acdc82b9ca8ae",
     "packages/typescript/tsconfig.json": "1dfaa085edc28800c8dbccf0c8093b855158371f8ee63da1395ec3de5b575d78"
   },
   "generator": "scripts/generate_enterprise_sdks.py",
@@ -38,11 +38,11 @@
     "enterprise_status"
   ],
   "publishable": true,
-  "release_id": "enterprise-v1-2026.12.07.1",
+  "release_id": "enterprise-v1-2026.12.07.2",
   "release_status": "available",
-  "sdk_version": "3.4.0",
+  "sdk_version": "3.4.1",
   "source_sha256": {
-    "openapi/components.yaml": "aea0f82d85269f649d7f5fdb653a8dd0307fa8e764238072d9e334196f03c58f",
-    "openapi/enterprise-v1.yaml": "ce1fc1d44dafda4ff3ac38bde7f244d67bdc4ca075103f9c190d7444e3a0f488"
+    "openapi/components.yaml": "a8bc8a894f7f5d8e770793a50a1afa303e3b8b8c75b0df221692a7403d4325b3",
+    "openapi/enterprise-v1.yaml": "16f847a4211ba83eac84383b8d8293b502f62f606eca02aea7c9a94d37a76301"
   }
 }

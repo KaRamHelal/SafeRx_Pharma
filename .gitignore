@@ -4,6 +4,7 @@ dist/
 .npmrc
 .env
 package-lock.json
+!packages/typescript/package-lock.json
 
 # Fern generated output
 fern/generated/

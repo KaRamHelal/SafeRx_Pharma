@@ -14,20 +14,20 @@ return only the results to client applications.
 The clients are generated from `openapi/enterprise-v1.yaml` and use the same
 operation IDs, canonical query/body hashing, bounded retry handling, and
 `saferx-hmac-sha256-v1` request contract as the REST surface. All three SDKs
-are published at release **`3.4.0`** and installable today.
+are published at release **`3.4.1`** and installable today.
 
 | Language | Package | Release | Install |
 |---|---|---|---|
-| Python | [`saferx-pharma`](https://pypi.org/project/saferx-pharma/) | `3.4.0` | `pip install saferx-pharma==3.4.0` |
-| TypeScript | [`saferx-pharma-sdk`](https://www.npmjs.com/package/saferx-pharma-sdk) | `3.4.0` | `npm install saferx-pharma-sdk@3.4.0` |
-| C# | [`SafeRx`](https://www.nuget.org/packages/SafeRx) | `3.4.0` | `dotnet add package SafeRx --version 3.4.0` |
+| Python | [`saferx-pharma`](https://pypi.org/project/saferx-pharma/) | `3.4.1` | `pip install saferx-pharma==3.4.1` |
+| TypeScript | [`saferx-pharma-sdk`](https://www.npmjs.com/package/saferx-pharma-sdk) | `3.4.1` | `npm install saferx-pharma-sdk@3.4.1` |
+| C# | [`SafeRx`](https://www.nuget.org/packages/SafeRx) | `3.4.1` | `dotnet add package SafeRx --version 3.4.1` |
 
 An issued Enterprise API key is still required to make requests — see
 [Developer access](/api-reference/authentication/developer-portal).
 
 ## Clinical disclaimer
 
-SafeRx provides pharmaceutical reference and clinical decision-support data for
+SafeRx provides pharmaceutical reference and educational medication-safety data for
 licensed healthcare workflows. It is **not a medical device**, does not provide
 medical advice or dispensing authorization, and does not replace qualified
 pharmacist or physician judgment. Callers must enforce `review.required` and

@@ -11,6 +11,20 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.4.1] - 2026-12-07
+
+### Fixed
+- **SDK non-JSON, SSE, retry safety, and runtime resilience (`saferx-pharma==3.4.1`, `saferx-pharma-sdk@3.4.1`, `SafeRx==3.4.1`).**
+  - Inspect retryable HTTP statuses (`429`, `502`, `503`, `504`) before JSON parsing so HTML proxy responses never crash with parse errors; guard non-object JSON payloads and C# `detail` value kinds; return raw text for SSE (`enterprise_ocr_prescription_events`) while preserving the 4-field `Operation`/`EnterpriseOperation` ABI and C# `Task<JsonElement>` return type (with additive `RequestTextAsync`).
+  - Sort canonical query parameters as `(encoded_key, encoded_value)` 2-tuples after RFC 3986 percent-encoding across Python, TypeScript, and C#, and remove path-parameter double percent-encoding in Python, TypeScript, and the Postman collection.
+  - Fix TypeScript `canonicalJson` to omit `undefined` object keys, serialize array `undefined` as `null`, honor `.toJSON()`, and sort keys by UTF-16 code units.
+  - Escape/sanitize `\r`, `\n`, `"`, and `\` in multipart `name`, `filename`, and `content_type` headers across all three SDKs.
+  - Stop auto-retrying non-idempotent `enterprise_ocr_prescription_review` on `502`/`504`/timeout, honor `problem.safe_to_retry === false` and non-retryable `503 capability_unavailable`, and respect `AbortSignal` natively in TypeScript before sleeping/retrying.
+  - Support HTTP-date `Retry-After` headers and problem-body `retry_after` / `retry_after_seconds` across all three SDKs; add `"types": "./dist/client.d.ts"` to TypeScript `package.json` `exports` and refresh `package-lock.json`; cache C# `JsonSerializerOptions`, send `Accept: application/json`, and retry idempotent `TaskCanceledException` timeouts cleanly.
+- **Closed Allergy schemas (`openapi/components.yaml`).** Flattened `AllergyReferenceEnvelope`'s 9 fields directly into `AllergyFamilyList`, `AllergyResolutionResponse`, and `AllergySubstanceList` with `additionalProperties: false` (Draft 2020-12 `allOf`-safe) and added an AST closed-schema check to `scripts/release_preflight.py`.
+- **SLSA v1 provenance & `--check` verification (`scripts/generate_enterprise_sdks.py`).** Emitted compliant SLSA v1 `buildDefinition` and `runDetails` in `packages/provenance.intoto.json` and fixed `--check` to verify `release-manifest.json`, `sbom.cdx.json`, and `provenance.intoto.json`.
+- **CI workflow hardening & documentation terminology alignment.** Pinned all GitHub Actions to commit SHAs, added `fetch-depth: 0` to `docs-publish.yml`, split `validate` from registry publish jobs and attached SBOM/provenance/manifest assets to GitHub Releases in `sdk-publish.yml`, expanded `public-release-preflight.yml` with TypeScript/C#/Fern checks, and aligned public documentation and SDK READMEs to pharmaceutical reference terminology with a preflight regression guard.
+
 ## [3.4.0] - 2026-12-07
 
 ### Added

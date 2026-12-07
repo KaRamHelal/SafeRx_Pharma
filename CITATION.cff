@@ -2,7 +2,7 @@ cff-version: 1.2.0
 title: "SafeRx Enterprise API & SDKs"
 message: "If you reference the SafeRx Enterprise API contract, safety schema, or signed SDKs in research or clinical informatics documentation, please cite this repository."
 type: software
-version: "3.4.0"
+version: "3.4.1"
 date-released: "2026-12-07"
 authors:
   - family-names: "Helal"
@@ -13,7 +13,7 @@ url: "https://docs.saferx.online"
 license: MIT
 abstract: "Bilingual (English and Arabic) closed-schema OpenAPI 3.1.1 specification, deterministic HMAC-SHA256 signed SDKs (Python, TypeScript, .NET 8), and Hosted MCP contract for medication safety checking, Egyptian drug registry resolution, allergy normalization, and dual-read prescription OCR."
 keywords:
-  - clinical-decision-support
+  - pharmaceutical-reference
   - drug-interactions
   - medication-safety
   - e-prescribing
