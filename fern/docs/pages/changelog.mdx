@@ -15,6 +15,20 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.4.0] - 2026-12-07
+
+### Added
+- **Optional `findings[].route_context` on `EnterpriseSafetyFinding` (`EnterpriseSafetyRouteContext`, `EnterpriseSafetyProductRoute`).**
+  DDI findings now surface database-sourced product routes and systemic absorption
+  classifications (`local`, `mixed`, `systemic`, `unknown`), the database's own
+  `database_route_relevance` and `database_adjustment`, `base_severity`,
+  `has_local_product`, and a bilingual reviewer guidance `note` when a local
+  formulation or database route adjustment applies. Database severity is never
+  mutated or suppressed at runtime.
+- **Closed schema parity (`63` closed schemas) and SDK release `3.4.0`.**
+  Regenerated Python (`saferx-pharma==3.4.0`), TypeScript (`saferx-pharma-sdk@3.4.0`),
+  and C# (`SafeRx==3.4.0`) SDK packages and schema-validated example fixtures.
+
 ## [3.3.6] - 2026-12-06
 
 ### Changed

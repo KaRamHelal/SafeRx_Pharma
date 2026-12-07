@@ -767,6 +767,17 @@ def build() -> dict[str, dict[str, Any]]:
                 "confidence": 0.8,
                 "based_on_context": [],
                 "review_required": True,
+                "route_context": {
+                    "product_routes": [
+                        {"medication_ref": medications[0]["ref"], "route": "oral", "absorption": "systemic"},
+                        {"medication_ref": medications[1]["ref"], "route": "oral", "absorption": "systemic"},
+                    ],
+                    "database_route_relevance": "systemic",
+                    "database_adjustment": 0,
+                    "base_severity": "high",
+                    "has_local_product": False,
+                    "note": None,
+                },
             }],
             "review": {
                 "required": True,

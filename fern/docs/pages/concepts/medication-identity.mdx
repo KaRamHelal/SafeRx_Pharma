@@ -31,7 +31,9 @@ as evidence:
 `dose_text`, `route` and `dosage_form` carry the same information as separate
 fields: `{"input_text": "Warfarin", "dose_text": "5 mg", "dosage_form": "tablet"}`.
 They are **resolution inputs only**: they choose the registry product and are
-not read by the safety evaluation. Fields the evaluation cannot use (for
+not read directly by the safety evaluation (once resolved, the chosen product's
+database route and absorption profile are surfaced on DDI findings under
+`findings[].route_context`). Fields the evaluation cannot use (for
 example `frequency_text`) are refused with `422 enterprise.safety.request_invalid`
 naming the field, rather than accepted and ignored.
 

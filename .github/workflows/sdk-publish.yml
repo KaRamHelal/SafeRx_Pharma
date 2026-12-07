@@ -10,7 +10,7 @@ on:
       version:
         description: "Immutable release version"
         required: true
-        default: "3.3.6"
+        default: "3.4.0"
 
 permissions:
   contents: write

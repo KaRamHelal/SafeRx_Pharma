@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.06.1
-release_version: 3.3.6
+release_id: enterprise-v1-2026.12.07.1
+release_version: 3.4.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.3.6
-  typescript: saferx-pharma-sdk@3.3.6
-  csharp: SafeRx==3.3.6
+  python: saferx-pharma==3.4.0
+  typescript: saferx-pharma-sdk@3.4.0
+  csharp: SafeRx==3.4.0
 
 hosted_mcp:
   status: preview
@@ -35,6 +35,13 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.4.0 -- additive: adds optional closed-schema route_context
+    (EnterpriseSafetyRouteContext + EnterpriseSafetyProductRoute) on
+    EnterpriseSafetyFinding for DDI findings, surfacing database-sourced product
+    routes and systemic absorption classification (local/mixed/systemic/unknown),
+    database route_relevance, database_adjustment, base_severity, has_local_product,
+    and bilingual reviewer guidance note without altering database severity.
   - >-
     3.3.6 -- public contract hygiene and OpenAPI completeness: scrubbed internal
     metadata and provenance fields from EnterpriseCapabilities, EnterpriseStatus,

@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "3.3.6"
+  version: "3.4.0"
   summary: Contract-first medication intelligence for enterprise integrations
   description: >-
     The current SafeRx Enterprise developer surface for registry lookup and

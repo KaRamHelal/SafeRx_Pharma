@@ -1,16 +1,16 @@
 {
   "api_contract_version": "enterprise-v1",
   "artifact_sha256": {
-    "packages/csharp/README.md": "0f9f617d07d18f7c8198dcdefd4dd2ad903e2d48ad52fad705848848f9bfb319",
-    "packages/csharp/SafeRx.csproj": "37b1163fd2a6d852bfcb0e0cd6f37f0d88d1cc52d32ec82947b7e2be64f2f6f0",
-    "packages/csharp/SafeRxClient.cs": "62889df75d5e7588dc01944ab8cfa103779ac2de3af48a488e135eb3080a6b7c",
+    "packages/csharp/README.md": "461081bea0d05a0b89a1dedf92dc58ab509b8b37ff0157eb611936e654e68817",
+    "packages/csharp/SafeRx.csproj": "c74fb1508c6630cca13709434196ba5a9b92216143fa6b522cd74dab406e2718",
+    "packages/csharp/SafeRxClient.cs": "6577778bbbafa37e1a7e8c39b5ea4a839663cfb9826ba7b5deda94188620218a",
     "packages/python/README.md": "e94f038b7bfcd534731c61370804ac36efcd938ba5e52a32f10974e2b0f24b97",
-    "packages/python/pyproject.toml": "6c062a4d993240a4bd9d940a1a76029eed7d27f7b097be0494e88c964f49a6fa",
+    "packages/python/pyproject.toml": "d3605c0a5b753f5fa41a9ab632d1e4410d6554731b1414337caf45f00cef014c",
     "packages/python/src/saferx_pharma/__init__.py": "21b2b226095bb123f2640e059a7339641a2d35d898b57a414493e0f65da88db5",
-    "packages/python/src/saferx_pharma/client.py": "36e25331c4e6d5bf54309cdd4345b72679cb579a7b0a29598d2d78ef93b60453",
+    "packages/python/src/saferx_pharma/client.py": "8e26e458cb479ac23af3a8e7f78a687d04ee9d17fbcde0c5d3cfa1139c8c7b3a",
     "packages/typescript/README.md": "83b8a9a841353248718e2312119e43da9016d031d5a2a847b56fdd4fea9f70b1",
-    "packages/typescript/package.json": "94ca689b90dfe7bd2a581c43e7de3e2150222983208c78dd5ee790ebf0632961",
-    "packages/typescript/src/client.ts": "04e4f6594dc7af7187e798e57486da4330f7ccf9cfe158734b85c4622dd1223e",
+    "packages/typescript/package.json": "0078a6cde2834f4740c9656374a7d3a20a63a22e00db09d863659a4ea9c9d56d",
+    "packages/typescript/src/client.ts": "d42b4d74b1fa3c2bb2abb9a5724114807d765821c8e36ab8658142397ff21802",
     "packages/typescript/tsconfig.json": "1dfaa085edc28800c8dbccf0c8093b855158371f8ee63da1395ec3de5b575d78"
   },
   "generator": "scripts/generate_enterprise_sdks.py",
@@ -38,11 +38,11 @@
     "enterprise_status"
   ],
   "publishable": true,
-  "release_id": "enterprise-v1-2026.12.06.1",
+  "release_id": "enterprise-v1-2026.12.07.1",
   "release_status": "available",
-  "sdk_version": "3.3.6",
+  "sdk_version": "3.4.0",
   "source_sha256": {
-    "openapi/components.yaml": "beec494716be5ba3f48788aa2f526f70c710c94ca8638334e71aa0aa583c6e47",
-    "openapi/enterprise-v1.yaml": "434ab0064c8564844dfea9fb31163f57de9f50f08b5ee9c9d8d011ae8d726cba"
+    "openapi/components.yaml": "aea0f82d85269f649d7f5fdb653a8dd0307fa8e764238072d9e334196f03c58f",
+    "openapi/enterprise-v1.yaml": "ce1fc1d44dafda4ff3ac38bde7f244d67bdc4ca075103f9c190d7444e3a0f488"
   }
 }

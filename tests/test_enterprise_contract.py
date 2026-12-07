@@ -448,6 +448,19 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     # 3.0.0: a finding's evidence is {grade, source, source_rating} (EnterpriseSafetyEvidence).
     evidence = schemas["EnterpriseSafetyEvidence"]
     assert set(evidence["required"]) == {"grade", "source", "source_rating"}
+    # 3.4.0: additive optional closed-schema route_context on EnterpriseSafetyFinding.
+    finding = schemas["EnterpriseSafetyFinding"]
+    assert "route_context" in finding["properties"]
+    assert "route_context" not in finding["required"]
+    route_ctx = schemas["EnterpriseSafetyRouteContext"]
+    assert route_ctx["additionalProperties"] is False
+    assert set(route_ctx["required"]) == {
+        "product_routes", "database_route_relevance", "database_adjustment",
+        "base_severity", "has_local_product", "note",
+    }
+    product_route = schemas["EnterpriseSafetyProductRoute"]
+    assert product_route["additionalProperties"] is False
+    assert set(product_route["required"]) == {"medication_ref", "route", "absorption"}
 
 
 def test_example_fixtures_are_current_and_valid() -> None:

@@ -104,6 +104,7 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 | `confidence` | The source's own confidence (0–1), or `null` when the source states none. It is never invented |
 | `based_on_context` | The patient-context fields that shaped this finding |
 | `review_required` | This finding needs professional review |
+| `route_context` | Optional (present on DDI findings when product route or database route metadata is available). `{product_routes, database_route_relevance, database_adjustment, base_severity, has_local_product, note}` — surfaces the selected products' routes and database systemic absorption tier (`local`, `mixed`, `systemic`, `unknown`), the database's own `route_relevance` and static `adjustment`, the unadjusted `base_severity`, and a bilingual reviewer guidance `note` when a local formulation or database route adjustment applies. The API never mutates or suppresses database severity |
 
 ## review
 

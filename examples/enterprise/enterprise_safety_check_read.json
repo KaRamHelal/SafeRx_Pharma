@@ -83,6 +83,25 @@
             "en": "Monitor INR/PT. Watch for signs of bleeding (bruising, blood in urine/stool)."
           },
           "review_required": true,
+          "route_context": {
+            "base_severity": "high",
+            "database_adjustment": 0,
+            "database_route_relevance": "systemic",
+            "has_local_product": false,
+            "note": null,
+            "product_routes": [
+              {
+                "absorption": "systemic",
+                "medication_ref": "rx-line-1",
+                "route": "oral"
+              },
+              {
+                "absorption": "systemic",
+                "medication_ref": "current-1",
+                "route": "oral"
+              }
+            ]
+          },
           "severity": "high",
           "subjects": [],
           "title": {

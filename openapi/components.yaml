@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "3.3.6"
+  version: "3.4.0"
 paths: {}
 components:
   securitySchemes:
@@ -3882,6 +3882,77 @@ components:
             type: string
         review_required:
           type: boolean
+        route_context:
+          oneOf:
+          - $ref: '#/components/schemas/EnterpriseSafetyRouteContext'
+          - type: 'null'
+    EnterpriseSafetyProductRoute:
+      type: object
+      additionalProperties: false
+      required:
+      - medication_ref
+      - route
+      - absorption
+      properties:
+        medication_ref:
+          type: string
+          minLength: 1
+        route:
+          type:
+          - string
+          - 'null'
+        absorption:
+          type: string
+          enum:
+          - local
+          - mixed
+          - systemic
+          - unknown
+    EnterpriseSafetyRouteContext:
+      type: object
+      additionalProperties: false
+      required:
+      - product_routes
+      - database_route_relevance
+      - database_adjustment
+      - base_severity
+      - has_local_product
+      - note
+      properties:
+        product_routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterpriseSafetyProductRoute'
+        database_route_relevance:
+          type:
+          - string
+          - 'null'
+          enum:
+          - local
+          - mixed
+          - systemic
+          - null
+        database_adjustment:
+          type:
+          - integer
+          - 'null'
+        base_severity:
+          type:
+          - string
+          - 'null'
+          enum:
+          - informational
+          - low
+          - moderate
+          - high
+          - critical
+          - null
+        has_local_product:
+          type: boolean
+        note:
+          oneOf:
+          - $ref: '#/components/schemas/EnterpriseSafetyText'
+          - type: 'null'
     EnterpriseSafetyErxLine:
       type: object
       additionalProperties: false
