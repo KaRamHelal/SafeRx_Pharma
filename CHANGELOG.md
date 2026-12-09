@@ -11,6 +11,24 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [Unreleased]
+
+### Changed
+- **One error body on every Enterprise route (server-side; no schema or SDK release).**
+  Request-validation failures (`422`) and unexpected server errors (`500`) now answer
+  `application/problem+json` with the same `ProblemDetails` members as every other error:
+  a stable `code` (`request_schema_rejected`, `internal_error`), `title`, `status`,
+  `detail` and `request_id`. The former `{"detail": [{"loc", "msg", "input"}]}` body is
+  gone: a `422` no longer echoes submitted values or internal field names, and its
+  `detail` is a fixed sentence; quote the `request_id` to support for the field-level
+  reason. Contract validators that name public request fields
+  (`enterprise.safety.request_invalid`) are unchanged. A problem that was nested inside
+  `detail` now carries its `code` at the top level. `safe_to_retry` is `true` on `429`,
+  `502`, `503` and `504` unless the problem says otherwise, matching what the SDKs
+  already retry; `503 capability_unavailable` stays non-retryable. No member was added or
+  renamed, so every published SDK version parses these responses unchanged, and Hosted
+  MCP tools no longer relay validator text or field names to agents.
+
 ## [3.4.1] - 2026-12-07
 
 ### Fixed
