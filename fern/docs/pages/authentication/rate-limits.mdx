@@ -67,9 +67,8 @@ when your usage next falls below the limit.
 
 The code is `quota.exceeded` for both ceilings. The short-term ceiling sets
 `quota.window` to `"hour"` (`window_seconds: 3600`); the daily quota has
-`window_seconds: 86400`. The problem also carries `retry_after` (seconds); a
-quota `429` may not carry a `Retry-After` header, so use `retry_after` or
-`quota.reset_at`.
+`window_seconds: 86400`. A quota `429` carries a `Retry-After` header (derived from
+`quota.reset_at`) and the same number of seconds in the body as `retry_after`.
 
 ### Bulk lookup protection
 
@@ -105,12 +104,22 @@ accepts at all is refused with the same `413 request.body_too_large` problem.
 ## Retry-After and safe retries
 
 Treat `429`, `502`, `503`, and `504` as typed, retryable outcomes and honor
-the `Retry-After` header, or the seconds in the problem body, when present:
-`retry_after` on a quota `429` (`quota.exceeded`), `retry_after_seconds` on a
-rate-limit `429` (`rate-limit-exceeded`) — it reflects the server's actual state, not a
-guess. All three SDKs already do this (bounded exponential backoff for
+the `Retry-After` header when present. Every problem body mirrors it: `retry_after`
+(whole seconds) is present exactly when the `Retry-After` header is, with the same value,
+whether the `429` is a quota denial (`quota.exceeded`), a rate limit
+(`rate-limit-exceeded`) or the edge's request limit. It reflects the server's actual
+state, not a guess. All three SDKs already do this (bounded exponential backoff for
 502/503/504, honoring `Retry-After` for 429 up to a 60-second sanity
-ceiling).
+ceiling). Earlier responses carried the rate-limit delay as `retry_after_seconds`; the
+SDKs still read either field.
+
+A `429` can also come from the edge, before your request reaches the API. It is an
+`application/problem+json` body with code `edge_rate_limited`, a `request_id`,
+`retry_after` and a `Retry-After` header, and the response carries an
+`X-SafeRx-Edge-Policy-Version` header; treat it like any other `429`. The edge also answers
+an oversized body with `413 request.body_too_large` (the same problem the API sends) and a
+request its security policy refuses with `403 edge_request_forbidden`, both carrying a
+`request_id`.
 
 Only retry a request marked `safe_to_retry: true` in its error response, or
 a request that failed before any side effect occurred. Never retry a
