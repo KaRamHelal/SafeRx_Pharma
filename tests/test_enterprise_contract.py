@@ -323,7 +323,7 @@ def test_safety_capabilities_matches_the_real_backend_contract() -> None:
 
 
 def test_registry_response_field_names_match_the_real_backend() -> None:
-    # RegistryProductDetail/RegistryProductSummaryList/RegistrySuggestionList
+    # RegistryEnterpriseProductDetail/RegistryProductSummaryList/RegistrySuggestionList
     # previously used invented field names (display_name, generic_name) that
     # don't exist in the real backend response ("tradename"/"generic"). A
     # client built against the old schema would fail to read every real
@@ -331,7 +331,12 @@ def test_registry_response_field_names_match_the_real_backend() -> None:
     components = yaml.safe_load((ROOT / "openapi/components.yaml").read_text())
     schemas = components["components"]["schemas"]
 
-    detail = schemas["RegistryProductDetail"]
+    detail = schemas["RegistryEnterpriseProductDetail"]
+    assert "RegistryProductDetail" not in schemas
+    # The detail lists only fields the API returns; name_strength is served.
+    assert "name_strength" in detail["properties"]
+    for never_served in ("price", "in_stock", "correction_anchors", "pharma_uses", "drug_type"):
+        assert never_served not in detail["properties"]
     assert "tradename" in detail["required"]
     assert "display_name" not in detail["properties"]
     assert "generic_name" not in detail["properties"]
@@ -1556,3 +1561,9 @@ def test_supply_chain_allergy_schemas_postman_and_ci_hardening() -> None:
     for event in ("pull_request", "push"):
         paths = preflight_on[event]["paths"]
         assert "llms.txt" in paths and "CITATION.cff" in paths
+
+
+def test_ocr_winner_carries_product_tier() -> None:
+    text = (ROOT / "openapi/components.yaml").read_text()
+    winner = text[text.index("              winner:"):text.index("              ocr_candidates:")]
+    assert "product_tier:" in winner and "EnterpriseSafetyProductTier" in winner

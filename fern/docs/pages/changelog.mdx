@@ -41,11 +41,21 @@ unchanged; **regenerate strict typed clients** if you generated validating model
 - **Resolver candidates carry `product_tier`** (`enterprise_registry_resolve` and the hosted MCP
   `resolve_medications`), and the review-reason vocabulary gains `non_pharma_product` (the
   selected product is `non_pharma`: identified, but left out of the safety check).
+- **OCR `candidate_medications[].winner` carries optional `product_tier`** (`pharma`, `semi`,
+  `non_pharma` or `null`), the same registry tier a safety check publishes.
+- **Registry product detail returns `name_strength`** (the product name with its strength,
+  bilingual), the display field every other registry shape already carries.
 - **SDK release `3.6.0`** (`saferx-pharma==3.6.0`, `saferx-pharma-sdk@3.6.0`,
   `SafeRx==3.6.0`): version strings only; the operation table is unchanged at 23 operations;
   `67` closed schemas; the safety-check example gains one `non_pharma` and one `semi` line.
 
 ### Changed
+- **The product detail type is now `RegistryEnterpriseProductDetail` (was
+  `RegistryProductDetail`) and lists only fields the API returns (they were never
+  populated).** No served field changed; the on-the-wire response is the same plus
+  `name_strength`. Regenerate typed clients if you reference the old type name.
+- **OCR `generic` for a combination product reads "A + B"** (it was the internal "A|B"), on
+  the winner and the alternatives, as the safety check already did.
 - **A prescription line whose product is `non_pharma` is `not_a_medicine`**: decided (no review
   required), the `winner` names the product, `review_reason_codes` carries `non_pharma_product`,
   and the line is left out of the safety check.

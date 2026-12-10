@@ -260,7 +260,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: ./components.yaml#/components/schemas/RegistryProductDetail
+                $ref: ./components.yaml#/components/schemas/RegistryEnterpriseProductDetail
         default:
           $ref: '#/components/responses/Problem'
   /registry/products/{sfrx_id}/alternatives:

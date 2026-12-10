@@ -1140,10 +1140,11 @@ components:
             operation.
           type: boolean
       additionalProperties: false
-    RegistryProductDetail:
-      description: Full curated registry product record for a known sfrx_id.
-        Commerce and inventory fields (such as price and stock status) are
-        intentionally omitted; this is a curated pharmaceutical reference.
+    RegistryEnterpriseProductDetail:
+      description: Full curated registry product record for a known sfrx_id. It
+        lists only the fields the API returns; commerce and inventory fields
+        (such as price and stock status) are not part of this curated
+        pharmaceutical reference.
       type: object
       required:
       - request_id
@@ -1258,6 +1259,12 @@ components:
               label:
                 $ref: '#/components/schemas/LocalizedString'
             additionalProperties: false
+        name_strength:
+          description: The product name with its strength (for example `KLACID 250`),
+            bilingual, when known.
+          oneOf:
+          - $ref: '#/components/schemas/LocalizedString'
+          - type: 'null'
         clinical_uses:
           description: Educational summary of clinical uses, when available.
           oneOf:
@@ -1337,13 +1344,6 @@ components:
             - not_available
             - not_covered
             - unknown
-        correction_anchors:
-          description: Opaque anchors for reporting a correction against this
-            product's data.
-          type: array
-          items:
-            $ref: '#/components/schemas/CorrectionAnchor'
-          default: []
       additionalProperties: false
     RegistryAlternativeList:
       type: object
@@ -2874,7 +2874,8 @@ components:
                     display_name:
                       $ref: '#/components/schemas/LocalizedString'
                     generic:
-                      description: Generic/INN name, when known.
+                      description: Generic/INN name, when known. A combination
+                        product reads "A + B".
                       oneOf:
                       - $ref: '#/components/schemas/LocalizedString'
                       - type: 'null'
@@ -2904,6 +2905,14 @@ components:
                       description: Review state of the line this winner belongs to
                         (same values as the line's `review_state`).
                       type: string
+                    product_tier:
+                      description: The chosen product's registry tier. A
+                        non_pharma winner (cosmetic, device or supplement) makes
+                        the line not_a_medicine with review_reason_codes
+                        non_pharma_product, left out of the safety check; a semi
+                        winner (herbal, vitamin or supplement) stays in it. Null in
+                        a result stored before 2026-12-10.
+                      $ref: '#/components/schemas/EnterpriseSafetyProductTier'
                 - type: 'null'
               ocr_candidates:
                 description: Every distinct reading of the line, primary read first

@@ -15,13 +15,13 @@
       "resolvedDependencies": [
         {
           "digest": {
-            "sha256": "36492b3621443818fa7e5126f900902659e033364a4e134e5fee23e7bc887316"
+            "sha256": "a6c5b7880699b53be11f954de9e3ff0f3dd28ba1191974d0d6a501a212186284"
           },
           "uri": "openapi/components.yaml"
         },
         {
           "digest": {
-            "sha256": "65339c04974389bbd715bb24166c47d223bef5989f20ba998fa6118c6479861e"
+            "sha256": "26c37068574a3aaa00aec4fd0a92c645bbee250092637230855cef78c812afd3"
           },
           "uri": "openapi/enterprise-v1.yaml"
         }
