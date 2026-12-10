@@ -129,7 +129,7 @@ lines (for example, to flag non-pharmaceutical items on an insurance claim).
 |---|---|---|---|
 | `pharma` | A medicine | Yes | No `reason` |
 | `semi` | A herbal, vitamin or supplement product | **Yes**, unchanged | A `reason` naming it ("… a herbal, vitamin or supplement product; included in the safety check."). No review reason |
-| `non_pharma` | A cosmetic, device or supplement that is not a medicine | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
+| `non_pharma` | A cosmetic or other non-medicine product | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
 
 A `non_pharma` line stays `resolved` with its `product`, so you can show what it is. It
 never makes a domain `unmapped` and never appears in `findings`. `product_tier` is `null`

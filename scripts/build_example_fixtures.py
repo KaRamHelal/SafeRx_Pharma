@@ -899,7 +899,7 @@ def build() -> dict[str, dict[str, Any]]:
         }
 
     # 3.6.0 (2026-12-10): a resolved line whose product is not a plain medicine names it in
-    # `reason`. non_pharma (cosmetic, device, supplement) is left out of every domain and adds
+    # `reason`. non_pharma (cosmetic or other non-medicine product) is left out of every domain and adds
     # the review reason non_pharma_product; semi (herbal, vitamin, supplement) stays in the check.
     TIER_NOTICES = {
         "non_pharma": ("Identified as {label}, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check.",

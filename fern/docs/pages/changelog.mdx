@@ -28,7 +28,7 @@ unchanged; **regenerate strict typed clients** if you generated validating model
   `product_tier` (`EnterpriseSafetyProductTier`: `pharma`, `semi` or `non_pharma`; `null` in a
   check stored before 2026-12-10). Safety checks, eRx checks, batch items, stored checks and
   the hosted MCP `check_medication_safety` / `get_safety_check` carry it.
-  - A resolved **`non_pharma`** line (a cosmetic, device or supplement) carries a `reason`
+  - A resolved **`non_pharma`** line (a cosmetic or other non-medicine product) carries a `reason`
     naming the product ("... a non-pharmaceutical product ...; it is not part of the safety
     check"), is left out of every safety domain and of `duplicate_therapy` (so it no longer
     turns a domain `unmapped`), and `review.reasons` gains `non_pharma_product`.

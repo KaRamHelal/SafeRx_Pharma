@@ -40,8 +40,8 @@ notes:
     3.6.0 -- additive: non-pharmaceutical products are identified and reported.
     EnterpriseSafetyCheckResult medications[].product and candidates[] carry an optional
     product_tier (pharma, semi or non_pharma; null in a result stored before 2026-12-10), and
-    a resolver candidate carries it too. A resolved non_pharma line (a cosmetic, device or
-    supplement) carries a reason naming the product, is left out of every safety domain and
+    a resolver candidate carries it too. A resolved non_pharma line (a cosmetic or other
+    non-medicine product) carries a reason naming the product, is left out of every safety domain and
     of duplicate therapy, and adds the review reason non_pharma_product. A resolved semi line
     (a herbal, vitamin or supplement product) carries a reason naming it and stays in the
     check, with no review reason. A prescription line whose product is non_pharma is

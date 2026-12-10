@@ -2907,7 +2907,7 @@ components:
                       type: string
                     product_tier:
                       description: The chosen product's registry tier. A
-                        non_pharma winner (cosmetic, device or supplement) makes
+                        non_pharma winner (a cosmetic or other non-medicine product) makes
                         the line not_a_medicine with review_reason_codes
                         non_pharma_product, left out of the safety check; a semi
                         winner (herbal, vitamin or supplement) stays in it. Null in
@@ -3575,7 +3575,7 @@ components:
               product_tier:
                 description: >-
                   The registry tier: pharma; semi (a herbal, vitamin or supplement product, part
-                  of the safety check); non_pharma (a cosmetic, device or supplement; a selected
+                  of the safety check); non_pharma (a cosmetic or other non-medicine product; a selected
                   non_pharma product is identified but left out of the safety check, with review
                   reason non_pharma_product).
                 type:
@@ -3669,7 +3669,7 @@ components:
             selected candidate's `equivalent_candidates`), `missing_strength` (no strength
             written), `registry_field_conflict` (the text contradicts the product of the
             supplied sfrx_id; the sfrx_id wins), `non_pharma_product` (the selected product is
-            product_tier non_pharma -- a cosmetic, device or supplement -- identified but left
+            product_tier non_pharma -- a cosmetic or other non-medicine product -- identified but left
             out of the safety check; a semi product, a herbal, vitamin or supplement, carries no
             code and stays in the check). Nothing selected, candidates offered:
             `ambiguous_candidates` (different medicines), `strength_not_available`,
@@ -3967,7 +3967,7 @@ components:
     EnterpriseSafetyProductTier:
       description: >-
         The registry tier: pharma; semi (a herbal, vitamin or supplement product, part of the
-        safety check; the line's reason says so); non_pharma (a cosmetic, device or supplement,
+        safety check; the line's reason says so); non_pharma (a cosmetic or other non-medicine product,
         identified but not part of the safety check; the line's reason says so and
         review.reasons carries non_pharma_product). Null in a result stored before 2026-12-10.
       type:

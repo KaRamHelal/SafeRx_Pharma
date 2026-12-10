@@ -185,7 +185,7 @@ review".
 | `equivalent_product_selected` | yes, review | One of several brands of the same clinical identity was chosen |
 | `missing_strength` | yes, review | No strength was written; the product's strength was assumed |
 | `registry_field_conflict` | yes, review | The text contradicts the product of the `sfrx_id` you supplied; the `sfrx_id` wins |
-| `non_pharma_product` | yes, review | The selected product is `product_tier` `non_pharma` (a cosmetic, device or supplement): identified, but left out of the safety check. A `semi` product (herbal, vitamin or supplement) carries no code and stays in the check |
+| `non_pharma_product` | yes, review | The selected product is `product_tier` `non_pharma` (a cosmetic or other non-medicine product): identified, but left out of the safety check. A `semi` product (herbal, vitamin or supplement) carries no code and stays in the check |
 | `ambiguous_candidates` | no, candidates | The text matches different medicines |
 | `strength_not_available` | no, candidates | The medicine exists, but no product has the written strength |
 | `form_not_available` | no, candidates | ... no product has the written dosage form |

@@ -15,7 +15,7 @@
       "resolvedDependencies": [
         {
           "digest": {
-            "sha256": "a6c5b7880699b53be11f954de9e3ff0f3dd28ba1191974d0d6a501a212186284"
+            "sha256": "360f249df1dd3f75fa9c587eb5cb288b3608ccbc436a882108dd5c5c4be94505"
           },
           "uri": "openapi/components.yaml"
         },
