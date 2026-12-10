@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "3.5.0"
+  version: "3.6.0"
 paths: {}
 components:
   securitySchemes:
@@ -2981,15 +2981,18 @@ components:
                       enum: [ocr_alternative_match, same_generic_name]
               review_required:
                 description: Whether this specific line requires professional
-                  review. True whenever `review_reason_codes` is not empty.
+                  review. True whenever `review_reason_codes` is not empty, except on a
+                  decided `not_a_medicine` line.
                 type: boolean
               review_state:
                 description: >-
                   `resolved` (selected and read with certainty), `pending` (a person must
                   choose among the alternatives), `unresolved` (nothing to offer: no
                   registry candidate, or nothing legible), `reviewed` (a reviewer chose the
-                  product), `not_a_medicine` (a reviewer excluded the line). New values may
-                  be added.
+                  product), `not_a_medicine` (a reviewer excluded the line, or the registry
+                  identifies its product as non-pharmaceutical -- review_reason_codes carries
+                  non_pharma_product and the winner names the product; the line is left out of
+                  the safety check). New values may be added.
                 type: string
               review_reason_codes:
                 description: >-
@@ -3001,7 +3004,9 @@ components:
                   codes such as `ocr_reading_uncertain` (the reads disagree; reading
                   certainty below 0.9) and `ocr_line_unreadable` (nothing legible was
                   read), as well as secondary verification conflicts requiring human
-                  confirmation. Empty when no review is needed. New codes may be added.
+                  confirmation. Empty when no review is needed, except non_pharma_product on a
+                  `not_a_medicine` line (the registry identified a non-pharmaceutical product;
+                  the line is decided). New codes may be added.
                 type: array
                 items:
                   type: string
@@ -3558,6 +3563,20 @@ components:
                 type:
                 - string
                 - 'null'
+              product_tier:
+                description: >-
+                  The registry tier: pharma; semi (a herbal, vitamin or supplement product, part
+                  of the safety check); non_pharma (a cosmetic, device or supplement; a selected
+                  non_pharma product is identified but left out of the safety check, with review
+                  reason non_pharma_product).
+                type:
+                - string
+                - 'null'
+                enum:
+                - pharma
+                - semi
+                - non_pharma
+                - null
               dosage_form:
                 description: Dosage form, when known.
                 oneOf:
@@ -3640,7 +3659,10 @@ components:
             listings of one product are one medicine, carry no code and are listed in the
             selected candidate's `equivalent_candidates`), `missing_strength` (no strength
             written), `registry_field_conflict` (the text contradicts the product of the
-            supplied sfrx_id; the sfrx_id wins). Nothing selected, candidates offered:
+            supplied sfrx_id; the sfrx_id wins), `non_pharma_product` (the selected product is
+            product_tier non_pharma -- a cosmetic, device or supplement -- identified but left
+            out of the safety check; a semi product, a herbal, vitamin or supplement, carries no
+            code and stays in the check). Nothing selected, candidates offered:
             `ambiguous_candidates` (different medicines), `strength_not_available`,
             `form_not_available`, `route_not_available`, `salt_not_available`,
             `release_not_available` (the medicine exists but no product has what was
@@ -3931,6 +3953,22 @@ components:
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyText'
           - type: 'null'
+        product_tier:
+          $ref: '#/components/schemas/EnterpriseSafetyProductTier'
+    EnterpriseSafetyProductTier:
+      description: >-
+        The registry tier: pharma; semi (a herbal, vitamin or supplement product, part of the
+        safety check; the line's reason says so); non_pharma (a cosmetic, device or supplement,
+        identified but not part of the safety check; the line's reason says so and
+        review.reasons carries non_pharma_product). Null in a result stored before 2026-12-10.
+      type:
+      - string
+      - 'null'
+      enum:
+      - pharma
+      - semi
+      - non_pharma
+      - null
     EnterpriseSafetyCandidate:
       type: object
       additionalProperties: false
@@ -3954,6 +3992,8 @@ components:
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyText'
           - type: 'null'
+        product_tier:
+          $ref: '#/components/schemas/EnterpriseSafetyProductTier'
     EnterpriseSafetyMedicationResult:
       type: object
       additionalProperties: false
@@ -4001,9 +4041,10 @@ components:
           items:
             $ref: '#/components/schemas/EnterpriseSafetyCandidate'
         reason:
-          description: Why the medication was not resolved, in words (for example "A
-            medicine was found, but no product has the written strength; it was not
-            evaluated. Choose a product.").
+          description: >-
+            Why an ambiguous or unresolved line was not evaluated; on a resolved line, the notice
+            naming a semi product (a herbal, vitamin or supplement product, included in the check)
+            or a non_pharma one (not part of the check). Absent on a resolved medicine.
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyText'
           - type: 'null'

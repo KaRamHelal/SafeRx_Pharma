@@ -475,6 +475,17 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     assert duplicate["additionalProperties"] is False
     assert "severity" not in duplicate["properties"]
     assert duplicate["properties"]["kind"]["enum"] == ["same_medicine", "same_class_subgroup", "same_class_group"]
+    # 3.6.0: optional product_tier on the safety product and candidate (one shared enum) and on
+    # the resolver candidate; never required, so checks stored before it stay valid.
+    tier = schemas["EnterpriseSafetyProductTier"]
+    assert tier["enum"] == ["pharma", "semi", "non_pharma", None]
+    for name in ("EnterpriseSafetyProduct", "EnterpriseSafetyCandidate"):
+        assert schemas[name]["properties"]["product_tier"] == {"$ref": "#/components/schemas/EnterpriseSafetyProductTier"}
+        assert "product_tier" not in schemas[name]["required"]
+    resolver_candidate = schemas["MedicationResolution"]["properties"]["candidates"]["items"]
+    assert resolver_candidate["properties"]["product_tier"]["enum"] == tier["enum"]
+    assert "product_tier" not in resolver_candidate["required"]
+    assert "non_pharma_product" in schemas["MedicationResolution"]["properties"]["review"]["description"]
     # 3.5.0: two alternatives lists share one closed item; clinically_reviewed is retired.
     equivalents = schemas["RegistryAlternativeList"]["properties"]
     peers = schemas["RegistryTherapeuticAlternativeList"]["properties"]

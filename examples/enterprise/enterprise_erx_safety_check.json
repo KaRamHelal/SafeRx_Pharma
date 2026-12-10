@@ -148,6 +148,7 @@
             "ar": "ماريفان 5 مجم 102 قرص",
             "en": "MAREVAN 5 MG 102 TABS."
           },
+          "product_tier": "pharma",
           "sfrx_id": "SRX-101-000043",
           "strength": "5 MG"
         },
@@ -171,6 +172,7 @@
             "ar": "أسبيرين بروتكت 100 مجم 30 قرص",
             "en": "ASPIRIN PROTECT 100 MG 30 TABS."
           },
+          "product_tier": "pharma",
           "sfrx_id": "SRX-101-000042",
           "strength": "100 MG"
         },

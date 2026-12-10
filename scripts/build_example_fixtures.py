@@ -591,6 +591,8 @@ def build() -> dict[str, dict[str, Any]]:
                             "display_name": LOCALIZED_AMOXICILLIN,
                             "normalized_name": {"en": "amoxicillin 500 capsule", "ar": "اموكسيسيلين 500 كبسولة"},
                             "strength": "500mg",
+                            # 3.6.0: the registry tier (pharma | semi | non_pharma).
+                            "product_tier": "pharma",
                             "dosage_form": LOCALIZED_CAPSULE,
                             "route": LOCALIZED_ORAL,
                             "manufacturer": {"en": "Egyptian Pharma Co.", "ar": "شركة الأدوية المصرية"},
@@ -893,7 +895,27 @@ def build() -> dict[str, dict[str, Any]]:
         return {
             "ref": ref, "role": role, "input": given, "status": "resolved", "selection": selection,
             "product": {"sfrx_id": sfrx_id, "name": {"en": name_en, "ar": name_ar}, "generic": V2_GENERICS[generic],
-                        "strength": strength, "form": {"en": "Oral Tablet", "ar": "أقراص"}},
+                        "strength": strength, "form": {"en": "Oral Tablet", "ar": "أقراص"}, "product_tier": "pharma"},
+        }
+
+    # 3.6.0 (2026-12-10): a resolved line whose product is not a plain medicine names it in
+    # `reason`. non_pharma (cosmetic, device, supplement) is left out of every domain and adds
+    # the review reason non_pharma_product; semi (herbal, vitamin, supplement) stays in the check.
+    TIER_NOTICES = {
+        "non_pharma": ("Identified as {label}, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check.",
+                       "تم التعرف عليه على أنه {label}، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو مكمل)؛ وهو ليس جزءًا من فحص السلامة."),
+        "semi": ("Identified as {label}, a herbal, vitamin or supplement product; included in the safety check.",
+                 "تم التعرف عليه على أنه {label}، وهو منتج عشبي أو فيتامين أو مكمل غذائي؛ وهو مشمول في فحص السلامة."),
+    }
+
+    def tiered_medication(ref: str, given: str, sfrx_id: str, name: dict[str, str], generic: dict[str, str] | None,
+                          strength: str | None, form: dict[str, str], tier: str) -> dict[str, Any]:
+        en, ar = TIER_NOTICES[tier]
+        return {
+            "ref": ref, "role": "new", "input": given, "status": "resolved", "selection": "exact",
+            "product": {"sfrx_id": sfrx_id, "name": name, "generic": generic, "strength": strength, "form": form,
+                        "product_tier": tier},
+            "reason": {"en": en.format(label=name["en"]), "ar": ar.format(label=name["ar"])},
         }
 
     examples["enterprise_safety_check"] = {
@@ -903,6 +925,8 @@ def build() -> dict[str, dict[str, Any]]:
                 "medications": [
                     {"client_medication_id": "rx-line-1", "input_text": "Warfarin 5 mg tablet", "role": "target_medication"},
                     {"client_medication_id": "current-1", "sfrx_id": "SRX-101-000042", "role": "current_medication"},
+                    {"client_medication_id": "rx-line-2", "input_text": "Gentle skin cleanser 250 ml", "role": "target_medication"},
+                    {"client_medication_id": "rx-line-3", "input_text": "Vitamin D3 1000 IU capsule", "role": "target_medication"},
                 ],
                 "requested_domains": ["ddi"],
                 "idempotency_key": "example-safety-check-0001",
@@ -914,8 +938,18 @@ def build() -> dict[str, dict[str, Any]]:
                           "ماريفان 5 مجم 102 قرص", "WARFARIN", "5 MG", "exact"),
             v2_medication("current-1", "current", "SRX-101-000042", "SRX-101-000042", "ASPIRIN PROTECT 100 MG 30 TABS.",
                           "أسبيرين بروتكت 100 مجم 30 قرص", "ACETYLSALICYLIC ACID", "100 MG", "by_id"),
+            tiered_medication("rx-line-2", "Gentle skin cleanser 250 ml", "SRX-N-101-000077",
+                              {"en": "GENTLE SKIN CLEANSER 250 ML", "ar": "غسول لطيف للبشرة 250 مل"}, None, "250 ML",
+                              {"en": "Topical Lotion", "ar": "لوشن موضعي"}, "non_pharma"),
+            tiered_medication("rx-line-3", "Vitamin D3 1000 IU capsule", "SRX-S-101-000055",
+                              {"en": "VITAMIN D3 1000 IU 30 CAPS.", "ar": "فيتامين د3 1000 وحدة 30 كبسولة"},
+                              {"en": "CHOLECALCIFEROL", "ar": "كوليكالسيفيرول"}, "1000 IU", LOCALIZED_CAPSULE, "semi"),
         ]),
     }
+    # The non_pharma line adds its review reason; the semi line adds none.
+    examples["enterprise_safety_check"]["response"]["review"]["reasons"].append({"code": "non_pharma_product", "message": {
+        "en": "A product identified as non-pharmaceutical (cosmetic, device or supplement) is not part of the safety check.",
+        "ar": "منتج تم التعرف عليه على أنه غير دوائي (مستحضر تجميل أو جهاز أو مكمل) ليس جزءًا من فحص السلامة."}})
 
     # eRx (2.0.5; v2 result in 3.0.0): lines plus current medications mapped onto the safety
     # check; each medication is named by the caller's line_ref / medication_ref, plus the echo.

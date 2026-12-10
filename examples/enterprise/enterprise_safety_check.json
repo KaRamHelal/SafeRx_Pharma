@@ -13,6 +13,16 @@
           "client_medication_id": "current-1",
           "role": "current_medication",
           "sfrx_id": "SRX-101-000042"
+        },
+        {
+          "client_medication_id": "rx-line-2",
+          "input_text": "Gentle skin cleanser 250 ml",
+          "role": "target_medication"
+        },
+        {
+          "client_medication_id": "rx-line-3",
+          "input_text": "Vitamin D3 1000 IU capsule",
+          "role": "target_medication"
         }
       ],
       "requested_domains": [
@@ -127,6 +137,7 @@
             "ar": "ماريفان 5 مجم 102 قرص",
             "en": "MAREVAN 5 MG 102 TABS."
           },
+          "product_tier": "pharma",
           "sfrx_id": "SRX-101-000043",
           "strength": "5 MG"
         },
@@ -150,12 +161,66 @@
             "ar": "أسبيرين بروتكت 100 مجم 30 قرص",
             "en": "ASPIRIN PROTECT 100 MG 30 TABS."
           },
+          "product_tier": "pharma",
           "sfrx_id": "SRX-101-000042",
           "strength": "100 MG"
         },
         "ref": "current-1",
         "role": "current",
         "selection": "by_id",
+        "status": "resolved"
+      },
+      {
+        "input": "Gentle skin cleanser 250 ml",
+        "product": {
+          "form": {
+            "ar": "لوشن موضعي",
+            "en": "Topical Lotion"
+          },
+          "generic": null,
+          "name": {
+            "ar": "غسول لطيف للبشرة 250 مل",
+            "en": "GENTLE SKIN CLEANSER 250 ML"
+          },
+          "product_tier": "non_pharma",
+          "sfrx_id": "SRX-N-101-000077",
+          "strength": "250 ML"
+        },
+        "reason": {
+          "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو مكمل)؛ وهو ليس جزءًا من فحص السلامة.",
+          "en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check."
+        },
+        "ref": "rx-line-2",
+        "role": "new",
+        "selection": "exact",
+        "status": "resolved"
+      },
+      {
+        "input": "Vitamin D3 1000 IU capsule",
+        "product": {
+          "form": {
+            "ar": "كبسولة",
+            "en": "Capsule"
+          },
+          "generic": {
+            "ar": "كوليكالسيفيرول",
+            "en": "CHOLECALCIFEROL"
+          },
+          "name": {
+            "ar": "فيتامين د3 1000 وحدة 30 كبسولة",
+            "en": "VITAMIN D3 1000 IU 30 CAPS."
+          },
+          "product_tier": "semi",
+          "sfrx_id": "SRX-S-101-000055",
+          "strength": "1000 IU"
+        },
+        "reason": {
+          "ar": "تم التعرف عليه على أنه فيتامين د3 1000 وحدة 30 كبسولة، وهو منتج عشبي أو فيتامين أو مكمل غذائي؛ وهو مشمول في فحص السلامة.",
+          "en": "Identified as VITAMIN D3 1000 IU 30 CAPS., a herbal, vitamin or supplement product; included in the safety check."
+        },
+        "ref": "rx-line-3",
+        "role": "new",
+        "selection": "exact",
         "status": "resolved"
       }
     ],
@@ -183,6 +248,13 @@
           "message": {
             "ar": "نتيجة بشدة متوسطة أو أعلى، أو بدليل غير مؤكد، تحتاج مراجعة مهنية.",
             "en": "A finding of moderate or higher severity, or with uncertain evidence, needs professional review."
+          }
+        },
+        {
+          "code": "non_pharma_product",
+          "message": {
+            "ar": "منتج تم التعرف عليه على أنه غير دوائي (مستحضر تجميل أو جهاز أو مكمل) ليس جزءًا من فحص السلامة.",
+            "en": "A product identified as non-pharmaceutical (cosmetic, device or supplement) is not part of the safety check."
           }
         }
       ],

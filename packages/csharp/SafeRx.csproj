@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <PackageId>SafeRx</PackageId>
-    <Version>3.5.0</Version>
+    <Version>3.6.0</Version>
     <Authors>SafeRx</Authors>
     <Description>Signed .NET client for the SafeRx Enterprise API.</Description>
     <PackageTags>saferx;enterprise-api;medication-safety</PackageTags>

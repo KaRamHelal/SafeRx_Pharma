@@ -15,6 +15,45 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.6.0] - 2026-12-10
+
+Additive only: no field, operation or tool was removed or renamed, and every published SDK
+version keeps working against the live API. Installed SDKs parse the new optional fields
+unchanged; **regenerate strict typed clients** if you generated validating models from the
+3.5.x spec.
+
+### Added
+- **Non-pharmaceutical and supplement products are identified and reported.** Every
+  `EnterpriseSafetyCheckResult` `medications[].product` and `candidates[]` carries an optional
+  `product_tier` (`EnterpriseSafetyProductTier`: `pharma`, `semi` or `non_pharma`; `null` in a
+  check stored before 2026-12-10). Safety checks, eRx checks, batch items, stored checks and
+  the hosted MCP `check_medication_safety` / `get_safety_check` carry it.
+  - A resolved **`non_pharma`** line (a cosmetic, device or supplement) carries a `reason`
+    naming the product ("... a non-pharmaceutical product ...; it is not part of the safety
+    check"), is left out of every safety domain and of `duplicate_therapy` (so it no longer
+    turns a domain `unmapped`), and `review.reasons` gains `non_pharma_product`.
+  - A resolved **`semi`** line (a herbal, vitamin or supplement product) carries a `reason`
+    naming it ("... included in the safety check"), adds no review reason and stays in the
+    check unchanged.
+  - Use it to spot non-pharmaceutical items on a prescription, for example on an insurance
+    claim. See
+    [Non-pharmaceutical and supplement products](https://docs.saferx.online/api-reference/core-concepts/safety-results#non-pharmaceutical-and-supplement-products).
+- **Resolver candidates carry `product_tier`** (`enterprise_registry_resolve` and the hosted MCP
+  `resolve_medications`), and the review-reason vocabulary gains `non_pharma_product` (the
+  selected product is `non_pharma`: identified, but left out of the safety check).
+- **SDK release `3.6.0`** (`saferx-pharma==3.6.0`, `saferx-pharma-sdk@3.6.0`,
+  `SafeRx==3.6.0`): version strings only; the operation table is unchanged at 23 operations;
+  `67` closed schemas; the safety-check example gains one `non_pharma` and one `semi` line.
+
+### Changed
+- **A prescription line whose product is `non_pharma` is `not_a_medicine`**: decided (no review
+  required), the `winner` names the product, `review_reason_codes` carries `non_pharma_product`,
+  and the line is left out of the safety check.
+- **A `non_pharma` `sfrx_id` is no longer described as refused.** The
+  `422 product_tier.not_eligible_for_medication_workflow` refusal documented in 3.3.4 was never
+  applied by any Enterprise route and its code is retired; a `non_pharma` product is reported
+  and excluded as above.
+
 ## [3.5.0] - 2026-12-10
 
 Additive only: no field, operation or tool was removed or renamed, and every published SDK

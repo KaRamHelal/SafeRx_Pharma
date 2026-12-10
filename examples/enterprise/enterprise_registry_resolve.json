@@ -87,6 +87,7 @@
               "ar": "اموكسيسيلين 500 كبسولة",
               "en": "amoxicillin 500 capsule"
             },
+            "product_tier": "pharma",
             "registry_concept_id": null,
             "review": {
               "minimum_reviewer_role": "none",

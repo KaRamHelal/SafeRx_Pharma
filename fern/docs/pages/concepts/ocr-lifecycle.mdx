@@ -111,8 +111,8 @@ and its raw text.
 | `winner` | The selected product (`null` when nothing was selected) |
 | `alternatives[]` | Other products, each with a `selection_reason` (below) |
 | `review_required` | This line needs a person |
-| `review_state` | `resolved`, `pending`, `unresolved`, `reviewed` or `not_a_medicine` |
-| `review_reason_codes` | Why the line needs a person. Empty when it does not |
+| `review_state` | `resolved`, `pending`, `unresolved`, `reviewed` or `not_a_medicine` (a reviewer excluded the line, or its product is `non_pharma`: decided, the `winner` names it, and it is left out of the safety check) |
+| `review_reason_codes` | Why the line needs a person. Empty when it does not, except `non_pharma_product` on a decided `not_a_medicine` line |
 | `informational_reason_codes` | How the product was chosen when that needs no review |
 | `certainty` | The line's certainty as two parts: `reading` and `match` (3.3.0, below) |
 

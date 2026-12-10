@@ -57,14 +57,17 @@ The registry holds three tiers of product, and the id prefix says which one
 | `product_tier` | `sfrx_id` | What it covers | Medication lists and safety checks |
 |---|---|---|---|
 | `pharma` | `SRX-NNN-NNNNNN` | Registered medicines | Accepted |
-| `semi` | `SRX-S-NNN-NNNNNN` | Medication-like products: supplements, vitamins and similar | Accepted |
-| `non_pharma` | `SRX-N-NNN-NNNNNN` | Registry products that are not medications | Refused: `422 product_tier.not_eligible_for_medication_workflow` |
+| `semi` | `SRX-S-NNN-NNNNNN` | Medication-like products: herbals, vitamins and supplements | Accepted and checked; the line's `reason` names it |
+| `non_pharma` | `SRX-N-NNN-NNNNNN` | Registry products that are not medications: cosmetics, devices, some supplements | Accepted and identified, but left out of the safety check (3.6.0); review reason `non_pharma_product` |
 
 Every id has the pattern `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$`. Store and pass the
 id exactly as the API returned it; never strip or rewrite the tier letter. A
-`semi` id is accepted wherever a `pharma` id is. A well-formed `non_pharma` id
-passes the format check but is not a medication, so a medication workflow refuses
-it by tier.
+`semi` id is accepted wherever a `pharma` id is. A `non_pharma` product is
+reported, not refused: the resolver selects it with the review reason
+`non_pharma_product`, and a safety check keeps the line `resolved`, names the
+product in its `reason` and leaves it out of every domain (see
+[Non-pharmaceutical and supplement products](/api-reference/core-concepts/safety-results#non-pharmaceutical-and-supplement-products)).
+Each resolver candidate carries `product_tier` too (3.6.0).
 
 <Warning>
 `parent_sfrx_id` (`P-` followed by the family's anchor product's `sfrx_id`) is a
@@ -182,6 +185,7 @@ review".
 | `equivalent_product_selected` | yes, review | One of several brands of the same clinical identity was chosen |
 | `missing_strength` | yes, review | No strength was written; the product's strength was assumed |
 | `registry_field_conflict` | yes, review | The text contradicts the product of the `sfrx_id` you supplied; the `sfrx_id` wins |
+| `non_pharma_product` | yes, review | The selected product is `product_tier` `non_pharma` (a cosmetic, device or supplement): identified, but left out of the safety check. A `semi` product (herbal, vitamin or supplement) carries no code and stays in the check |
 | `ambiguous_candidates` | no, candidates | The text matches different medicines |
 | `strength_not_available` | no, candidates | The medicine exists, but no product has the written strength |
 | `form_not_available` | no, candidates | ... no product has the written dosage form |

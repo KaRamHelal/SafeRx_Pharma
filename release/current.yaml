@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.10.1
-release_version: 3.5.0
+release_id: enterprise-v1-2026.12.10.2
+release_version: 3.6.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.5.0
-  typescript: saferx-pharma-sdk@3.5.0
-  csharp: SafeRx==3.5.0
+  python: saferx-pharma==3.6.0
+  typescript: saferx-pharma-sdk@3.6.0
+  csharp: SafeRx==3.6.0
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,17 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.6.0 -- additive: non-pharmaceutical products are identified and reported.
+    EnterpriseSafetyCheckResult medications[].product and candidates[] carry an optional
+    product_tier (pharma, semi or non_pharma; null in a result stored before 2026-12-10), and
+    a resolver candidate carries it too. A resolved non_pharma line (a cosmetic, device or
+    supplement) carries a reason naming the product, is left out of every safety domain and
+    of duplicate therapy, and adds the review reason non_pharma_product. A resolved semi line
+    (a herbal, vitamin or supplement product) carries a reason naming it and stays in the
+    check, with no review reason. A prescription line whose product is non_pharma is
+    not_a_medicine. No operation added (23); installed SDKs parse the new fields unchanged;
+    regenerate strict typed clients.
   - >-
     3.5.0 -- additive: two registry operations return two separate lists for one
     product. enterprise_registry_alternatives (GET /registry/products/{sfrx_id}/alternatives,

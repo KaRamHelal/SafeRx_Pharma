@@ -49,7 +49,8 @@ registry.
 
 - Backend operation: `POST /registry/resolve` (same contract as
   `enterprise_registry_resolve`)
-- Output: `MedicationResolutionList`
+- Output: `MedicationResolutionList`; each candidate carries `product_tier`
+  (`pharma`, `semi` or `non_pharma`)
 
 ```json title="Input"
 {
@@ -85,7 +86,9 @@ the REST [`enterprise_safety_check`](/api-reference) operation.
 Treat the response the same way you would a REST safety-check response: surface
 `outcome`, `domains`, `findings`, `review`, `duplicate_therapy` (when present) and the
 `disclaimer` to the end user, and never reduce it to a bare `safe: true/false` claim. A
-`duplicate_therapy.status` of `unavailable` is unknown, never "no duplicates". See
+`duplicate_therapy.status` of `unavailable` is unknown, never "no duplicates". A
+`non_pharma` product (`product.product_tier`) is named in the line's `reason` and left out
+of the check (review reason `non_pharma_product`); a `semi` one is named and checked. See
 [Safety results](/api-reference/core-concepts/safety-results) for the full result shape.
 
 ### `get_safety_capabilities`

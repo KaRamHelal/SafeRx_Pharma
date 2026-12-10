@@ -96,9 +96,9 @@ There is one entry per request medication, in request order.
 | `role` | `new` (a target medication) or `current` |
 | `status` | `resolved`, `ambiguous` or `unresolved` (see below) |
 | `selection` | `resolved` only. One of `exact`, `by_id` (you sent an `sfrx_id`), `default_variant` (a bare name with several variants: confirm the product) or `equivalent_product` (one of several brands of the same clinical identity) |
-| `product` | `resolved` only: `{sfrx_id, name, generic, strength, form}` |
-| `candidates` | `ambiguous` only: up to five products to choose from. Send the chosen `sfrx_id` |
-| `reason` | Bilingual. Present when the medication is not resolved, and says why |
+| `product` | `resolved` only: `{sfrx_id, name, generic, strength, form, product_tier}` |
+| `candidates` | `ambiguous` only: up to five products to choose from, each with its `product_tier`. Send the chosen `sfrx_id` |
+| `reason` | Bilingual. Present when the medication is not resolved, and says why; on a resolved line, present only when the product is `semi` or `non_pharma` (see [Non-pharmaceutical and supplement products](#non-pharmaceutical-and-supplement-products)) |
 
 A medication is **`ambiguous`** when nothing was selected but there are medicines to
 choose from:
@@ -117,6 +117,39 @@ run the check again. The full list of resolution reason codes is in
 
 If no `new` medication resolves, the check is `422 enterprise.safety.target_resolution_required`.
 The problem body carries the same `medications` array, with candidates.
+
+## Non-pharmaceutical and supplement products
+
+Prescriptions, especially insurance prescriptions, often list items that are not medicines:
+a face wash, a moisturiser, a device or a nutrition product. Every resolved product, and
+every candidate, carries the registry `product_tier`, so you can spot and report these
+lines (for example, to flag non-pharmaceutical items on an insurance claim).
+
+| `product_tier` | What it is | In the safety check? | What the line carries |
+|---|---|---|---|
+| `pharma` | A medicine | Yes | No `reason` |
+| `semi` | A herbal, vitamin or supplement product | **Yes**, unchanged | A `reason` naming it ("… a herbal, vitamin or supplement product; included in the safety check."). No review reason |
+| `non_pharma` | A cosmetic, device or supplement that is not a medicine | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
+
+A `non_pharma` line stays `resolved` with its `product`, so you can show what it is. It
+never makes a domain `unmapped` and never appears in `findings`. `product_tier` is `null`
+in a check stored before 2026-12-10. On a prescription read by OCR, a line whose product is
+`non_pharma` is `not_a_medicine` (see [OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle)).
+
+```json
+{
+  "ref": "rx-line-2",
+  "role": "new",
+  "input": "Gentle skin cleanser 250 ml",
+  "status": "resolved",
+  "selection": "exact",
+  "product": {"sfrx_id": "SRX-N-101-000077", "name": {"en": "GENTLE SKIN CLEANSER 250 ML", "ar": "غسول لطيف للبشرة 250 مل"},
+              "generic": null, "strength": "250 ML", "form": {"en": "Topical Lotion", "ar": "لوشن موضعي"},
+              "product_tier": "non_pharma"},
+  "reason": {"en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check.",
+             "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو مكمل)؛ وهو ليس جزءًا من فحص السلامة."}
+}
+```
 
 ## domains
 
@@ -161,7 +194,7 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 | Field | Meaning |
 |---|---|
 | `required` | Do not rely on the result until it has been reviewed |
-| `reasons` | `[{code, message}]`, for example `severe_or_uncertain_signal`, `domain_not_evaluated` or `default_variant_selected` |
+| `reasons` | `[{code, message}]`, for example `severe_or_uncertain_signal`, `domain_not_evaluated`, `default_variant_selected` or `non_pharma_product` (a non-pharmaceutical product was left out of the check) |
 | `minimum_reviewer_role` | `qualified_professional`, or `null` |
 
 ## patient_context and the rest
