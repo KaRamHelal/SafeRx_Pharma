@@ -194,8 +194,8 @@
             "strength": "250 ML"
           },
           "reason": {
-            "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو مكمل)؛ وهو ليس جزءًا من فحص السلامة.",
-            "en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check."
+            "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة.",
+            "en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check."
           },
           "ref": "rx-line-2",
           "role": "new",
@@ -260,8 +260,8 @@
           {
             "code": "non_pharma_product",
             "message": {
-              "ar": "منتج تم التعرف عليه على أنه غير دوائي (مستحضر تجميل أو جهاز أو مكمل) ليس جزءًا من فحص السلامة.",
-              "en": "A product identified as non-pharmaceutical (cosmetic, device or supplement) is not part of the safety check."
+              "ar": "منتج تم التعرف عليه على أنه غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي) ليس جزءًا من فحص السلامة.",
+              "en": "A product identified as non-pharmaceutical (cosmetic, device or food product) is not part of the safety check."
             }
           }
         ],

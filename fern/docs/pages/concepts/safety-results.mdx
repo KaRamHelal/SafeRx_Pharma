@@ -129,7 +129,7 @@ lines (for example, to flag non-pharmaceutical items on an insurance claim).
 |---|---|---|---|
 | `pharma` | A medicine | Yes | No `reason` |
 | `semi` | A herbal, vitamin or supplement product | **Yes**, unchanged | A `reason` naming it ("… a herbal, vitamin or supplement product; included in the safety check."). No review reason |
-| `non_pharma` | A cosmetic or other non-medicine product | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
+| `non_pharma` | A cosmetic or other non-medicine product | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
 
 A `non_pharma` line stays `resolved` with its `product`, so you can show what it is. It
 never makes a domain `unmapped` and never appears in `findings`. `product_tier` is `null`
@@ -146,8 +146,8 @@ in a check stored before 2026-12-10. On a prescription read by OCR, a line whose
   "product": {"sfrx_id": "SRX-N-101-000077", "name": {"en": "GENTLE SKIN CLEANSER 250 ML", "ar": "غسول لطيف للبشرة 250 مل"},
               "generic": null, "strength": "250 ML", "form": {"en": "Topical Lotion", "ar": "لوشن موضعي"},
               "product_tier": "non_pharma"},
-  "reason": {"en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check.",
-             "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو مكمل)؛ وهو ليس جزءًا من فحص السلامة."}
+  "reason": {"en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check.",
+             "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة."}
 }
 ```
 

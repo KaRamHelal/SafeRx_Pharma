@@ -902,8 +902,8 @@ def build() -> dict[str, dict[str, Any]]:
     # `reason`. non_pharma (cosmetic or other non-medicine product) is left out of every domain and adds
     # the review reason non_pharma_product; semi (herbal, vitamin, supplement) stays in the check.
     TIER_NOTICES = {
-        "non_pharma": ("Identified as {label}, a non-pharmaceutical product (cosmetic, device or supplement); it is not part of the safety check.",
-                       "تم التعرف عليه على أنه {label}، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو مكمل)؛ وهو ليس جزءًا من فحص السلامة."),
+        "non_pharma": ("Identified as {label}, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check.",
+                       "تم التعرف عليه على أنه {label}، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة."),
         "semi": ("Identified as {label}, a herbal, vitamin or supplement product; included in the safety check.",
                  "تم التعرف عليه على أنه {label}، وهو منتج عشبي أو فيتامين أو مكمل غذائي؛ وهو مشمول في فحص السلامة."),
     }
@@ -948,8 +948,8 @@ def build() -> dict[str, dict[str, Any]]:
     }
     # The non_pharma line adds its review reason; the semi line adds none.
     examples["enterprise_safety_check"]["response"]["review"]["reasons"].append({"code": "non_pharma_product", "message": {
-        "en": "A product identified as non-pharmaceutical (cosmetic, device or supplement) is not part of the safety check.",
-        "ar": "منتج تم التعرف عليه على أنه غير دوائي (مستحضر تجميل أو جهاز أو مكمل) ليس جزءًا من فحص السلامة."}})
+        "en": "A product identified as non-pharmaceutical (cosmetic, device or food product) is not part of the safety check.",
+        "ar": "منتج تم التعرف عليه على أنه غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي) ليس جزءًا من فحص السلامة."}})
 
     # eRx (2.0.5; v2 result in 3.0.0): lines plus current medications mapped onto the safety
     # check; each medication is named by the caller's line_ref / medication_ref, plus the echo.
