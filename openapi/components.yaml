@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "3.4.1"
+  version: "3.5.0"
 paths: {}
 components:
   securitySchemes:
@@ -1344,6 +1344,168 @@ components:
           items:
             $ref: '#/components/schemas/CorrectionAnchor'
           default: []
+      additionalProperties: false
+    RegistryAlternativeList:
+      type: object
+      description: >-
+        Generic equivalents: registry products with the same generic_en ingredient set
+        (compared verbatim, so salts stay distinct) and the same route. T0 is the same
+        dose, T1 another dose or form; same dose first, then the closest dose, then
+        registry stock level (4 highest), then dosage-form tier, then name. Stock only
+        orders the list. The request limit caps each tier separately; pagination.has_more
+        is true when a tier was cut. Therapeutic peers are the separate
+        RegistryTherapeuticAlternativeList.
+      required:
+      - request_id
+      - schema_version
+      - locale
+      - educational_context
+      - source_provenance
+      - display_obligations
+      - alternative_source
+      - items
+      - pagination
+      properties:
+        request_id:
+          type: string
+        schema_version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        locale:
+          type: string
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        display_obligations:
+          $ref: '#/components/schemas/DisplayObligations'
+        alternative_source:
+          type: string
+          enum:
+          - registry_generic_component
+        items:
+          type: array
+          items: &registry_alternative_item
+            type: object
+            required:
+            - sfrx_id
+            - tradename
+            - generic
+            - tier
+            - match_reason
+            - dosage_form
+            - route
+            properties:
+              sfrx_id:
+                type: string
+              tradename:
+                $ref: '#/components/schemas/LocalizedString'
+              primary_name:
+                description: The registry's brand name (primary_name_en / primary_name_ar),
+                  without strength or pack. Added 2026-10-26 so a consumer can compose
+                  the product display name from the brand.
+                oneOf:
+                - $ref: '#/components/schemas/LocalizedString'
+                - type: 'null'
+              package:
+                description: The registry pack description (package / package_ar), e.g.
+                  "30 TABLETS". Pack facts never form part of a product's display name.
+                oneOf:
+                - $ref: '#/components/schemas/LocalizedString'
+                - type: 'null'
+              name_strength:
+                oneOf:
+                - $ref: '#/components/schemas/LocalizedString'
+                - type: 'null'
+              generic:
+                $ref: '#/components/schemas/LocalizedString'
+              strength:
+                type:
+                - string
+                - 'null'
+              dosage_form:
+                $ref: '#/components/schemas/LocalizedString'
+              route:
+                $ref: '#/components/schemas/LocalizedString'
+              manufacturer:
+                oneOf:
+                - $ref: '#/components/schemas/LocalizedString'
+                - type: 'null'
+              in_stock:
+                type: boolean
+              product_tier:
+                type: string
+                enum:
+                - pharma
+                - semi
+                - non_pharma
+              tier:
+                type: string
+                enum:
+                - T0
+                - T1
+                - T2
+                - T3
+                description: >-
+                  Generic equivalents: T0 same dose, T1 another dose or form. Therapeutic
+                  peers: T2 same subgroup, T3 same wider class; never equivalents.
+              match_reason:
+                type: string
+                enum:
+                - same_generic_component
+                - same_therapeutic_class
+                description: same_generic_component for T0/T1, same_therapeutic_class for T2/T3.
+              equivalence_rationale:
+                description: Factual same-medicine wording for T0/T1; always null for T2/T3.
+                oneOf:
+                - $ref: '#/components/schemas/LocalizedString'
+                - type: 'null'
+            additionalProperties: false
+        pagination:
+          $ref: '#/components/schemas/Pagination'
+      additionalProperties: false
+    RegistryTherapeuticAlternativeList:
+      type: object
+      description: >-
+        Therapeutic peers: different medicines of the same class, never equivalents, T2
+        (same subgroup) then T3 (same wider class), with the same item shape as
+        RegistryAlternativeList. Both products share the route and the number of
+        ingredients, and a generic equivalent is never listed here. Within a tier: stock
+        level (4 highest), then dosage-form tier, then name; the request limit caps each
+        tier separately.
+      required:
+      - request_id
+      - schema_version
+      - locale
+      - educational_context
+      - source_provenance
+      - display_obligations
+      - alternative_source
+      - items
+      - pagination
+      properties:
+        request_id:
+          type: string
+        schema_version:
+          type: string
+          pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
+        locale:
+          type: string
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        display_obligations:
+          $ref: '#/components/schemas/DisplayObligations'
+        alternative_source:
+          type: string
+          enum:
+          - registry_medication_grouping
+        items:
+          type: array
+          items: *registry_alternative_item
+        pagination:
+          $ref: '#/components/schemas/Pagination'
       additionalProperties: false
     RegistryProductSummaryList:
       type: object
@@ -3659,6 +3821,74 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/EnterpriseSafetyErxLine'
+        duplicate_therapy:
+          description: >-
+            Duplicate therapy (2026-12-10): one section beside the six domains, never a domain.
+            It does not change outcome, blocked, findings or review: read it in addition to
+            them. evaluated = compared (no findings means none was found); unavailable = could
+            not be checked right now, which is unknown and never "none"; not_applicable = fewer
+            than two resolved medications. Each finding names its two medications by
+            medications[].ref; kind is same_medicine, same_class_subgroup or same_class_group,
+            strongest first. Absent only from checks stored before it existed.
+          type: object
+          additionalProperties: false
+          required:
+          - status
+          - findings
+          - provenance
+          properties:
+            status:
+              type: string
+              enum:
+              - evaluated
+              - unavailable
+              - not_applicable
+            findings:
+              type: array
+              items:
+                $ref: '#/components/schemas/EnterpriseDuplicateTherapyFinding'
+            provenance:
+              oneOf:
+              - type: object
+                additionalProperties: false
+                required:
+                - registry_snapshot_id
+                - policy_version
+                properties:
+                  registry_snapshot_id:
+                    type: string
+                  policy_version:
+                    type: string
+              - type: 'null'
+    EnterpriseDuplicateTherapyFinding:
+      type: object
+      additionalProperties: false
+      required:
+      - finding_id
+      - kind
+      - medication_refs
+      - title
+      - reason
+      properties:
+        finding_id:
+          type: string
+          minLength: 1
+        kind:
+          type: string
+          enum:
+          - same_medicine
+          - same_class_subgroup
+          - same_class_group
+        medication_refs:
+          type: array
+          minItems: 2
+          maxItems: 2
+          items:
+            type: string
+        title:
+          $ref: '#/components/schemas/EnterpriseSafetyText'
+        reason:
+          $ref: '#/components/schemas/EnterpriseSafetyText'
     EnterpriseSafetyText:
       type: object
       additionalProperties: false

@@ -20,6 +20,9 @@ EXPECTED_OPERATIONS = {
     "enterprise_registry_search",
     "enterprise_registry_resolve",
     "enterprise_registry_product_detail",
+    # 3.5.0 (2026-12-10): two alternatives lists, generic equivalents and therapeutic peers.
+    "enterprise_registry_alternatives",
+    "enterprise_registry_therapeutic_alternatives",
     "enterprise_registry_ingredients",
     "enterprise_safety_capabilities",
     "enterprise_safety_check",
@@ -461,6 +464,26 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     product_route = schemas["EnterpriseSafetyProductRoute"]
     assert product_route["additionalProperties"] is False
     assert set(product_route["required"]) == {"medication_ref", "route", "absorption"}
+    # 3.5.0: optional closed duplicate_therapy section. No severity, and it never joins the
+    # required members (stored checks predating it stay valid).
+    result = schemas["EnterpriseSafetyCheckResult"]
+    assert "duplicate_therapy" not in result["required"]
+    section = result["properties"]["duplicate_therapy"]
+    assert section["additionalProperties"] is False
+    assert section["properties"]["status"]["enum"] == ["evaluated", "unavailable", "not_applicable"]
+    duplicate = schemas["EnterpriseDuplicateTherapyFinding"]
+    assert duplicate["additionalProperties"] is False
+    assert "severity" not in duplicate["properties"]
+    assert duplicate["properties"]["kind"]["enum"] == ["same_medicine", "same_class_subgroup", "same_class_group"]
+    # 3.5.0: two alternatives lists share one closed item; clinically_reviewed is retired.
+    equivalents = schemas["RegistryAlternativeList"]["properties"]
+    peers = schemas["RegistryTherapeuticAlternativeList"]["properties"]
+    assert equivalents["items"]["items"] == peers["items"]["items"]
+    assert equivalents["items"]["items"]["additionalProperties"] is False
+    assert equivalents["alternative_source"]["enum"] == ["registry_generic_component"]
+    assert peers["alternative_source"]["enum"] == ["registry_medication_grouping"]
+    serialized = (ROOT / "openapi/components.yaml").read_text()
+    assert "clinically_reviewed" not in serialized
 
 
 def test_example_fixtures_are_current_and_valid() -> None:
@@ -521,7 +544,7 @@ def test_signing_guide_worked_example_matches_the_real_implementation() -> None:
 
 def test_core_concept_guides_exist_and_are_navigated() -> None:
     docs_yml = (ROOT / "fern/docs.yml").read_text()
-    for slug in ("medication-identity", "patient-context", "safety-results", "registry", "erx", "ocr-lifecycle", "prescription-review", "allergy-reference"):
+    for slug in ("medication-identity", "patient-context", "safety-results", "registry", "alternatives", "erx", "ocr-lifecycle", "prescription-review", "allergy-reference"):
         page = ROOT / f"fern/docs/pages/concepts/{slug}.mdx"
         assert page.is_file(), f"missing guide: {slug}"
         assert f"docs/pages/concepts/{slug}.mdx" in docs_yml, f"{slug} not wired into nav"
@@ -907,6 +930,8 @@ def test_hosted_mcp_release_manifest_matches_the_promoted_tools() -> None:
         "resolve_allergies",
         "search_allergy_substances",
         "get_safety_check",
+        "find_medication_alternatives",
+        "find_therapeutic_alternatives",
         "submit_prescription_ocr",
         "get_prescription_ocr_result",
     }

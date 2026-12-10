@@ -2,7 +2,7 @@
 
 > Bilingual (English / Arabic) Medication Safety, Drug-Interaction & Pharmaceutical Reference API for pharmacies, hospital EHRs, e-prescribing platforms, and healthcare AI agents in Egypt and MENA.
 
-SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`21` live operations, `63` closed schemas with `additionalProperties: false`) over `https://saferx.online/api/enterprise/v1`, authenticated with per-request `saferx-hmac-sha256-v1` signing. Self-service API keys for the `enterprise_free` plan are available through the Developer Portal.
+SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`23` live operations, `66` closed schemas with `additionalProperties: false`) over `https://saferx.online/api/enterprise/v1`, authenticated with per-request `saferx-hmac-sha256-v1` signing. Self-service API keys for the `enterprise_free` plan are available through the Developer Portal.
 
 **Clinical Disclaimer:** SafeRx provides pharmaceutical reference and educational medication-safety data for qualified healthcare workflows. It is not a medical device, does not grant dispensing authority, and does not replace licensed pharmacist or physician judgment. Integrating systems must enforce `review.required` and `outcome.blocked`.
 
@@ -15,15 +15,15 @@ SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`21` live 
 - [Quickstart](https://docs.saferx.online/api-reference/getting-started/quickstart): First signed safety check in minutes.
 - [Authentication (`saferx-hmac-sha256-v1`)](https://docs.saferx.online/api-reference/authentication/overview): Canonical signing specification and verified test vector.
 - [Rate Limits & Plans](https://docs.saferx.online/api-reference/authentication/rate-limits): Plan tiers, daily allowances, `Retry-After`, and idempotency rules.
-- [Hosted MCP Server (Preview)](https://docs.saferx.online/guides/ai-integration/mcp-server): Stateless Streamable HTTP MCP (`2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` exposing 8 clinical tools.
+- [Hosted MCP Server (Preview)](https://docs.saferx.online/guides/ai-integration/mcp-server): Stateless Streamable HTTP MCP (`2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` exposing 10 clinical tools.
 - [AI Agent Integration Guide](https://docs.saferx.online/guides/integration-guides/ai-agent): Safely connecting LLMs and clinical agents to SafeRx.
-- [Changelog](https://docs.saferx.online/guides/changelog): Versioned release history through `v3.4.1`.
+- [Changelog](https://docs.saferx.online/guides/changelog): Versioned release history through `v3.5.0`.
 
 ## Core Repository Files
 
-- [OpenAPI 3.1.1 Specification](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/openapi/enterprise-v1.yaml): 21 live Enterprise API operations across registry, safety checks, eRx, allergy reference, and prescription OCR.
+- [OpenAPI 3.1.1 Specification](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/openapi/enterprise-v1.yaml): 23 live Enterprise API operations across registry (including generic equivalents and therapeutic alternatives), safety checks, eRx, allergy reference, and prescription OCR.
 - [Closed Schema Components](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/openapi/components.yaml): Strict `schema_version: 2` clinical safety result, medication resolution, OCR certainty, and RFC 9457 Problem Details schemas.
-- [Release Manifest](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/release/current.yaml): Canonical release version (`3.4.1`), SDK coordinates, and Hosted MCP tool inventory.
+- [Release Manifest](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/release/current.yaml): Canonical release version (`3.5.0`), SDK coordinates, and Hosted MCP tool inventory.
 - [Example Fixtures](https://github.com/KaRamHelal/SafeRx_Pharma/tree/main/examples/enterprise): Schema-validated bilingual request/response payloads.
 - [Security Policy](https://github.com/KaRamHelal/SafeRx_Pharma/blob/main/SECURITY.md): Responsible vulnerability reporting (`security@saferx.online`) and synthetic-data testing policy.
 
@@ -35,8 +35,8 @@ SafeRx Enterprise API exposes a closed-schema OpenAPI 3.1.1 contract (`21` live 
 
 ## Key Capabilities & Bilingual Domain Coverage
 
-- **Six Safety Domains:** `ddi` (drug-drug interactions), `pllr` (pregnancy & lactation), `clinical_dose`, `food_interactions`, `meal_timing`, `allergy`.
-- **Egyptian & MENA Drug Registry:** 3-tier product IDs (`SRX-`, `SRX-S-`, `SRX-N-`), Arabic/English brand and generic resolution, Arabic unit/digit parsing (`ar-EG`).
+- **Six Safety Domains:** `ddi` (drug-drug interactions), `pllr` (pregnancy & lactation), `clinical_dose`, `food_interactions`, `meal_timing`, `allergy`; plus an optional `duplicate_therapy` section (the same medicine, or two of the same class, in one check; `unavailable` means unknown, never clear).
+- **Egyptian & MENA Drug Registry:** 3-tier product IDs (`SRX-`, `SRX-S-`, `SRX-N-`), Arabic/English brand and generic resolution, Arabic unit/digit parsing (`ar-EG`), and two alternatives lists per product: generic equivalents and same-class therapeutic alternatives (never equivalents).
 - **Dual-Read Prescription OCR:** `multipart/form-data` uploads up to 20 MiB, separate reading and registry-match certainty, and per-line pharmacist review.
-- **Hosted MCP Tools (8):** `resolve_medications`, `check_medication_safety`, `get_safety_capabilities`, `get_safety_check`, `resolve_allergies`, `search_allergy_substances`, `submit_prescription_ocr`, `get_prescription_ocr_result`.
+- **Hosted MCP Tools (10):** `resolve_medications`, `check_medication_safety`, `get_safety_capabilities`, `get_safety_check`, `resolve_allergies`, `search_allergy_substances`, `find_medication_alternatives`, `find_therapeutic_alternatives`, `submit_prescription_ocr`, `get_prescription_ocr_result`.
 - **Arabic Keywords / الموضوعات:** فحص التفاعلات الدوائية، المراجع الدوائية وسلامة الدواء، قاعدة بيانات الأدوية المصرية، التعارض الدوائي، قراءة الروشتات الطبية، API للأدوية والصيدليات والمستشفيات.

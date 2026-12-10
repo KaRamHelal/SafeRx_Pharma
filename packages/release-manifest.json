@@ -1,16 +1,16 @@
 {
   "api_contract_version": "enterprise-v1",
   "artifact_sha256": {
-    "packages/csharp/README.md": "9392ff49f178beaf0585d9ac2cbd42f327e49cc521b5580c8f7789d29e0d40e1",
-    "packages/csharp/SafeRx.csproj": "56876222657dcd14efd0a34866fda15f56d94d6dbfd3fd913c3904970bbf3598",
-    "packages/csharp/SafeRxClient.cs": "8b7027e181b3a6a9ba1871451fe31a9832f1c59dabb5c43ab00c50450ec70cf7",
+    "packages/csharp/README.md": "0563edb650188f5e2d7c1086f941d00d65fa74326d09d254f221bbdad23b10b3",
+    "packages/csharp/SafeRx.csproj": "6f613b8cc586e6e0d0083ab47ce13c7d4644b99eb2dd0c63a7bef7c44b143c92",
+    "packages/csharp/SafeRxClient.cs": "b033aaa2e3043564cd06f187af5e57e02cd0079a98346cff1b0ce62ae57a479b",
     "packages/python/README.md": "d94c55304e1f44245be3ddcffd52d74d1570d67a8115db1676160caa0a6f6dd4",
-    "packages/python/pyproject.toml": "2f5a5495ae06551f093c6404985d6e22f7a6ae5365078545cfe270f361857725",
+    "packages/python/pyproject.toml": "e4a778b937ba076cfa69eed7ffe09ee2ddaf1ce5092f466a1656693b02b39573",
     "packages/python/src/saferx_pharma/__init__.py": "21b2b226095bb123f2640e059a7339641a2d35d898b57a414493e0f65da88db5",
-    "packages/python/src/saferx_pharma/client.py": "05e2fd5533ac1136ae94424abc58f3da117a6dca9493f771365721159624734a",
+    "packages/python/src/saferx_pharma/client.py": "32fccf03377089c3317375cb3553a4b09c2286f8d2a99912ac0a8c73d064822f",
     "packages/typescript/README.md": "27345c1b52aa6dcc236f37a02adb5dd9a4b870c056937b1fb996dab1e80856a4",
-    "packages/typescript/package.json": "6929dbbd471d90250a6ca6bea1c0c56fc1e8070a38ccecd5e7774622630791c8",
-    "packages/typescript/src/client.ts": "466207ee668ff41b4642daccd7b936eb57f1c0c1dc03608e262acdc82b9ca8ae",
+    "packages/typescript/package.json": "5c49002fa123bab92daf5406f1ecd14250258a445a5a8ebc02c2908f1c712ca5",
+    "packages/typescript/src/client.ts": "00c0896558c321013aace5909171118fa9b92f4536ce941343cbbb62eb83237b",
     "packages/typescript/tsconfig.json": "1dfaa085edc28800c8dbccf0c8093b855158371f8ee63da1395ec3de5b575d78"
   },
   "generator": "scripts/generate_enterprise_sdks.py",
@@ -26,11 +26,13 @@
     "enterprise_ocr_prescription_resolve",
     "enterprise_ocr_prescription_review",
     "enterprise_ocr_prescription_safety",
+    "enterprise_registry_alternatives",
     "enterprise_registry_autocomplete",
     "enterprise_registry_ingredients",
     "enterprise_registry_product_detail",
     "enterprise_registry_resolve",
     "enterprise_registry_search",
+    "enterprise_registry_therapeutic_alternatives",
     "enterprise_safety_capabilities",
     "enterprise_safety_check",
     "enterprise_safety_check_batch",
@@ -38,11 +40,11 @@
     "enterprise_status"
   ],
   "publishable": true,
-  "release_id": "enterprise-v1-2026.12.07.2",
+  "release_id": "enterprise-v1-2026.12.10.1",
   "release_status": "available",
-  "sdk_version": "3.4.1",
+  "sdk_version": "3.5.0",
   "source_sha256": {
-    "openapi/components.yaml": "a8bc8a894f7f5d8e770793a50a1afa303e3b8b8c75b0df221692a7403d4325b3",
-    "openapi/enterprise-v1.yaml": "16f847a4211ba83eac84383b8d8293b502f62f606eca02aea7c9a94d37a76301"
+    "openapi/components.yaml": "ac5900885efb7fbc7a170a7ebfc0cebc7906aa2fbb5b96537d9c51e92a39625c",
+    "openapi/enterprise-v1.yaml": "e0634493fd41eae3957a1e1acb2946e3b1707652e9f758a1f06aadb086ba2bb9"
   }
 }

@@ -4,7 +4,7 @@ subtitle: Hosted Streamable HTTP MCP for the Enterprise API
 ---
 
 The hosted SafeRx MCP is a preview-availability, gateway-routed Streamable HTTP
-facade over eight Enterprise API operations. It is not a general-purpose
+facade over ten Enterprise API operations. It is not a general-purpose
 registry browser and does not expose resources or prompts.
 
 ## Endpoint and transport
@@ -33,7 +33,7 @@ method, including `initialize` and `tools/list`, before the request reaches
 the MCP server. The self-service `enterprise_free` plan includes
 `mcp_standard`.
 
-## The eight tools
+## The ten tools
 
 <Note>
 SafeRx does not expose registry enumeration, raw interaction-pair dumps, or
@@ -83,8 +83,9 @@ the REST [`enterprise_safety_check`](/api-reference) operation.
 ```
 
 Treat the response the same way you would a REST safety-check response: surface
-`outcome`, `domains`, `findings`, `review` and the `disclaimer` to the end user,
-and never reduce it to a bare `safe: true/false` claim. See
+`outcome`, `domains`, `findings`, `review`, `duplicate_therapy` (when present) and the
+`disclaimer` to the end user, and never reduce it to a bare `safe: true/false` claim. A
+`duplicate_therapy.status` of `unavailable` is unknown, never "no duplicates". See
 [Safety results](/api-reference/core-concepts/safety-results) for the full result shape.
 
 ### `get_safety_capabilities`
@@ -160,6 +161,49 @@ A typical agent flow is: `resolve_allergies` for what the patient reports, then
 `check_medication_safety` with those entries in `patient_context.allergies`, then
 `get_safety_check` to re-read the stored result later.
 
+### `find_medication_alternatives`
+
+The generic equivalents of one product (an `sfrx_id` from `resolve_medications`): the
+same generic ingredients and route, `T0` at the same dose (another brand) then `T1` at
+another dose or form, closest dose first. For same-class medicines use
+`find_therapeutic_alternatives`. `limit` caps each tier; the list is bounded per product
+and cannot enumerate the registry.
+
+- Backend operation: `GET /registry/products/{sfrx_id}/alternatives` (same contract as
+  `enterprise_registry_alternatives`)
+- Output: `RegistryAlternativeList`
+
+```json title="Input"
+{
+  "sfrx_id": "SRX-101-000042",
+  "locale": "en",
+  "limit": 5
+}
+```
+
+### `find_therapeutic_alternatives`
+
+The therapeutic alternatives of one product: different medicines of the same class, `T2`
+same subgroup then `T3` same wider class, with the same route and number of ingredients.
+
+- Backend operation: `GET /registry/products/{sfrx_id}/therapeutic-alternatives` (same
+  contract as `enterprise_registry_therapeutic_alternatives`)
+- Output: `RegistryTherapeuticAlternativeList`
+
+```json title="Input"
+{
+  "sfrx_id": "SRX-101-000042",
+  "locale": "en",
+  "limit": 5
+}
+```
+
+<Warning>
+Therapeutic alternatives are never equivalents. An agent must present them as "same
+class", keep them apart from generic equivalents, and never offer one as a substitute
+without a prescriber. See [Alternatives](/api-reference/core-concepts/alternatives).
+</Warning>
+
 ### `submit_prescription_ocr`
 
 Starts reading a prescription photo. The image is patient data and is kept under
@@ -224,8 +268,9 @@ or at `awaiting_review`; `reason_code` explains a result without medications. Se
 Every tool call returns MCP `structuredContent` as the authoritative payload,
 matching the same public schema (`MedicationResolutionList`,
 `EnterpriseSafetyCheckResult`, `SafetyCapabilities`, `AllergyResolutionResponse`,
-`AllergySubstanceList`, `SafetyCheckRecord`, `PrescriptionCreated`,
-`PrescriptionResult`) as the equivalent REST operation.
+`AllergySubstanceList`, `SafetyCheckRecord`, `RegistryAlternativeList`,
+`RegistryTherapeuticAlternativeList`, `PrescriptionCreated`, `PrescriptionResult`) as the
+equivalent REST operation.
 Each tool also needs the REST operation's own entitlement: the allergy and
 stored-check tools need the safety bundle, exactly as their REST operations do.
 The accompanying MCP `text` content is a short human-readable status only

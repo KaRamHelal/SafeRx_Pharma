@@ -7,7 +7,7 @@ as the HMAC secret -- never embed it in browser, Blazor WebAssembly, or
 client-controlled code.
 
 ```xml
-<PackageReference Include="SafeRx" Version="3.4.1" />
+<PackageReference Include="SafeRx" Version="3.5.0" />
 ```
 
 ```csharp

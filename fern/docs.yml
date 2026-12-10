@@ -62,6 +62,8 @@ navigation:
             path: docs/pages/concepts/safety-results.mdx
           - page: Registry Operations
             path: docs/pages/concepts/registry.mdx
+          - page: Alternatives
+            path: docs/pages/concepts/alternatives.mdx
           - page: eRx Safety Integration
             slug: erx-safety-integration
             path: docs/pages/concepts/erx.mdx

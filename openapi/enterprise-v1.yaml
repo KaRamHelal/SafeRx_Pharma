@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "3.4.1"
+  version: "3.5.0"
   summary: Contract-first medication intelligence for enterprise integrations
   description: >-
     The current SafeRx Enterprise developer surface for registry lookup and
@@ -261,6 +261,71 @@ paths:
             application/json:
               schema:
                 $ref: ./components.yaml#/components/schemas/RegistryProductDetail
+        default:
+          $ref: '#/components/responses/Problem'
+  /registry/products/{sfrx_id}/alternatives:
+    get:
+      operationId: enterprise_registry_alternatives
+      summary: List generic equivalents of a registry product
+      description: >-
+        Generic equivalents of one product: the same generic_en ingredient set and route,
+        T0 (same dose) then T1 (another dose or form), closest dose first, then stock
+        level. Therapeutic peers are the separate
+        /registry/products/{sfrx_id}/therapeutic-alternatives operation. One drug_lookups
+        unit per call.
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - $ref: ./components.yaml#/components/parameters/sfrxId
+      - name: limit
+        in: query
+        required: false
+        description: Maximum items per tier (each tier is capped separately).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+      responses:
+        '200':
+          description: Tiered registry alternatives
+          content:
+            application/json:
+              schema:
+                $ref: ./components.yaml#/components/schemas/RegistryAlternativeList
+        default:
+          $ref: '#/components/responses/Problem'
+  /registry/products/{sfrx_id}/therapeutic-alternatives:
+    get:
+      operationId: enterprise_registry_therapeutic_alternatives
+      summary: List therapeutic alternatives (same class) of a registry product
+      description: >-
+        Therapeutic peers of one product: different medicines of the same class, never
+        equivalents, T2 (same subgroup) then T3 (same wider class), with the same route
+        and number of ingredients. A generic equivalent is never listed here. One
+        drug_lookups unit per call.
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - $ref: ./components.yaml#/components/parameters/sfrxId
+      - name: limit
+        in: query
+        required: false
+        description: Maximum items per tier (each tier is capped separately).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 50
+          default: 10
+      responses:
+        '200':
+          description: Therapeutic peers (same class)
+          content:
+            application/json:
+              schema:
+                $ref: ./components.yaml#/components/schemas/RegistryTherapeuticAlternativeList
         default:
           $ref: '#/components/responses/Problem'
   /registry/suggest:

@@ -5,7 +5,8 @@ subtitle: Reading a safety-check result correctly (schema_version 2)
 
 <Warning>
 Never reduce a safety-check result to a bare `safe: true`/`false` claim. There is no such
-field. Read `outcome`, `domains`, `findings` and `review` together.
+field. Read `outcome`, `domains`, `findings` and `review` together, plus `duplicate_therapy`
+when it is present.
 </Warning>
 
 `POST /safety/checks` and `POST /erx/safety-checks` return an `EnterpriseSafetyCheckResult`.
@@ -24,6 +25,55 @@ You choose the domains with `requested_domains`:
 | `food_interactions` | Food and supplement interactions |
 | `meal_timing` | Meal-timing instructions |
 | `allergy` | Allergy matches and cross-reactivity |
+
+## Duplicate therapy
+
+Every check also compares the resolved medications with each other and reports the result
+in an optional `duplicate_therapy` section. It is not a domain: you do not request it, it
+is not in `domains`, and it never changes `outcome`, `blocked`, `findings` or `review`.
+Read it in addition to them, and show each finding with your existing warning treatment.
+
+| `status` | Meaning |
+|---|---|
+| `evaluated` | The medications were compared. An empty `findings` list means no duplicate was found |
+| `unavailable` | The comparison could not run right now. **Unknown, never clear**: do not show "no duplicates" |
+| `not_applicable` | Fewer than two medications resolved, so there was nothing to compare |
+
+Each finding names exactly two medications by `medications[].ref` and carries a `kind`,
+strongest first:
+
+| `kind` | Meaning |
+|---|---|
+| `same_medicine` | Both contain the same medicine, for example two paracetamol products |
+| `same_class_subgroup` | Two different medicines of the same medicine class |
+| `same_class_group` | Two different medicines of a related, wider medicine class |
+
+| Field | Meaning |
+|---|---|
+| `finding_id` | Stable id for the pair |
+| `kind` | One of the three kinds above. There is no severity field |
+| `medication_refs` | The two `medications[].ref` values |
+| `title`, `reason` | Bilingual `{en, ar}`. `reason` names both medicines and, for `same_medicine`, the shared ingredient |
+
+`provenance` gives the `registry_snapshot_id` and grouping `policy_version` used, or `null`
+when the comparison did not run. A check stored before this section existed (before 3.5.0)
+has no `duplicate_therapy` at all; treat an absent section like `unavailable`.
+
+```json
+"duplicate_therapy": {
+  "status": "evaluated",
+  "findings": [{
+    "finding_id": "dup_3f1c9a7e2b4d6081",
+    "kind": "same_medicine",
+    "medication_refs": ["rx-line-1", "current-1"],
+    "title": {"en": "Duplicate therapy: the same medicine", "ar": "علاج مكرر: نفس الدواء"},
+    "reason": {"en": "Panadol Extra and Paracetamol 500 both contain paracetamol.",
+               "ar": "يحتوي كل من Panadol Extra وParacetamol 500 على باراسيتامول."}
+  }],
+  "provenance": {"registry_snapshot_id": "registry-2026-12-10",
+                 "policy_version": "saferx.medication_grouping.v1:1"}
+}
+```
 
 ## outcome
 
@@ -122,6 +172,7 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 - `disclaimer` is the bilingual educational boundary. Show it with every result.
 - `erx` (eRx checks only) lists each prescription line with its `medication_ref`,
   `sfrx_id` and `status`.
+- `duplicate_therapy` (optional): see [Duplicate therapy](#duplicate-therapy).
 
 ## Stored checks
 

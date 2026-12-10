@@ -1,19 +1,19 @@
-release_id: enterprise-v1-2026.12.07.2
-release_version: 3.4.1
+release_id: enterprise-v1-2026.12.10.1
+release_version: 3.5.0
 status: available
 publishable: true
 
 api_contract:
   source: openapi/enterprise-v1.yaml
   openapi_version: 3.1.1
-  operation_count: 21
+  operation_count: 23
   authentication: saferx-hmac-sha256-v1
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.4.1
-  typescript: saferx-pharma-sdk@3.4.1
-  csharp: SafeRx==3.4.1
+  python: saferx-pharma==3.5.0
+  typescript: saferx-pharma-sdk@3.5.0
+  csharp: SafeRx==3.5.0
 
 hosted_mcp:
   status: preview
@@ -21,7 +21,8 @@ hosted_mcp:
   protocol_version: '2025-06-18'
   transport: streamable_http
   tools: [resolve_medications, check_medication_safety, get_safety_capabilities, resolve_allergies,
-    search_allergy_substances, get_safety_check, submit_prescription_ocr, get_prescription_ocr_result]
+    search_allergy_substances, get_safety_check, find_medication_alternatives,
+    find_therapeutic_alternatives, submit_prescription_ocr, get_prescription_ocr_result]
   resources: []
   prompts: []
   promoted_at: '2026-08-15'
@@ -35,6 +36,21 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.5.0 -- additive: two registry operations return two separate lists for one
+    product. enterprise_registry_alternatives (GET /registry/products/{sfrx_id}/alternatives,
+    RegistryAlternativeList) returns the generic equivalents, T0 same dose and T1 another
+    dose or form; enterprise_registry_therapeutic_alternatives
+    (GET /registry/products/{sfrx_id}/therapeutic-alternatives,
+    RegistryTherapeuticAlternativeList) returns the therapeutic peers, T2 same subgroup and
+    T3 same wider class, which are never equivalents. One drug_lookups unit per call. The
+    hosted MCP adds find_medication_alternatives and find_therapeutic_alternatives over
+    them. EnterpriseSafetyCheckResult carries an optional closed duplicate_therapy section
+    (status evaluated, unavailable or not_applicable; findings of kind same_medicine,
+    same_class_subgroup or same_class_group naming two medications[].ref; provenance) that
+    does not change outcome, blocked, findings or review; unavailable is unknown, never
+    clear. Installed SDKs parse it unchanged; regenerate strict typed clients for the new
+    optional section.
   - >-
     3.4.1 -- SDK resilience, signing parity, closed Allergy schemas, and supply-chain
     hardening: Python, TypeScript, and .NET 8 SDKs now handle non-JSON error bodies and
@@ -162,7 +178,7 @@ notes:
     (LocalizedString empty strings, provenance/pharmacology/warnings fields, the 401/403
     denial-code table). See CHANGELOG.md [2.0.3].
   - >-
-    Hosted MCP is preview, with exactly the eight tools listed above and no resources or
+    Hosted MCP is preview, with exactly the ten tools listed above and no resources or
     prompts. The whole endpoint requires the mcp_standard entitlement, which
     enterprise_free includes; the two prescription OCR tools also require
     ocr_prescription.

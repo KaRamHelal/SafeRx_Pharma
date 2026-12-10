@@ -29,7 +29,7 @@ RETRY_BACKOFF_BASE_SECONDS = 0.1
 RETRY_BACKOFF_MAX_SECONDS = 2.0
 CLIENT_KIND = "python_sdk"
 SDK_LANGUAGE = "python"
-SDK_VERSION = "3.4.1"
+SDK_VERSION = "3.5.0"
 
 _SSE_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_events"})
 _NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_review"})
@@ -56,11 +56,13 @@ OPERATIONS = {
     'enterprise_ocr_prescription_resolve': Operation('enterprise_ocr_prescription_resolve', 'POST', '/ocr/prescriptions/{prescription_id}/medications/resolve', False),
     'enterprise_ocr_prescription_review': Operation('enterprise_ocr_prescription_review', 'POST', '/ocr/prescriptions/{prescription_id}/review', False),
     'enterprise_ocr_prescription_safety': Operation('enterprise_ocr_prescription_safety', 'POST', '/ocr/prescriptions/{prescription_id}/safety-checks', False),
+    'enterprise_registry_alternatives': Operation('enterprise_registry_alternatives', 'GET', '/registry/products/{sfrx_id}/alternatives', False),
     'enterprise_registry_autocomplete': Operation('enterprise_registry_autocomplete', 'GET', '/registry/suggest', False),
     'enterprise_registry_ingredients': Operation('enterprise_registry_ingredients', 'GET', '/registry/ingredients', False),
     'enterprise_registry_product_detail': Operation('enterprise_registry_product_detail', 'GET', '/registry/products/{sfrx_id}', False),
     'enterprise_registry_resolve': Operation('enterprise_registry_resolve', 'POST', '/registry/resolve', False),
     'enterprise_registry_search': Operation('enterprise_registry_search', 'GET', '/registry/search', False),
+    'enterprise_registry_therapeutic_alternatives': Operation('enterprise_registry_therapeutic_alternatives', 'GET', '/registry/products/{sfrx_id}/therapeutic-alternatives', False),
     'enterprise_safety_capabilities': Operation('enterprise_safety_capabilities', 'GET', '/safety/capabilities', False),
     'enterprise_safety_check': Operation('enterprise_safety_check', 'POST', '/safety/checks', True),
     'enterprise_safety_check_batch': Operation('enterprise_safety_check_batch', 'POST', '/safety/check-batches', True),

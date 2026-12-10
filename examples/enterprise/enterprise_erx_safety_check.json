@@ -52,6 +52,14 @@
         "status": "evaluated"
       }
     ],
+    "duplicate_therapy": {
+      "findings": [],
+      "provenance": {
+        "policy_version": "saferx.medication_grouping.v1:1",
+        "registry_snapshot_id": "registry-2026-10-26"
+      },
+      "status": "evaluated"
+    },
     "erx": {
       "lines": [
         {

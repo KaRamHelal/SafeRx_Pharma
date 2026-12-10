@@ -1,0 +1,83 @@
+---
+title: Alternatives
+subtitle: Generic equivalents and therapeutic alternatives are two separate lists
+---
+
+For one registry product (an `sfrx_id`), SafeRx returns two lists from two operations.
+They answer different questions, and they are never merged.
+
+| List | Operation | Tiers | What it means |
+|---|---|---|---|
+| **Generic equivalents** | `enterprise_registry_alternatives` (`GET /registry/products/{sfrx_id}/alternatives`) | `T0`, `T1` | The same medicine: the same generic ingredients and route |
+| **Therapeutic alternatives** | `enterprise_registry_therapeutic_alternatives` (`GET /registry/products/{sfrx_id}/therapeutic-alternatives`) | `T2`, `T3` | A **different** medicine of the same class. Never an equivalent |
+
+Both are read-only registry operations, cost one `drug_lookups` unit per call, and accept
+an optional `limit` (1–50, default 10) that caps **each tier separately**.
+`pagination.has_more` is `true` when a tier was cut. A product with no alternatives returns
+an empty `items` list, not an error.
+
+## Generic equivalents (T0, T1)
+
+`enterprise_registry_alternatives` returns products with the same generic ingredient set
+(compared exactly, so different salts stay distinct) and the same route.
+
+| `tier` | Meaning |
+|---|---|
+| `T0` | Same dose: another brand of the same medicine and strength |
+| `T1` | Another dose or dosage form of the same medicine |
+
+Items are ordered same dose first, then the closest dose, then registry stock level, then
+dosage form, then name. Stock only orders the list; it never removes an item. Each item
+carries `match_reason: same_generic_component` and an `equivalence_rationale` that states
+the same-medicine relationship in English and Arabic.
+
+## Therapeutic alternatives (T2, T3)
+
+`enterprise_registry_therapeutic_alternatives` returns different medicines in the same
+medicine class, with the same route and the same number of ingredients. A generic
+equivalent is never listed here.
+
+| `tier` | Meaning |
+|---|---|
+| `T2` | Same class, closest subgroup |
+| `T3` | Same wider class |
+
+Items carry `match_reason: same_therapeutic_class` and no `equivalence_rationale`.
+
+<Warning>
+A therapeutic alternative is **never** an equivalent. It is a different medicine with a
+different dose, effect profile and interactions. Label it "same class", never "equivalent"
+or "substitute", and never switch a patient to it without a prescriber. Show the two lists
+separately in your UI.
+</Warning>
+
+## Item shape
+
+Both lists use the same item shape, so one renderer handles both:
+
+| Field | Meaning |
+|---|---|
+| `sfrx_id` | The alternative product. Pass it to `enterprise_registry_product_detail` or a safety check |
+| `tradename`, `name_strength`, `generic`, `strength`, `dosage_form`, `route`, `manufacturer` | Product identity, bilingual `{en, ar}` where localized |
+| `in_stock` | Registry stock flag. Reference only, not live inventory |
+| `tier` | `T0`, `T1` (equivalents) or `T2`, `T3` (same class) |
+| `match_reason` | `same_generic_component` (T0/T1) or `same_therapeutic_class` (T2/T3) |
+| `equivalence_rationale` | T0/T1 only: the bilingual same-medicine wording |
+
+The response envelope is the same as other registry reads: `educational_context`,
+`source_provenance`, `display_obligations` and `alternative_source`
+(`registry_generic_component` for equivalents, `registry_medication_grouping` for
+therapeutic alternatives).
+
+## Bounded by design
+
+Each call returns a short list for one product. The lists cannot enumerate the registry,
+and repeated calls are metered like any other registry read (see
+[Limits and retries](/api-reference/authentication/rate-limits)).
+
+## Related
+
+- The same medicine classes drive the `duplicate_therapy` section of a safety check: see
+  [Safety results](/api-reference/core-concepts/safety-results#duplicate-therapy).
+- Hosted MCP exposes both lists as `find_medication_alternatives` and
+  `find_therapeutic_alternatives` (see the [MCP server guide](/guides/ai-integration/mcp-server)).

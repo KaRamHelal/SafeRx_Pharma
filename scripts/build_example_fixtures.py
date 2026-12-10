@@ -69,6 +69,8 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
         "enterprise_registry_search",
         "enterprise_registry_resolve",
         "enterprise_registry_product_detail",
+        "enterprise_registry_alternatives",
+        "enterprise_registry_therapeutic_alternatives",
         "enterprise_registry_ingredients",
         "enterprise_safety_check",
         "enterprise_safety_check_read",
@@ -102,6 +104,8 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
                 "enterprise_registry_search",
                 "enterprise_registry_resolve",
                 "enterprise_registry_product_detail",
+                "enterprise_registry_alternatives",
+                "enterprise_registry_therapeutic_alternatives",
                 "enterprise_registry_ingredients",
             ],
             "status": "implemented",
@@ -271,6 +275,34 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
             "method": "GET",
             "operation_id": "enterprise_registry_product_detail",
             "path": "/api/enterprise/v1/registry/products/{sfrx_id}",
+        },
+        {
+            "capability_ref": "registry",
+            "dependency_status": "implemented",
+            "display_obligations": {
+                "bilingual_required": True,
+                "educational_context_required": True,
+                "review_state_required": False,
+                "source_provenance_required": True,
+            },
+            "idempotency_required": False,
+            "method": "GET",
+            "operation_id": "enterprise_registry_alternatives",
+            "path": "/api/enterprise/v1/registry/products/{sfrx_id}/alternatives",
+        },
+        {
+            "capability_ref": "registry",
+            "dependency_status": "implemented",
+            "display_obligations": {
+                "bilingual_required": True,
+                "educational_context_required": True,
+                "review_state_required": False,
+                "source_provenance_required": True,
+            },
+            "idempotency_required": False,
+            "method": "GET",
+            "operation_id": "enterprise_registry_therapeutic_alternatives",
+            "path": "/api/enterprise/v1/registry/products/{sfrx_id}/therapeutic-alternatives",
         },
         {
             "capability_ref": "registry",
@@ -687,6 +719,56 @@ def build() -> dict[str, dict[str, Any]]:
         },
     }
 
+    # 3.5.0 (2026-12-10): two separate lists for one product. Generic equivalents (T0 same
+    # dose, T1 another dose or form) and therapeutic peers (T2 same subgroup, T3 same wider
+    # class), which are never equivalents and carry no equivalence_rationale.
+    def alternative(sfrx_id: str, tradename: dict[str, str], generic: dict[str, str], strength: str,
+                    form: dict[str, str], tier: str, rationale: dict[str, str] | None) -> dict[str, Any]:
+        item = {
+            "sfrx_id": sfrx_id, "tradename": tradename, "name_strength": tradename, "generic": generic,
+            "strength": strength, "dosage_form": form, "route": LOCALIZED_ORAL, "manufacturer": None,
+            "in_stock": True, "tier": tier,
+            "match_reason": "same_generic_component" if tier in ("T0", "T1") else "same_therapeutic_class",
+        }
+        if tier in ("T0", "T1"):
+            item["equivalence_rationale"] = rationale
+        return item
+
+    amoxicillin = {"en": "Amoxicillin", "ar": "أموكسيسيلين"}
+    examples["enterprise_registry_alternatives"] = {
+        "request": {"path_params": {"sfrx_id": "SRX-101-000042"}, "query_params": {"limit": 10}},
+        "response": {
+            **envelope(),
+            "display_obligations": DISPLAY_OBLIGATIONS,
+            "alternative_source": "registry_generic_component",
+            "items": [
+                alternative("SRX-101-000077", {"en": "Amoxil 500mg Capsule", "ar": "اموكسيل 500 مجم كبسولة"},
+                            amoxicillin, "500mg", LOCALIZED_CAPSULE, "T0",
+                            {"en": "Same medicine and dose, another brand.", "ar": "نفس الدواء ونفس الجرعة، علامة تجارية أخرى."}),
+                alternative("SRX-101-000078", {"en": "Amoxicillin 250mg/5ml Suspension", "ar": "أموكسيسيلين 250 مجم/5 مل معلق"},
+                            amoxicillin, "250mg/5ml", {"en": "Suspension", "ar": "معلق"}, "T1",
+                            {"en": "Same medicine, another dose or form.", "ar": "نفس الدواء، بجرعة أو شكل آخر."}),
+            ],
+            "pagination": {"limit": 10, "cursor": None, "next_cursor": None, "has_more": False},
+        },
+    }
+
+    examples["enterprise_registry_therapeutic_alternatives"] = {
+        "request": {"path_params": {"sfrx_id": "SRX-101-000042"}, "query_params": {"limit": 10}},
+        "response": {
+            **envelope(),
+            "display_obligations": DISPLAY_OBLIGATIONS,
+            "alternative_source": "registry_medication_grouping",
+            "items": [
+                alternative("SRX-101-000090", {"en": "Ampicillin 500mg Capsule", "ar": "أمبيسيلين 500 مجم كبسولة"},
+                            {"en": "Ampicillin", "ar": "أمبيسيلين"}, "500mg", LOCALIZED_CAPSULE, "T2", None),
+                alternative("SRX-101-000095", {"en": "Flucloxacillin 500mg Capsule", "ar": "فلوكلوكساسيلين 500 مجم كبسولة"},
+                            {"en": "Flucloxacillin", "ar": "فلوكلوكساسيلين"}, "500mg", LOCALIZED_CAPSULE, "T3", None),
+            ],
+            "pagination": {"limit": 10, "cursor": None, "next_cursor": None, "has_more": False},
+        },
+    }
+
     examples["enterprise_registry_ingredients"] = {
         "request": {"query_params": {"q": "amoxicillin", "locale": "en"}},
         "response": {
@@ -787,6 +869,13 @@ def build() -> dict[str, dict[str, Any]]:
                 "minimum_reviewer_role": "qualified_professional",
             },
             "patient_context": {"status": "none", "applied_fields": []},
+            # 3.5.0: optional; outside outcome, blocked, findings and review.
+            "duplicate_therapy": {
+                "status": "evaluated",
+                "findings": [],
+                "provenance": {"registry_snapshot_id": "registry-2026-10-26",
+                               "policy_version": "saferx.medication_grouping.v1:1"},
+            },
             "disclaimer": {
                 "en": "Educational pharmaceutical information for qualified professionals. It is not medical advice or a dispensing authorization; review before relying on it.",
                 "ar": "معلومات دوائية تعليمية للمختصين المؤهلين. ليست نصيحة طبية ولا تفويضًا بصرف الدواء؛ راجعها قبل الاعتماد عليها.",

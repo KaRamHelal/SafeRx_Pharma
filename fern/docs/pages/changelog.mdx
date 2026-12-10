@@ -15,7 +15,41 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
-## [Unreleased]
+## [3.5.0] - 2026-12-10
+
+Additive only: no field, operation or tool was removed or renamed, and every published SDK
+version keeps working against the live API. Installed SDKs parse the new optional section
+unchanged; **regenerate strict typed clients for the new optional section** (and for the two
+new response schemas) if you generated validating models from the 3.4.x spec.
+
+### Added
+- **Two alternatives lists per registry product (`enterprise_registry_alternatives`,
+  `enterprise_registry_therapeutic_alternatives`).**
+  `GET /registry/products/{sfrx_id}/alternatives` (`RegistryAlternativeList`) returns the
+  generic equivalents: the same generic ingredients and route, `T0` at the same dose and
+  `T1` at another dose or form, closest dose first. `GET
+  /registry/products/{sfrx_id}/therapeutic-alternatives` (`RegistryTherapeuticAlternativeList`)
+  returns the therapeutic alternatives: different medicines of the same class, `T2` same
+  subgroup then `T3` same wider class, which are **never equivalents**. Both take an
+  optional `limit` (1-50, default 10) that caps each tier, share one closed item shape
+  (`tier`, `match_reason`, `equivalence_rationale` for `T0`/`T1` only) and cost one
+  `drug_lookups` unit per call. See the new
+  [Alternatives](https://docs.saferx.online/api-reference/core-concepts/alternatives) guide.
+- **Hosted MCP tools `find_medication_alternatives` and `find_therapeutic_alternatives`**
+  (preview, `mcp_standard`), over the two operations above; the hosted MCP now has ten tools.
+- **Optional `duplicate_therapy` section on `EnterpriseSafetyCheckResult`
+  (`EnterpriseDuplicateTherapyFinding`).** Safety checks, eRx checks, batch items and stored
+  checks (`GET /safety/checks/{check_id}`) compare the resolved medications with each other:
+  `status` is `evaluated`, `unavailable` (unknown, never "no duplicates") or
+  `not_applicable` (fewer than two resolved medications); each finding names two
+  `medications[].ref` with `kind` `same_medicine`, `same_class_subgroup` or
+  `same_class_group`, a bilingual `title` and `reason`, and the section carries
+  `provenance`. It has no severity and does not change `outcome`, `blocked`, `findings` or
+  `review`. Checks stored before it existed do not carry it. `check_medication_safety` and
+  `get_safety_check` return it too.
+- **SDK release `3.5.0`** (`saferx-pharma==3.5.0`, `saferx-pharma-sdk@3.5.0`,
+  `SafeRx==3.5.0`): the operation table now has 23 operations; `66` closed schemas;
+  schema-validated example fixtures for both new operations and the new section.
 
 ### Changed
 - **One error body on every Enterprise route (server-side; no schema or SDK release).**

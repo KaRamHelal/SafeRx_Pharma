@@ -4,7 +4,7 @@ export type EnterpriseOperation = {
   operationId: string; method: string; path: string; idempotencyRequired: boolean;
 };
 
-export const SDK_VERSION = "3.4.1";
+export const SDK_VERSION = "3.5.0";
 export const CLIENT_KIND = "typescript_sdk";
 export const SDK_LANGUAGE = "typescript";
 export const MAX_ATTEMPTS = 3;
@@ -22,11 +22,13 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {
   enterprise_ocr_prescription_resolve: { operationId: 'enterprise_ocr_prescription_resolve', method: 'POST', path: '/ocr/prescriptions/{prescription_id}/medications/resolve', idempotencyRequired: false },
   enterprise_ocr_prescription_review: { operationId: 'enterprise_ocr_prescription_review', method: 'POST', path: '/ocr/prescriptions/{prescription_id}/review', idempotencyRequired: false },
   enterprise_ocr_prescription_safety: { operationId: 'enterprise_ocr_prescription_safety', method: 'POST', path: '/ocr/prescriptions/{prescription_id}/safety-checks', idempotencyRequired: false },
+  enterprise_registry_alternatives: { operationId: 'enterprise_registry_alternatives', method: 'GET', path: '/registry/products/{sfrx_id}/alternatives', idempotencyRequired: false },
   enterprise_registry_autocomplete: { operationId: 'enterprise_registry_autocomplete', method: 'GET', path: '/registry/suggest', idempotencyRequired: false },
   enterprise_registry_ingredients: { operationId: 'enterprise_registry_ingredients', method: 'GET', path: '/registry/ingredients', idempotencyRequired: false },
   enterprise_registry_product_detail: { operationId: 'enterprise_registry_product_detail', method: 'GET', path: '/registry/products/{sfrx_id}', idempotencyRequired: false },
   enterprise_registry_resolve: { operationId: 'enterprise_registry_resolve', method: 'POST', path: '/registry/resolve', idempotencyRequired: false },
   enterprise_registry_search: { operationId: 'enterprise_registry_search', method: 'GET', path: '/registry/search', idempotencyRequired: false },
+  enterprise_registry_therapeutic_alternatives: { operationId: 'enterprise_registry_therapeutic_alternatives', method: 'GET', path: '/registry/products/{sfrx_id}/therapeutic-alternatives', idempotencyRequired: false },
   enterprise_safety_capabilities: { operationId: 'enterprise_safety_capabilities', method: 'GET', path: '/safety/capabilities', idempotencyRequired: false },
   enterprise_safety_check: { operationId: 'enterprise_safety_check', method: 'POST', path: '/safety/checks', idempotencyRequired: true },
   enterprise_safety_check_batch: { operationId: 'enterprise_safety_check_batch', method: 'POST', path: '/safety/check-batches', idempotencyRequired: true },

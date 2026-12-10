@@ -11,7 +11,7 @@ names the class in `quota.metric`.
 
 | Class (`quota.metric`) | Operations | Units per call |
 |---|---|---|
-| `drug_lookups` | `enterprise_registry_search`, `enterprise_registry_product_detail`, `enterprise_registry_resolve`, `enterprise_registry_ingredients`, `enterprise_allergy_substances` | 1 |
+| `drug_lookups` | `enterprise_registry_search`, `enterprise_registry_product_detail`, `enterprise_registry_alternatives`, `enterprise_registry_therapeutic_alternatives`, `enterprise_registry_resolve`, `enterprise_registry_ingredients`, `enterprise_allergy_substances` | 1 |
 | `autocomplete` | `enterprise_registry_autocomplete` (separate, so typing never eats into your lookup budget) | 1 |
 | `safety_boards` | `enterprise_safety_check`, `enterprise_erx_safety_check` (sharing one pool) and `enterprise_allergy_resolve`; `enterprise_safety_check_batch` is 1 **per evaluated item** (nothing for a failed item); reading a stored check (`enterprise_safety_check_read`) is 0 | 1 / 0 |
 | `ocr_prescriptions` | `enterprise_ocr_prescription_create`; the read, events, resolve, review and safety calls that follow one upload draw 0 | 1 / 0 |

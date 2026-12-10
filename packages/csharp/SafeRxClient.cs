@@ -85,7 +85,7 @@ public sealed class SafeRxProblemDetailsException : Exception
 
 public sealed class SafeRxClient
 {
-    public const string SdkVersion = "3.4.1";
+    public const string SdkVersion = "3.5.0";
     public static readonly IReadOnlyDictionary<string, EnterpriseOperation> Operations = new Dictionary<string, EnterpriseOperation>
     {
         ["enterprise_allergy_families"] = new EnterpriseOperation("enterprise_allergy_families", HttpMethod.Get, "/allergies/families", false),
@@ -99,11 +99,13 @@ public sealed class SafeRxClient
         ["enterprise_ocr_prescription_resolve"] = new EnterpriseOperation("enterprise_ocr_prescription_resolve", HttpMethod.Post, "/ocr/prescriptions/{prescription_id}/medications/resolve", false),
         ["enterprise_ocr_prescription_review"] = new EnterpriseOperation("enterprise_ocr_prescription_review", HttpMethod.Post, "/ocr/prescriptions/{prescription_id}/review", false),
         ["enterprise_ocr_prescription_safety"] = new EnterpriseOperation("enterprise_ocr_prescription_safety", HttpMethod.Post, "/ocr/prescriptions/{prescription_id}/safety-checks", false),
+        ["enterprise_registry_alternatives"] = new EnterpriseOperation("enterprise_registry_alternatives", HttpMethod.Get, "/registry/products/{sfrx_id}/alternatives", false),
         ["enterprise_registry_autocomplete"] = new EnterpriseOperation("enterprise_registry_autocomplete", HttpMethod.Get, "/registry/suggest", false),
         ["enterprise_registry_ingredients"] = new EnterpriseOperation("enterprise_registry_ingredients", HttpMethod.Get, "/registry/ingredients", false),
         ["enterprise_registry_product_detail"] = new EnterpriseOperation("enterprise_registry_product_detail", HttpMethod.Get, "/registry/products/{sfrx_id}", false),
         ["enterprise_registry_resolve"] = new EnterpriseOperation("enterprise_registry_resolve", HttpMethod.Post, "/registry/resolve", false),
         ["enterprise_registry_search"] = new EnterpriseOperation("enterprise_registry_search", HttpMethod.Get, "/registry/search", false),
+        ["enterprise_registry_therapeutic_alternatives"] = new EnterpriseOperation("enterprise_registry_therapeutic_alternatives", HttpMethod.Get, "/registry/products/{sfrx_id}/therapeutic-alternatives", false),
         ["enterprise_safety_capabilities"] = new EnterpriseOperation("enterprise_safety_capabilities", HttpMethod.Get, "/safety/capabilities", false),
         ["enterprise_safety_check"] = new EnterpriseOperation("enterprise_safety_check", HttpMethod.Post, "/safety/checks", true),
         ["enterprise_safety_check_batch"] = new EnterpriseOperation("enterprise_safety_check_batch", HttpMethod.Post, "/safety/check-batches", true),

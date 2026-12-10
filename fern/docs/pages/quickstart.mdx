@@ -57,12 +57,13 @@ result = client.enterprise_safety_check(
 
 ## 3. Read the bounded result
 
-A safety result (`schema_version: 2`) contains `check_id`, `request_id`, `created_at`, `outcome`, `release`, `medications`, `domains`, `findings`, `review`, `patient_context` and `disclaimer`. Never reduce this to a bare `safe: true/false` claim — read `findings` alongside `domains` (a domain that was not evaluated is unknown, not clear; `outcome.blocked` says so) and preserve `review`. See [Safety results](/api-reference/core-concepts/safety-results) for the full breakdown.
+A safety result (`schema_version: 2`) contains `check_id`, `request_id`, `created_at`, `outcome`, `release`, `medications`, `domains`, `findings`, `review`, `patient_context` and `disclaimer`, plus an optional `duplicate_therapy` section. Never reduce this to a bare `safe: true/false` claim — read `findings` alongside `domains` (a domain that was not evaluated is unknown, not clear; `outcome.blocked` says so) and preserve `review`. See [Safety results](/api-reference/core-concepts/safety-results) for the full breakdown.
 
 ## 4. Explore the registry
 
 Use `enterprise_registry_autocomplete`, `enterprise_registry_search`,
-`enterprise_registry_resolve`, `enterprise_registry_product_detail`, and
+`enterprise_registry_resolve`, `enterprise_registry_product_detail`,
+`enterprise_registry_alternatives`, `enterprise_registry_therapeutic_alternatives`, and
 `enterprise_registry_ingredients` to resolve and display registry medication
 content. See [Registry operations](/api-reference/core-concepts/registry-operations) for which one to use.
 
