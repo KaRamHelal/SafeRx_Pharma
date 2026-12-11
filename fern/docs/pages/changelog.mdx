@@ -15,6 +15,23 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.7.1] - 2026-12-11
+
+Documentation only: no API, SDK or hosted MCP behaviour change. Installed SDKs and generated
+clients keep working unchanged, and the operation table stays at 23 operations.
+
+### Documentation
+- **`X-SafeRx-Watermark` is documented.** The response header and what it means for a
+  consumer are described in the API guides.
+- **Examples use real active product ids.** Docs examples now use resolvable ids
+  (`SRX-010-000058` NORVASC 10, `SRX-010-000334` MAREVAN 5, `SRX-003-175820` PANADOL EXTRA)
+  instead of ids that do not exist.
+- **Examples generate a unique idempotency key per request.** Every docs and package README
+  example creates a fresh key for each request; reuse a key only when retrying the same
+  request.
+- **SDK release `3.7.1`** (`saferx-pharma==3.7.1`, `saferx-pharma-sdk@3.7.1`,
+  `SafeRx==3.7.1`): version strings and README text only.
+
 ## [3.7.0] - 2026-12-11
 
 Additive for responses, with one behavioural change: a medication entry that cannot be

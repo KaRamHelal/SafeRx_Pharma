@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.11.1
-release_version: 3.7.0
+release_id: enterprise-v1-2026.12.11.2
+release_version: 3.7.1
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.7.0
-  typescript: saferx-pharma-sdk@3.7.0
-  csharp: SafeRx==3.7.0
+  python: saferx-pharma==3.7.1
+  typescript: saferx-pharma-sdk@3.7.1
+  csharp: SafeRx==3.7.1
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,11 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.7.1 -- documentation only. The X-SafeRx-Watermark response header is documented; docs
+    examples use real active product ids (SRX-010-000058, SRX-010-000334, SRX-003-175820);
+    every docs and package README example generates a unique idempotency key per request.
+    No API, operation (23), SDK or hosted MCP behaviour change.
   - >-
     3.7.0 -- hosted MCP results and resolve correlation. MCP content[0].text carries the same
     result as compact JSON (the two prescription OCR tools add a second text block with the
