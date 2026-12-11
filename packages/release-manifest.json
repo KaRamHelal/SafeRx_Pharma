@@ -1,14 +1,14 @@
 {
   "api_contract_version": "enterprise-v1",
   "artifact_sha256": {
-    "packages/csharp/README.md": "b23d34cf221c8baf161a8c6e31180469aa2dc0d183a6a29e516055e650a9677f",
+    "packages/csharp/README.md": "ec70153b1eb1f690e37e81670b8b131606785b3b39044a145016b00543644a06",
     "packages/csharp/SafeRx.csproj": "7f43c8469ab07d4ac3a56ad0f46ac993961f2cd3cc7871325d1e83b4da99dd4b",
     "packages/csharp/SafeRxClient.cs": "61c2a151d9ff01f691b5316bc550ca9507bef59769aec25959aa3104571dca10",
-    "packages/python/README.md": "d94c55304e1f44245be3ddcffd52d74d1570d67a8115db1676160caa0a6f6dd4",
+    "packages/python/README.md": "4e899a15197e620038f3b82d4ee872688b0e058c5ddd39277c7272cb5d19a4c1",
     "packages/python/pyproject.toml": "99f8ef5d5cf654e619e9ef28d19d9bd1ab59c6d07ef2504df7333a0cbcd36426",
     "packages/python/src/saferx_pharma/__init__.py": "21b2b226095bb123f2640e059a7339641a2d35d898b57a414493e0f65da88db5",
     "packages/python/src/saferx_pharma/client.py": "90a6075ed1aca3f794ef498f797a6cdc52b0e1f224251691debc5ff5012bf184",
-    "packages/typescript/README.md": "27345c1b52aa6dcc236f37a02adb5dd9a4b870c056937b1fb996dab1e80856a4",
+    "packages/typescript/README.md": "0b78ef22ff638ecfb59763ccdc3e083849e7b0ed8c3bb6b7fa977a4af6fb35cd",
     "packages/typescript/package.json": "d1aed24193f018d6de186b5dc7e21a14e9bb98de5b3d2967e59b58d223d4021d",
     "packages/typescript/src/client.ts": "40783f1902cd5f710a570c0efcc9f2cf61c4e677c56f19036c63f6969da99bb6",
     "packages/typescript/tsconfig.json": "1dfaa085edc28800c8dbccf0c8093b855158371f8ee63da1395ec3de5b575d78"
