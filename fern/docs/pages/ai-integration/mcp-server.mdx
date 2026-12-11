@@ -12,9 +12,9 @@ registry browser and does not expose resources or prompts.
 - Transport: MCP Streamable HTTP, stateless (`mode: stateless_json_response`)
 - Protocol version: `2025-06-18`
 - Base URL: `https://saferx.online/api/enterprise-mcp/v1/mcp`
-- Method: `POST` for every call (`initialize`, `tools/list`, `tools/call`). The server is stateless and
-  sends no server-initiated messages, so a client does not need `GET` (the optional
-  server event stream) and should not rely on it.
+- Method: `POST` for every call (`initialize`, `tools/list`, `tools/call`); `GET` behaves the same.
+  The server is stateless and sends no server-initiated messages, so a client does not need the
+  optional server event stream and should not rely on it.
 - This hosted endpoint is the only SafeRx MCP. There is no local or stdio server
   and no npm package to install.
 
@@ -24,17 +24,37 @@ empty response as correct, not as an error.
 
 ## Authentication
 
-The hosted MCP is reached through the same gateway as the REST API and is
-authenticated the same way: a signed Enterprise API key
-(`saferx-hmac-sha256-v1`, see [Authentication](/api-reference/authentication/overview)) with
-the `mcp_standard` entitlement enabled on the key. The signed API key is the only
-credential the hosted MCP accepts; there is no anonymous access.
+The hosted MCP is reached through the same gateway as the REST API. There is no
+anonymous access. It accepts two kinds of key, each with the `mcp_standard`
+entitlement (the self-service `enterprise_free` plan includes it):
 
-The whole endpoint is gated on that entitlement at the gateway: a key without
+- **MCP key (recommended for AI tools).** In the developer console, on the Keys page, choose
+  "MCP key (for AI tools)". An MCP key works on this endpoint only and is sent as a
+  static bearer token: `Authorization: Bearer <key>` (the scheme is case-insensitive;
+  send exactly one `Authorization` header). It inherits your organization's plan: every
+  MCP tool the plan includes, and the prescription OCR tools when the plan has OCR.
+- **Standard key, signed.** The signed Enterprise API key (`saferx-hmac-sha256-v1`, see
+  [Authentication](/api-reference/authentication/overview)) also works here, signed exactly as
+  for REST. A signed request is the only way to call the REST API. If a request carries both
+  the signed headers and an `Authorization` header, the signed path is used.
+
+An MCP key never works on the REST API: a signed REST request with an MCP key is refused
+with `403 API_KEY_NOT_ENTITLED`, and a bearer REST request with `401`. A standard key sent as a
+bearer token is refused with `401 API_KEY_PRESENTATION_NOT_ALLOWED`; sign it instead. Every
+`401` from the MCP endpoint carries `WWW-Authenticate: Bearer`. A revoked key is refused
+with `403 API_KEY_DENIED`.
+
+The whole endpoint is gated on the entitlement at the gateway: a key without
 `mcp_standard` is denied with `403 API_KEY_NOT_ENTITLED` for every JSON-RPC
 method, including `initialize` and `tools/list`, before the request reaches
-the MCP server. The self-service `enterprise_free` plan includes
-`mcp_standard`.
+the MCP server.
+
+<Warning>
+A bearer key has no per-request replay protection: anyone who reads it can use it. Keep it
+secret (an environment variable or a secret store, never a repository, prompt or log), use one
+key per tool, and revoke it from the console if it is exposed. Requests are rate limited per
+key and per network.
+</Warning>
 
 ## The ten tools
 
@@ -327,8 +347,9 @@ field paths, never their values. Apply the same bounded-retry and
 
 ## Client configuration
 
-Point any MCP-Streamable-HTTP-capable client at the endpoint above with your
-signed Enterprise API key. Keep the key and its signing material server-side
-only — never place it in a prompt, a client-side agent configuration synced to
-a browser, or logged tool output. There is no local or stdio server to run; the hosted
-endpoint above is the only SafeRx MCP.
+Point any MCP-Streamable-HTTP-capable client at the endpoint above with an MCP key, and
+connect it as described in [Connect an AI tool](/guides/ai-integration/connect-an-ai-tool). There is no
+local or stdio server to run; the hosted endpoint above is the only SafeRx MCP. A client that cannot
+send a bearer header can sign every request with a standard key instead; keep the key and its
+signing material server-side only, never in a prompt, a client-side agent configuration
+synced to a browser, or logged tool output.

@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "3.7.1"
+  version: "3.8.0"
 paths: {}
 components:
   securitySchemes:

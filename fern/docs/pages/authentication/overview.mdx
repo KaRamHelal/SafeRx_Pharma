@@ -8,6 +8,12 @@ HMAC-SHA256 over a canonical representation of the request, using your API
 key as the signing secret. There is no separate "signing secret" distinct
 from the API key -- the key you were issued is used directly as the HMAC key.
 
+<Note>
+The hosted MCP endpoint also accepts an MCP key as `Authorization: Bearer <key>`; see
+[MCP Server](/guides/ai-integration/mcp-server#authentication). The REST API accepts only the
+signed request described here.
+</Note>
+
 ## Required headers
 
 | Header | Purpose |

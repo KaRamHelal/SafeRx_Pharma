@@ -15,6 +15,34 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.8.0] - 2026-12-11
+
+Additive: the hosted MCP accepts a dedicated MCP key as a bearer token. No operation is added
+(the table stays at 23), the ten MCP tools are unchanged, and installed SDKs keep working
+unchanged.
+
+### Added
+- **MCP keys.** In the developer console, the Keys page can create an "MCP key (for AI
+  tools)" besides the standard key. It works only on the hosted MCP endpoint and inherits the
+  organization's plan (every MCP tool the plan includes, the OCR tools when the plan has OCR).
+  On the REST API it is refused: a signed request with `403 API_KEY_NOT_ENTITLED`, a bearer
+  request with `401`.
+- **Bearer presentation on the hosted MCP.** An MCP key may be sent as
+  `Authorization: Bearer <key>` (the scheme is case-insensitive, exactly one `Authorization`
+  header). A standard key sent as a bearer token is `401 API_KEY_PRESENTATION_NOT_ALLOWED`. A
+  signed request still works for both kinds on the MCP endpoint, is used when both the signed
+  headers and `Authorization` are present, and remains the only way to call REST. Every `401`
+  on the MCP endpoint carries `WWW-Authenticate: Bearer`; a revoked key is `403 API_KEY_DENIED`.
+- **Connect guide.** A new page, "Connect an AI tool", gives the minimal configuration for
+  Codex CLI, Claude Code, the Claude API MCP connector and the OpenAI Responses API.
+
+### Documentation
+- The MCP Server guide no longer says the signed key is the only credential; it documents both
+  key kinds. A bearer key has no per-request replay protection: keep it secret, use one per
+  tool, revoke it from the console if exposed; requests are rate limited per key and per network.
+- **SDK release `3.8.0`** (`saferx-pharma==3.8.0`, `saferx-pharma-sdk@3.8.0`,
+  `SafeRx==3.8.0`): version strings only.
+
 ## [3.7.1] - 2026-12-11
 
 Documentation only: no API, SDK or hosted MCP behaviour change. Installed SDKs and generated

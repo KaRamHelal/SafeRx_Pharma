@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/KaRamHelal/SafeRx_Pharma/actions/workflows/public-release-preflight.yml"><img src="https://img.shields.io/github/actions/workflow/status/KaRamHelal/SafeRx_Pharma/public-release-preflight.yml?branch=main&style=flat-square&label=Preflight" alt="Public Release Preflight" /></a>
-  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.7.1"><img src="https://img.shields.io/badge/release-v3.7.1-065f46?style=flat-square" alt="Release v3.7.1" /></a>
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.8.0"><img src="https://img.shields.io/badge/release-v3.8.0-065f46?style=flat-square" alt="Release v3.8.0" /></a>
   <a href="https://pypi.org/project/saferx-pharma/"><img src="https://img.shields.io/pypi/v/saferx-pharma?style=flat-square&label=PyPI&color=0f766e" alt="PyPI saferx-pharma" /></a>
   <a href="https://www.npmjs.com/package/saferx-pharma-sdk"><img src="https://img.shields.io/npm/v/saferx-pharma-sdk?style=flat-square&label=npm&color=0f766e" alt="npm saferx-pharma-sdk" /></a>
   <a href="https://www.nuget.org/packages/SafeRx"><img src="https://img.shields.io/nuget/v/SafeRx?style=flat-square&label=NuGet&color=0f766e" alt="NuGet SafeRx" /></a>
@@ -224,7 +224,7 @@ Excerpt from the schema-verified fixture [`examples/enterprise/enterprise_safety
 
 ## Hosted MCP Server (Preview)
 
-SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` authenticated via `saferx-hmac-sha256-v1` (included in the self-service `enterprise_free` plan). See the [MCP Server guide](https://docs.saferx.online/guides/ai-integration/mcp-server) for client configuration.
+SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` authenticated with an **MCP key** (create one in the developer console: "MCP key (for AI tools)") sent as `Authorization: Bearer <key>`, or with a signed standard key (`saferx-hmac-sha256-v1`). It is included in the self-service `enterprise_free` plan. An MCP key works on this endpoint only, never on the REST API. A bearer key has no per-request replay protection: keep it secret, use one per tool and revoke it if exposed. See the [MCP Server guide](https://docs.saferx.online/guides/ai-integration/mcp-server) and [Connect an AI tool](https://docs.saferx.online/guides/ai-integration/connect-an-ai-tool) (Codex, Claude Code, Claude API, OpenAI Responses API).
 
 | MCP Tool | Purpose |
 |---|---|
@@ -241,7 +241,7 @@ SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `20
 
 ## Authentication (`saferx-hmac-sha256-v1`)
 
-Every Enterprise REST and Hosted MCP request carries four signing headers:
+Every Enterprise REST request, and every signed Hosted MCP request, carries four signing headers (the Hosted MCP also accepts an MCP key as a bearer token):
 
 - `X-SafeRx-API-Key`
 - `X-SafeRx-Timestamp` (ISO-8601 UTC)
@@ -261,7 +261,7 @@ packages/csharp/            # Generated .NET 8 SDK (SafeRx)
 examples/enterprise/        # Schema-validated request/response fixtures
 postman/                    # Signed-request Postman collection
 fern/                       # Source for docs.saferx.online
-release/current.yaml        # Current public release manifest (v3.7.1)
+release/current.yaml        # Current public release manifest (v3.8.0)
 scripts/                    # Preflight, SDK generator & validators
 tests/                      # Contract, signing & schema test suite
 ```

@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.11.2
-release_version: 3.7.1
+release_id: enterprise-v1-2026.12.11.3
+release_version: 3.8.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.7.1
-  typescript: saferx-pharma-sdk@3.7.1
-  csharp: SafeRx==3.7.1
+  python: saferx-pharma==3.8.0
+  typescript: saferx-pharma-sdk@3.8.0
+  csharp: SafeRx==3.8.0
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,15 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.8.0 -- hosted MCP keys. A developer can create an "MCP key (for AI tools)" in the
+    developer console. It works only on the hosted MCP endpoint, where it is sent as
+    Authorization: Bearer <key>; it inherits the organization's plan and is refused on the REST
+    API (signed: 403 API_KEY_NOT_ENTITLED, bearer: 401). A standard key sent as a bearer token is
+    401 API_KEY_PRESENTATION_NOT_ALLOWED; a signed request still works for both kinds on the MCP
+    endpoint and remains the only way to call REST. Every 401 on the MCP endpoint carries
+    WWW-Authenticate: Bearer; a revoked key is 403 API_KEY_DENIED. Documentation and a new
+    connect guide only: no operation added (23), no SDK or hosted MCP tool change.
   - >-
     3.7.1 -- documentation only. The X-SafeRx-Watermark response header is documented; docs
     examples use real active product ids (SRX-010-000058, SRX-010-000334, SRX-003-175820);

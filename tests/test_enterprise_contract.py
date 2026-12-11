@@ -1617,3 +1617,20 @@ def test_3_7_0_docs_blackbox_fixes_stay_fixed() -> None:
     assert 'sfrx_id": "SRX-010-000058"' in (pages / "sdks/csharp.mdx").read_text().replace('["sfrx_id"] = "', 'sfrx_id": "')
     assert "sfrx_id: \"SRX-010-000058\"" in (pages / "sdks/typescript.mdx").read_text()
     assert '"sfrx_id": "SRX-010-000058"' in (pages / "ai-integration/mcp-server.mdx").read_text()
+
+
+def test_3_8_0_mcp_keys_and_bearer_are_documented() -> None:
+    pages = ROOT / "fern/docs/pages"
+    doc = (pages / "ai-integration/mcp-server.mdx").read_text()
+    # The signed key is no longer described as the only MCP credential.
+    assert "only credential" not in doc
+    assert "Authorization: Bearer" in doc and "API_KEY_PRESENTATION_NOT_ALLOWED" in doc
+    # An MCP key is refused on REST, and the refusal codes are documented.
+    assert "API_KEY_NOT_ENTITLED" in doc and "never works on the REST API" in doc
+    guide = (pages / "ai-integration/connect-ai-tools.mdx").read_text()
+    for needle in ("bearer_token_env_var", "claude mcp add", "authorization_token", "server_url"):
+        assert needle in guide
+    assert "ai-integration/connect-ai-tools.mdx" in (ROOT / "fern/docs.yml").read_text()
+    # The public signed-header name is the one the gateway reads.
+    spec = (ROOT / "openapi/enterprise-v1.yaml").read_text()
+    assert "name: X-SafeRx-API-Key" in spec and "name: X-SafeRx-Key" not in spec

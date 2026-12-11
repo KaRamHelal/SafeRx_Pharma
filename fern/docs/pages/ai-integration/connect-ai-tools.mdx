@@ -1,0 +1,76 @@
+---
+title: Connect an AI tool
+subtitle: Use the hosted MCP with Codex, Claude and the OpenAI API
+---
+
+Connect an AI tool to the [hosted SafeRx MCP](/guides/ai-integration/mcp-server) with an MCP key.
+
+## Create an MCP key
+
+1. Sign in to the developer console and open the Keys page.
+2. Choose "MCP key (for AI tools)" and create it. The key is shown once.
+3. Store it as a secret, for example in the environment variable `SAFERX_MCP_KEY`.
+
+An MCP key works only on `https://saferx.online/api/enterprise-mcp/v1/mcp` and inherits your
+organization's plan. It cannot call the REST API.
+
+<Warning>
+A bearer key has no per-request replay protection. Keep it secret, never commit it, use one key
+per tool, and revoke it from the console if it is exposed. Requests are rate limited per key
+and per network.
+</Warning>
+
+## Codex CLI
+
+Add a server to `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.saferx]
+url = "https://saferx.online/api/enterprise-mcp/v1/mcp"
+bearer_token_env_var = "SAFERX_MCP_KEY"
+```
+
+## Claude Code
+
+```bash
+claude mcp add --transport http saferx https://saferx.online/api/enterprise-mcp/v1/mcp --header "Authorization: Bearer $SAFERX_MCP_KEY"
+```
+
+## Claude API MCP connector
+
+Add an entry to the `mcp_servers` list of your request:
+
+```json
+{
+  "type": "url",
+  "url": "https://saferx.online/api/enterprise-mcp/v1/mcp",
+  "name": "saferx",
+  "authorization_token": "<your MCP key>"
+}
+```
+
+## OpenAI Responses API
+
+Add a tool to the `tools` list of your request:
+
+```json
+{
+  "type": "mcp",
+  "server_label": "saferx",
+  "server_url": "https://saferx.online/api/enterprise-mcp/v1/mcp",
+  "authorization": "<your MCP key>"
+}
+```
+
+For anything beyond these entries, see the client's own MCP documentation.
+
+## Errors
+
+| Status | Code | Meaning |
+|---|---|---|
+| `401` | `API_KEY_PRESENTATION_NOT_ALLOWED` | A standard key was sent as a bearer token. Use an MCP key, or sign the request. |
+| `401` | `API_KEY_REQUIRED` | No key was sent. |
+| `403` | `API_KEY_NOT_ENTITLED` | The key's plan does not include the MCP. |
+| `403` | `API_KEY_DENIED` | The key is revoked. Create a new one in the console. |
+
+Every `401` from the MCP endpoint carries `WWW-Authenticate: Bearer`.

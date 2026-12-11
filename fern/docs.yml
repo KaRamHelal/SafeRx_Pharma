@@ -102,6 +102,8 @@ navigation:
             path: docs/pages/ai-integration/llm-tool-use.mdx
           - page: MCP Server
             path: docs/pages/ai-integration/mcp-server.mdx
+          - page: Connect an AI Tool
+            path: docs/pages/ai-integration/connect-ai-tools.mdx
           - page: Structured Output
             path: docs/pages/ai-integration/structured-output.mdx
       - section: Security & Compliance
