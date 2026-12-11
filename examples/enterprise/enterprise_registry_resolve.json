@@ -4,6 +4,7 @@
       "locale": "en",
       "medications": [
         {
+          "client_medication_id": "line-1",
           "input_text": "amoxicillin 500mg"
         }
       ]
@@ -112,6 +113,7 @@
             "strength": "500mg"
           }
         ],
+        "client_medication_id": "line-1",
         "display_obligations": {
           "may_not_describe_as_medical_advice": true,
           "must_preserve_arabic_text": true,

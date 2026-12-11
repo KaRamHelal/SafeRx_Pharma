@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "3.6.0"
+  version: "3.7.0"
 paths: {}
 components:
   securitySchemes:
@@ -907,9 +907,11 @@ components:
       description: >-
         Request body for medication resolution: a locale and 1 to 50 medications. More
         than 50 medications is `422 request.collection_too_large`; an `sfrx_id` that does
-        not match `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`. A
-        well-formed `sfrx_id` that no product carries is not an error: the item reports
-        `sfrx_id_unknown`, and its text never rescues it.
+        not match `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`. An
+        entry with neither a readable (non-blank) `input_text` nor an `sfrx_id`, or one that
+        is not an object, is `422 invalid_request` naming `medications[i]`; it is never
+        dropped silently. A well-formed `sfrx_id` that no product carries is not an error:
+        the item reports `sfrx_id_unknown`, and its text never rescues it.
       type: object
       required:
       - locale
@@ -925,7 +927,8 @@ components:
           - mixed
         medications:
           description: Medications to resolve, at most 50 (more is 422
-            request.collection_too_large). Give input_text, sfrx_id, or both.
+            request.collection_too_large). Give input_text, sfrx_id, or both; an entry
+            with neither is 422 invalid_request naming medications[i].
           type: array
           minItems: 1
           maxItems: 50
@@ -939,9 +942,9 @@ components:
               - sfrx_id
             properties:
               client_medication_id:
-                description: Caller-supplied identifier echoed back for
-                  correlating this entry with its resolution, not interpreted by
-                  the API.
+                description: Caller-supplied identifier, not interpreted by the API.
+                  Echoed back as client_medication_id on the matching result item
+                  (null when you send none).
                 type:
                 - string
                 - 'null'
@@ -1400,19 +1403,6 @@ components:
                 type: string
               tradename:
                 $ref: '#/components/schemas/LocalizedString'
-              primary_name:
-                description: The registry's brand name (primary_name_en / primary_name_ar),
-                  without strength or pack. Added 2026-10-26 so a consumer can compose
-                  the product display name from the brand.
-                oneOf:
-                - $ref: '#/components/schemas/LocalizedString'
-                - type: 'null'
-              package:
-                description: The registry pack description (package / package_ar), e.g.
-                  "30 TABLETS". Pack facts never form part of a product's display name.
-                oneOf:
-                - $ref: '#/components/schemas/LocalizedString'
-                - type: 'null'
               name_strength:
                 oneOf:
                 - $ref: '#/components/schemas/LocalizedString'
@@ -1456,7 +1446,7 @@ components:
                 - same_therapeutic_class
                 description: same_generic_component for T0/T1, same_therapeutic_class for T2/T3.
               equivalence_rationale:
-                description: Factual same-medicine wording for T0/T1; always null for T2/T3.
+                description: Factual same-medicine wording for T0/T1; omitted for T2/T3.
                 oneOf:
                 - $ref: '#/components/schemas/LocalizedString'
                 - type: 'null'
@@ -3494,6 +3484,12 @@ components:
         result_id:
           description: Stable identifier for this specific resolution result.
           type: string
+        client_medication_id:
+          description: The caller's own client_medication_id for this entry, echoed
+            back to correlate it with its resolution; null when none was sent.
+          type:
+          - string
+          - 'null'
         schema_version:
           description: Semantic version of this response's schema shape.
           type: string
@@ -3535,7 +3531,6 @@ components:
             additionalProperties: false
             required:
             - candidate_id
-            - sfrx_id
             - confidence
             - display_name
             - normalized_name
@@ -3547,8 +3542,11 @@ components:
                   resolution result.
                 type: string
               sfrx_id:
-                description: Registry identifier for this candidate.
-                type: string
+                description: Registry identifier for this candidate; null when
+                  the candidate is not a single registry product.
+                type:
+                - string
+                - 'null'
               registry_concept_id:
                 description: Registry concept identifier, when this candidate
                   is backed by a concept rather than a single product.

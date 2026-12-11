@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "3.6.0"
+  version: "3.7.0"
   summary: Contract-first medication intelligence for enterprise integrations
   description: >-
     The current SafeRx Enterprise developer surface for registry lookup and
@@ -60,7 +60,10 @@ paths:
         selected, and a misspelled name is offered, never selected; `review.reason_codes`
         on each item says what was decided and why. At most 50 medications per request
         (`422 request.collection_too_large`); a malformed `sfrx_id` is
-        `422 request.sfrx_id_invalid`.
+        `422 request.sfrx_id_invalid`; an entry with neither a readable `input_text` nor
+        an `sfrx_id` (or one that is not an object) is `422 invalid_request` naming
+        `medications[i]`. Each result item echoes the entry's `client_medication_id`
+        (null when none was sent).
       responses:
         '200':
           description: Medication resolution results

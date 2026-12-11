@@ -1567,3 +1567,29 @@ def test_ocr_winner_carries_product_tier() -> None:
     text = (ROOT / "openapi/components.yaml").read_text()
     winner = text[text.index("              winner:"):text.index("              ocr_candidates:")]
     assert "product_tier:" in winner and "EnterpriseSafetyProductTier" in winner
+
+
+def test_3_7_0_resolve_echo_alternatives_trim_and_mcp_result_wording() -> None:
+    schemas = yaml.safe_load((ROOT / "openapi/components.yaml").read_text())["components"]["schemas"]
+    # Resolve echoes the caller's id on each item: optional, string or null.
+    resolution = schemas["MedicationResolution"]
+    assert "client_medication_id" not in resolution["required"]
+    assert resolution["properties"]["client_medication_id"]["type"] == ["string", "null"]
+    # A candidate may carry no single product, so its sfrx_id is nullable and not required.
+    candidate = resolution["properties"]["candidates"]["items"]
+    assert "sfrx_id" not in candidate["required"]
+    assert candidate["properties"]["sfrx_id"]["type"] == ["string", "null"]
+    # An unusable entry is a documented 422 naming medications[i].
+    assert "medications[i]" in schemas["MedicationResolutionRequest"]["description"]
+    operations = yaml.safe_load((ROOT / "openapi/enterprise-v1.yaml").read_text())["paths"]
+    assert "medications[i]" in operations["/registry/resolve"]["post"]["description"]
+    # primary_name and package were never returned for alternatives; both lists share the item.
+    item = schemas["RegistryAlternativeList"]["properties"]["items"]["items"]
+    assert not {"primary_name", "package"} & set(item["properties"])
+    assert "omitted for T2/T3" in item["properties"]["equivalence_rationale"]["description"]
+    # MCP docs: text content carries the result, no OAuth promise, POST-only, no stdio server.
+    doc = (ROOT / "fern/docs/pages/ai-integration/mcp-server.mdx").read_text()
+    assert "short human-readable status only" not in doc
+    assert "compact JSON" in doc and "readOnlyHint: false" in doc
+    assert "OAuth/OIDC is the preferred" not in doc and "OIDC" not in doc
+    assert "- Methods:" not in doc and "stdio server" in doc

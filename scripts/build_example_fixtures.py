@@ -566,7 +566,7 @@ def build() -> dict[str, dict[str, Any]]:
         "request": {
             "body": {
                 "locale": "en",
-                "medications": [{"input_text": "amoxicillin 500mg"}],
+                "medications": [{"client_medication_id": "line-1", "input_text": "amoxicillin 500mg"}],
             },
         },
         "response": {
@@ -576,6 +576,8 @@ def build() -> dict[str, dict[str, Any]]:
                 {
                     "request_id": "req_example_0001",
                     "result_id": "res_example_0001",
+                    # 3.7.0: the entry's own client_medication_id, echoed (null when none was sent).
+                    "client_medication_id": "line-1",
                     "schema_version": "1.0.0",
                     "surface": "enterprise_api",
                     "locale": "en",
