@@ -1634,3 +1634,6 @@ def test_3_8_0_mcp_keys_and_bearer_are_documented() -> None:
     # The public signed-header name is the one the gateway reads.
     spec = (ROOT / "openapi/enterprise-v1.yaml").read_text()
     assert "name: X-SafeRx-API-Key" in spec and "name: X-SafeRx-Key" not in spec
+    # The server is stateless: GET shares the authentication rules but is not a call method.
+    assert "`GET` behaves the same" not in doc and "`GET` uses the same" in doc
+    assert "anthropic-beta: mcp-client-2025-11-20" in guide and "mcp_toolset" in guide

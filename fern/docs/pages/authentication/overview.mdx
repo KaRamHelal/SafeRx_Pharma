@@ -121,6 +121,7 @@ not perform the operation is `403`:
 | 401 | `API_KEY_INVALID` | The key is not recognized. |
 | 401 | `API_KEY_SIGNATURE_INVALID` | The signature does not match the canonical request — check the method, escaped path, sorted query, body digest, timestamp, and nonce you signed. |
 | 401 | `API_KEY_TIMESTAMP_INVALID` | Timestamp unparseable, offset-less, or outside the 300-second window. |
+| 401 | `API_KEY_PRESENTATION_NOT_ALLOWED` | A standard key was sent as a bearer token on the hosted MCP; sign the request instead. |
 | 401 | `API_KEY_NONCE_REJECTED` | Nonce reused or malformed. Sign every attempt, including retries, with a fresh nonce. |
 | 403 | `API_KEY_NOT_ENTITLED` | The key's plan does not include this operation. |
 | 503 | `capability_unavailable` | The key is entitled, but this operation is temporarily disabled on the platform. No operation is disabled today. Not retryable. |

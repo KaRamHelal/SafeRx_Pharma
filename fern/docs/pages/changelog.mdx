@@ -22,11 +22,11 @@ Additive: the hosted MCP accepts a dedicated MCP key as a bearer token. No opera
 unchanged.
 
 ### Added
-- **MCP keys.** In the developer console, the Keys page can create an "MCP key (for AI
+- **MCP keys.** In the Partner Portal, the Keys page can create an "MCP key (for AI
   tools)" besides the standard key. It works only on the hosted MCP endpoint and inherits the
   organization's plan (every MCP tool the plan includes, the OCR tools when the plan has OCR).
   On the REST API it is refused: a signed request with `403 API_KEY_NOT_ENTITLED`, a bearer
-  request with `401`.
+  request with `401 API_KEY_REQUIRED`.
 - **Bearer presentation on the hosted MCP.** An MCP key may be sent as
   `Authorization: Bearer <key>` (the scheme is case-insensitive, exactly one `Authorization`
   header). A standard key sent as a bearer token is `401 API_KEY_PRESENTATION_NOT_ALLOWED`. A

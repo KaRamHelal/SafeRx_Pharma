@@ -224,7 +224,7 @@ Excerpt from the schema-verified fixture [`examples/enterprise/enterprise_safety
 
 ## Hosted MCP Server (Preview)
 
-SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` authenticated with an **MCP key** (create one in the developer console: "MCP key (for AI tools)") sent as `Authorization: Bearer <key>`, or with a signed standard key (`saferx-hmac-sha256-v1`). It is included in the self-service `enterprise_free` plan. An MCP key works on this endpoint only, never on the REST API. A bearer key has no per-request replay protection: keep it secret, use one per tool and revoke it if exposed. See the [MCP Server guide](https://docs.saferx.online/guides/ai-integration/mcp-server) and [Connect an AI tool](https://docs.saferx.online/guides/ai-integration/connect-an-ai-tool) (Codex, Claude Code, Claude API, OpenAI Responses API).
+SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `2025-06-18`) at `https://saferx.online/api/enterprise-mcp/v1/mcp` authenticated with an **MCP key** (create one in the Partner Portal: "MCP key (for AI tools)") sent as `Authorization: Bearer <key>`, or with a signed standard key (`saferx-hmac-sha256-v1`). It is included in the self-service `enterprise_free` plan. An MCP key works on this endpoint only, never on the REST API. A bearer key has no per-request replay protection: keep it secret, use one per tool and revoke it if exposed. See the [MCP Server guide](https://docs.saferx.online/guides/ai-integration/mcp-server) and [Connect an AI tool](https://docs.saferx.online/guides/ai-integration/connect-an-ai-tool) (Codex, Claude Code, Claude API, OpenAI Responses API).
 
 | MCP Tool | Purpose |
 |---|---|

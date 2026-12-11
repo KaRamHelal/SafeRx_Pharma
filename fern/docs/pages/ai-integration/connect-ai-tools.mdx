@@ -7,7 +7,7 @@ Connect an AI tool to the [hosted SafeRx MCP](/guides/ai-integration/mcp-server)
 
 ## Create an MCP key
 
-1. Sign in to the developer console and open the Keys page.
+1. Sign in to the Partner Portal (see [Developer access](/api-reference/authentication/developer-portal)) and open the Keys page.
 2. Choose "MCP key (for AI tools)" and create it. The key is shown once.
 3. Store it as a secret, for example in the environment variable `SAFERX_MCP_KEY`.
 
@@ -17,7 +17,8 @@ organization's plan. It cannot call the REST API.
 <Warning>
 A bearer key has no per-request replay protection. Keep it secret, never commit it, use one key
 per tool, and revoke it from the console if it is exposed. Requests are rate limited per key
-and per network.
+and per network. Use MCP keys only from local developer tools or backend services, never from
+browser or mobile clients.
 </Warning>
 
 ## Codex CLI
@@ -36,18 +37,32 @@ bearer_token_env_var = "SAFERX_MCP_KEY"
 claude mcp add --transport http saferx https://saferx.online/api/enterprise-mcp/v1/mcp --header "Authorization: Bearer $SAFERX_MCP_KEY"
 ```
 
+Your shell expands `$SAFERX_MCP_KEY` into your local Claude config; never pair it with
+`--scope project`. For a shared `.mcp.json`, use `"Authorization": "Bearer ${SAFERX_MCP_KEY}"`.
+
 ## Claude API MCP connector
 
-Add an entry to the `mcp_servers` list of your request:
+Send the header `anthropic-beta: mcp-client-2025-11-20`, add the server to `mcp_servers`, and
+enable it in `tools`:
 
 ```json
 {
-  "type": "url",
-  "url": "https://saferx.online/api/enterprise-mcp/v1/mcp",
-  "name": "saferx",
-  "authorization_token": "<your MCP key>"
+  "mcp_servers": [
+    {
+      "type": "url",
+      "url": "https://saferx.online/api/enterprise-mcp/v1/mcp",
+      "name": "saferx",
+      "authorization_token": "<your MCP key>"
+    }
+  ],
+  "tools": [
+    { "type": "mcp_toolset", "mcp_server_name": "saferx" }
+  ]
 }
 ```
+
+`authorization_token` takes the raw key. Check Anthropic's MCP connector documentation for the
+current beta header.
 
 ## OpenAI Responses API
 
@@ -58,9 +73,15 @@ Add a tool to the `tools` list of your request:
   "type": "mcp",
   "server_label": "saferx",
   "server_url": "https://saferx.online/api/enterprise-mcp/v1/mcp",
-  "authorization": "<your MCP key>"
+  "authorization": "<your MCP key>",
+  "require_approval": "never"
 }
 ```
+
+The `authorization` field takes the key. If your client sends the value as a full header, use
+`Bearer <your MCP key>`. Set `"require_approval": "never"` only for automated read-only
+workflows; otherwise handle each `mcp_approval_request`. `check_medication_safety` and
+`submit_prescription_ocr` store records, so approve those deliberately.
 
 For anything beyond these entries, see the client's own MCP documentation.
 
@@ -70,7 +91,9 @@ For anything beyond these entries, see the client's own MCP documentation.
 |---|---|---|
 | `401` | `API_KEY_PRESENTATION_NOT_ALLOWED` | A standard key was sent as a bearer token. Use an MCP key, or sign the request. |
 | `401` | `API_KEY_REQUIRED` | No key was sent. |
+| `401` | `API_KEY_INVALID` | The key is not recognized, or the `Authorization` header is malformed or duplicated. |
 | `403` | `API_KEY_NOT_ENTITLED` | The key's plan does not include the MCP. |
-| `403` | `API_KEY_DENIED` | The key is revoked. Create a new one in the console. |
+| `403` | `API_KEY_EXPIRED` | The key has expired. Create or rotate it in the Partner Portal. |
+| `403` | `API_KEY_DENIED` | The key is revoked. Create a new one in the Partner Portal. |
 
 Every `401` from the MCP endpoint carries `WWW-Authenticate: Bearer`.

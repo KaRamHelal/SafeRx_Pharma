@@ -38,9 +38,9 @@ availability:
 notes:
   - >-
     3.8.0 -- hosted MCP keys. A developer can create an "MCP key (for AI tools)" in the
-    developer console. It works only on the hosted MCP endpoint, where it is sent as
+    Partner Portal. It works only on the hosted MCP endpoint, where it is sent as
     Authorization: Bearer <key>; it inherits the organization's plan and is refused on the REST
-    API (signed: 403 API_KEY_NOT_ENTITLED, bearer: 401). A standard key sent as a bearer token is
+    API (signed: 403 API_KEY_NOT_ENTITLED, bearer: 401 API_KEY_REQUIRED). A standard key sent as a bearer token is
     401 API_KEY_PRESENTATION_NOT_ALLOWED; a signed request still works for both kinds on the MCP
     endpoint and remains the only way to call REST. Every 401 on the MCP endpoint carries
     WWW-Authenticate: Bearer; a revoked key is 403 API_KEY_DENIED. Documentation and a new

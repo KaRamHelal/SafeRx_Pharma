@@ -21,7 +21,7 @@ fewer capabilities than your plan grants, never more.
 Besides the standard key you can create an "MCP key (for AI tools)". It works only on the
 [hosted MCP endpoint](/guides/ai-integration/mcp-server), where it is sent as
 `Authorization: Bearer <key>`, and inherits your organization's plan. It cannot call the REST API
-(a signed REST request is refused with `403 API_KEY_NOT_ENTITLED`, a bearer one with `401`).
+(a signed REST request is refused with `403 API_KEY_NOT_ENTITLED`, a bearer one with `401 API_KEY_REQUIRED`).
 A standard key is never accepted as a bearer token (`401 API_KEY_PRESENTATION_NOT_ALLOWED`); REST
 always requires the signed request. A bearer key has no per-request replay protection, so keep it
 secret, use one per tool and revoke it from the console if exposed. See
