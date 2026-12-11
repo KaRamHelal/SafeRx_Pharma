@@ -12,7 +12,11 @@ registry browser and does not expose resources or prompts.
 - Transport: MCP Streamable HTTP, stateless (`mode: stateless_json_response`)
 - Protocol version: `2025-06-18`
 - Base URL: `https://saferx.online/api/enterprise-mcp/v1/mcp`
-- Methods: `POST` (tool calls, `tools/list`) and `GET`
+- Method: `POST` for every call (`initialize`, `tools/list`, `tools/call`). The server is stateless and
+  sends no server-initiated messages, so a client does not need `GET` (the optional
+  server event stream) and should not rely on it.
+- This hosted endpoint is the only SafeRx MCP. There is no local or stdio server
+  and no npm package to install.
 
 The server advertises no MCP resources and no MCP prompts. A client that
 expects `resources/list` or `prompts/list` to return content should treat an
@@ -23,9 +27,8 @@ empty response as correct, not as an error.
 The hosted MCP is reached through the same gateway as the REST API and is
 authenticated the same way: a signed Enterprise API key
 (`saferx-hmac-sha256-v1`, see [Authentication](/api-reference/authentication/overview)) with
-the `mcp_standard` entitlement enabled on the key. OAuth/OIDC is the preferred
-long-term credential mode for hosted MCP clients; API-key compatibility is
-supported today.
+the `mcp_standard` entitlement enabled on the key. The signed API key is the only
+credential the hosted MCP accepts; there is no anonymous access.
 
 The whole endpoint is gated on that entitlement at the gateway: a key without
 `mcp_standard` is denied with `403 API_KEY_NOT_ENTITLED` for every JSON-RPC
@@ -50,7 +53,11 @@ registry.
 - Backend operation: `POST /registry/resolve` (same contract as
   `enterprise_registry_resolve`)
 - Output: `MedicationResolutionList`; each candidate carries `product_tier`
-  (`pharma`, `semi` or `non_pharma`)
+  (`pharma`, `semi` or `non_pharma`), and each item echoes the entry's
+  `client_medication_id` (`null` when you sent none)
+- An entry with neither a readable `input_text` nor an `sfrx_id`, or that is not an
+  object, is refused with an error result naming `medications[i]`; it is never dropped
+  silently
 
 ```json title="Input"
 {
@@ -71,6 +78,8 @@ the REST [`enterprise_safety_check`](/api-reference) operation.
   `enterprise_safety_check`)
 - Output: `EnterpriseSafetyCheckResult`
 - Requires `idempotency_key`
+- Annotated `readOnlyHint: false` (it stores a 90-day record you can re-read with
+  `get_safety_check`)
 
 ```json title="Input"
 {
@@ -218,6 +227,7 @@ results are deleted 90 days after upload (see
   `enterprise_ocr_prescription_create`; the tool sends your image as its
   multipart `file`)
 - Output: `PrescriptionCreated` (`prescription_id`, `status`)
+- Annotated `readOnlyHint: false` (it stores the photo and spends an OCR page)
 - Requires the `ocr_prescription` entitlement as well as `mcp_standard`; without
   it the tool is not listed and a call is refused
 - Requires `idempotency_key`; retry with the same key to avoid a second charge
@@ -276,9 +286,17 @@ matching the same public schema (`MedicationResolutionList`,
 equivalent REST operation.
 Each tool also needs the REST operation's own entitlement: the allergy and
 stored-check tools need the safety bundle, exactly as their REST operations do.
-The accompanying MCP `text` content is a short human-readable status only
-(for example `"check_medication_safety completed through the SafeRx
-Enterprise API."`) — do not parse it for data; read `structuredContent`.
+`content[0].text` carries the same result as compact JSON, so a host that forwards
+only `content` to the model still receives it. `structuredContent` stays
+authoritative; read it when you can. The two prescription OCR tools add a second text
+block with the notice that the result is patient data and a review aid, not a
+confirmed prescription.
+
+Every `outputSchema` a tool advertises is self-contained (local `$defs` only, no remote
+`$ref`), so a client can validate results offline.
+
+Tools are annotated `readOnlyHint: true` except `check_medication_safety` and
+`submit_prescription_ocr`, which are `readOnlyHint: false` because they store a record.
 
 ## Quotas, timeouts, and retries
 
@@ -292,7 +310,9 @@ recorded as one prescription read, exactly like a REST `enterprise_ocr_prescript
 `tools/call` request body may be at most 256 KiB, except `submit_prescription_ocr`,
 which may be up to 7 MiB. On a transient upstream failure the tool
 returns an MCP error result rather than a partial clinical answer — no
-clinical conclusion is returned on failure. Apply the same bounded-retry and
+clinical conclusion is returned on failure. A refusal carries the `request_id` and,
+when present, `retry_after` and `safe_to_retry`; an invalid argument names the failing
+field paths, never their values. Apply the same bounded-retry and
 `Idempotency-Key` guidance as the REST API for `check_medication_safety` and
 `submit_prescription_ocr`.
 
@@ -310,4 +330,5 @@ clinical conclusion is returned on failure. Apply the same bounded-retry and
 Point any MCP-Streamable-HTTP-capable client at the endpoint above with your
 signed Enterprise API key. Keep the key and its signing material server-side
 only — never place it in a prompt, a client-side agent configuration synced to
-a browser, or logged tool output.
+a browser, or logged tool output. There is no local or stdio server to run; the hosted
+endpoint above is the only SafeRx MCP.

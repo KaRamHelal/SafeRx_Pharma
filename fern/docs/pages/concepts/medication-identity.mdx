@@ -239,8 +239,13 @@ not exist; prompt for more specific input (dose, form) before concluding the
 medication is unknown.
 
 Malformed input is refused rather than guessed: more than 50 medications is
-`422 request.collection_too_large`, and an `sfrx_id` that does not match
-`^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`.
+`422 request.collection_too_large`, an `sfrx_id` that does not match
+`^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`, and an entry
+with neither a readable `input_text` nor an `sfrx_id` (or one that is not an object) is
+`422 invalid_request` naming `medications[i]`; no entry is dropped silently.
+
+Each item echoes the `client_medication_id` you sent for that entry (`null` when you sent
+none), so results correlate without relying on position.
 
 Prescription lines read by OCR are resolved by the same rules, with each
 independent reading of the line as evidence; see
