@@ -187,7 +187,7 @@ Excerpt from the schema-verified fixture [`examples/enterprise/enterprise_safety
       "status": "resolved",
       "selection": "exact",
       "product": {
-        "sfrx_id": "SRX-101-000043",
+        "sfrx_id": "SRX-010-000058",
         "name": { "en": "MAREVAN 5 MG 102 TABS.", "ar": "ماريفان 5 مجم 102 قرص" },
         "generic": { "en": "WARFARIN", "ar": "وارفارين" }
       }

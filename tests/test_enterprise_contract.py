@@ -1610,5 +1610,10 @@ def test_3_7_0_docs_blackbox_fixes_stay_fixed() -> None:
     literal = re.compile(r"""(?:idempotency_key\s*[=:]\s*|idempotencyKey\s*[=:]\s*|"idempotency_key":\s*)"(?!<)[^"]*\"""")
     for doc in docs:
         text = doc.read_text()
-        assert "SRX-101-000042" not in text, doc
+        # Neither synthetic fixture id exists in production.
+        assert "SRX-101-000042" not in text and "SRX-101-000043" not in text, doc
         assert not literal.search(text), (doc, literal.search(text).group(0))
+    # The documented product-detail example id lives in one place: a real, active product.
+    assert 'sfrx_id": "SRX-010-000058"' in (pages / "sdks/csharp.mdx").read_text().replace('["sfrx_id"] = "', 'sfrx_id": "')
+    assert "sfrx_id: \"SRX-010-000058\"" in (pages / "sdks/typescript.mdx").read_text()
+    assert '"sfrx_id": "SRX-010-000058"' in (pages / "ai-integration/mcp-server.mdx").read_text()
