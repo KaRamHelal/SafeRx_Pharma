@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.10.2
-release_version: 3.6.0
+release_id: enterprise-v1-2026.12.11.1
+release_version: 3.7.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.6.0
-  typescript: saferx-pharma-sdk@3.6.0
-  csharp: SafeRx==3.6.0
+  python: saferx-pharma==3.7.0
+  typescript: saferx-pharma-sdk@3.7.0
+  csharp: SafeRx==3.7.0
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,19 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.7.0 -- hosted MCP results and resolve correlation. MCP content[0].text carries the same
+    result as compact JSON (the two prescription OCR tools add a second text block with the
+    review-aid notice); structuredContent stays authoritative; every advertised outputSchema
+    is self-contained; check_medication_safety and submit_prescription_ocr are annotated
+    readOnlyHint false; a refusal carries request_id and, when present, retry_after and
+    safe_to_retry; an invalid argument names the failing field paths, never values. Resolve
+    (REST and MCP): each result item echoes client_medication_id (null when none was sent);
+    an entry with neither a readable input_text nor an sfrx_id, or one that is not an object,
+    is 422 invalid_request naming medications[i] (it was dropped silently). Alternatives
+    items no longer declare primary_name and package (never returned). A resolver
+    candidate's sfrx_id may be null. The hosted endpoint is the only MCP; there is no local
+    or stdio package. No operation added (23); SDK code unchanged.
   - >-
     3.6.0 -- additive: non-pharmaceutical products are identified and reported.
     EnterpriseSafetyCheckResult medications[].product and candidates[] carry an optional

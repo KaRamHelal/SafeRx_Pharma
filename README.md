@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/KaRamHelal/SafeRx_Pharma/actions/workflows/public-release-preflight.yml"><img src="https://img.shields.io/github/actions/workflow/status/KaRamHelal/SafeRx_Pharma/public-release-preflight.yml?branch=main&style=flat-square&label=Preflight" alt="Public Release Preflight" /></a>
-  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.6.0"><img src="https://img.shields.io/badge/release-v3.6.0-065f46?style=flat-square" alt="Release v3.6.0" /></a>
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.7.0"><img src="https://img.shields.io/badge/release-v3.7.0-065f46?style=flat-square" alt="Release v3.7.0" /></a>
   <a href="https://pypi.org/project/saferx-pharma/"><img src="https://img.shields.io/pypi/v/saferx-pharma?style=flat-square&label=PyPI&color=0f766e" alt="PyPI saferx-pharma" /></a>
   <a href="https://www.npmjs.com/package/saferx-pharma-sdk"><img src="https://img.shields.io/npm/v/saferx-pharma-sdk?style=flat-square&label=npm&color=0f766e" alt="npm saferx-pharma-sdk" /></a>
   <a href="https://www.nuget.org/packages/SafeRx"><img src="https://img.shields.io/nuget/v/SafeRx?style=flat-square&label=NuGet&color=0f766e" alt="NuGet SafeRx" /></a>
@@ -257,7 +257,7 @@ packages/csharp/            # Generated .NET 8 SDK (SafeRx)
 examples/enterprise/        # Schema-validated request/response fixtures
 postman/                    # Signed-request Postman collection
 fern/                       # Source for docs.saferx.online
-release/current.yaml        # Current public release manifest (v3.6.0)
+release/current.yaml        # Current public release manifest (v3.7.0)
 scripts/                    # Preflight, SDK generator & validators
 tests/                      # Contract, signing & schema test suite
 ```

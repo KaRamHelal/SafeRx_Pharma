@@ -11,6 +11,51 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.7.0] - 2026-12-11
+
+Additive for responses, with one behavioural change: a medication entry that cannot be
+resolved at all is now refused instead of silently dropped. Two optional fields that were
+declared but never returned are removed from the alternatives item. Installed SDKs keep
+working unchanged; **regenerate strict typed clients** if you generated validating models
+from the 3.6.x spec.
+
+### Added
+- **Resolve echoes `client_medication_id`.** Each item of `enterprise_registry_resolve` and
+  of the hosted MCP `resolve_medications` result carries the `client_medication_id` you sent
+  for that entry (`null` when you sent none), so results correlate without relying on
+  position.
+
+### Changed
+- **An unusable `medications[]` entry is refused, not dropped.** An entry with neither a
+  readable (non-blank) `input_text` nor an `sfrx_id`, or one that is not an object, is now
+  `422 invalid_request` naming `medications[i]`. It used to be dropped silently, which
+  shortened the response and shifted every later position. Applies to REST and MCP.
+- **Hosted MCP text content carries the result.** `content[0].text` is the same result as
+  compact JSON, so a host that forwards only `content` to the model still receives it. The
+  two prescription OCR tools add a second text block with the notice that the result is
+  patient data and a review aid. `structuredContent` stays authoritative. This replaces the
+  earlier short status sentence.
+- **Hosted MCP tool metadata.** Every advertised `outputSchema` is self-contained (local
+  `$defs` only), so a client can validate results offline and `tools/list` is much smaller.
+  `check_medication_safety` and `submit_prescription_ocr` are annotated
+  `readOnlyHint: false` because they store a record.
+- **Hosted MCP errors are more useful.** A refusal carries `request_id` and, when present,
+  `retry_after` and `safe_to_retry`. An invalid argument names the failing field paths,
+  never the submitted values.
+- **A resolver candidate's `sfrx_id` may be `null`** (it is no longer a required string), and
+  the `equivalent_candidates[]` item is documented as the shape the API returns.
+- **Documentation.** The hosted endpoint is the only SafeRx MCP: there is no local or stdio
+  package. Authentication is the signed API key only; the sentence about OAuth/OIDC as a
+  preferred credential mode is removed. A client uses `POST` for every call and does not
+  need `GET`. `equivalence_rationale` is omitted (not `null`) for `T2`/`T3` alternatives.
+- **SDK release `3.7.0`** (`saferx-pharma==3.7.0`, `saferx-pharma-sdk@3.7.0`,
+  `SafeRx==3.7.0`): version strings only; the operation table is unchanged at 23 operations.
+
+### Removed
+- **`primary_name` and `package` are removed from the alternatives item**
+  (`RegistryAlternativeList` and `RegistryTherapeuticAlternativeList`). They were declared
+  but never returned, so no response changes.
+
 ## [3.6.0] - 2026-12-10
 
 Additive only: no field, operation or tool was removed or renamed, and every published SDK

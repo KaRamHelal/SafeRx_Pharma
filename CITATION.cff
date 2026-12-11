@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "SafeRx Enterprise API & SDKs"
 message: "If you reference the SafeRx Enterprise API contract, safety schema, or signed SDKs in research or clinical informatics documentation, please cite this repository."
 type: software
-version: "3.6.0"
-date-released: "2026-12-10"
+version: "3.7.0"
+date-released: "2026-12-11"
 authors:
   - family-names: "Helal"
     given-names: "Karam"
