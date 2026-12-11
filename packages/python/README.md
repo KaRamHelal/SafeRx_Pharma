@@ -11,6 +11,8 @@ pip install saferx-pharma
 
 ```python
 import os
+import uuid
+
 from saferx_pharma import SafeRxClient
 
 client = SafeRxClient(
@@ -24,7 +26,7 @@ result = client.enterprise_safety_check(
         "medications": [{"input_text": "Augmentin 1g"}],
         "requested_domains": ["ddi"],
     },
-    idempotency_key="safety-check-001",
+    idempotency_key=str(uuid.uuid4()),  # new request = new key
 )
 ```
 

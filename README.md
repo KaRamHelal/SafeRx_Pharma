@@ -73,10 +73,14 @@ All three official clients are deterministically generated from [`openapi/enterp
 
 ## Quickstart
 
+Use a fresh idempotency key for each new request; a retry of the *same* request must reuse its key. Reusing a key with a different body is refused with `409 quota.idempotency.conflict`.
+
 ### Python
 
 ```python
 import os
+import uuid
+
 from saferx_pharma import SafeRxClient
 
 client = SafeRxClient(
@@ -95,13 +99,13 @@ result = client.enterprise_safety_check(
             },
             {
                 "client_medication_id": "current-1",
-                "sfrx_id": "SRX-101-000042",
+                "input_text": "Aspirin 81 mg tablet",
                 "role": "current_medication",
             },
         ],
         "requested_domains": ["ddi"],
     },
-    idempotency_key="example-safety-check-0001",
+    idempotency_key=str(uuid.uuid4()),  # new request = new key; a retry of the SAME request reuses its key
 )
 print(result["outcome"], result["review"]["required"])
 ```
@@ -122,11 +126,11 @@ const result = await client.request("enterprise_safety_check", {
     locale: "en",
     medications: [
       { client_medication_id: "rx-line-1", input_text: "Warfarin 5 mg tablet", role: "target_medication" },
-      { client_medication_id: "current-1", sfrx_id: "SRX-101-000042", role: "current_medication" },
+      { client_medication_id: "current-1", input_text: "Aspirin 81 mg tablet", role: "current_medication" },
     ],
     requested_domains: ["ddi"],
   },
-  idempotencyKey: "example-safety-check-0001",
+  idempotencyKey: crypto.randomUUID(), // new request = new key; a retry of the SAME request reuses its key
 });
 ```
 
@@ -151,11 +155,11 @@ var result = await client.RequestAsync(
         locale = "en",
         medications = new object[] {
             new { client_medication_id = "rx-line-1", input_text = "Warfarin 5 mg tablet", role = "target_medication" },
-            new { client_medication_id = "current-1", sfrx_id = "SRX-101-000042", role = "current_medication" }
+            new { client_medication_id = "current-1", input_text = "Aspirin 81 mg tablet", role = "current_medication" }
         },
         requested_domains = new[] { "ddi" }
     },
-    idempotencyKey: "example-safety-check-0001"
+    idempotencyKey: Guid.NewGuid().ToString() // new request = new key; a retry of the SAME request reuses its key
 );
 ```
 

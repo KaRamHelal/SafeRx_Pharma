@@ -18,6 +18,8 @@ pip install saferx-pharma==3.7.0
 
 ```python
 import os
+import uuid
+
 from saferx_pharma import MultipartFile, SafeRxClient, SafeRxProblemDetailsError
 
 client = SafeRxClient(
@@ -33,7 +35,7 @@ result = client.enterprise_safety_check(
         "medications": [{"input_text": "Augmentin 1g"}],
         "requested_domains": ["ddi"],
     },
-    idempotency_key="safety-check-001",
+    idempotency_key=str(uuid.uuid4()),  # new request = new key
 )
 ```
 
@@ -53,16 +55,19 @@ to `client.request(operation_id, ...)`). Supported keyword arguments:
 - `idempotency_key` (`str | None`): sent as `Idempotency-Key`; required for
   `enterprise_safety_check`, `enterprise_erx_safety_check`,
   `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`, and
-  reused across the client's bounded retry loop.
+  reused across the client's bounded retry loop. Generate a new key for each logical
+  request (`uuid.uuid4()`); a retry of the *same* request must reuse its key.
 
 ```python
 # Query parameters
 matches = client.enterprise_registry_search(query={"q": "Augmentin", "limit": 5})
 
-# Path parameters
-detail = client.enterprise_registry_product_detail(
-    path_params={"sfrx_id": "SRX-101-000042"},
+# Path parameters: resolve first, then use the returned sfrx_id
+resolved = client.enterprise_registry_resolve(
+    body={"locale": "en", "medications": [{"input_text": "amoxicillin 500mg"}]},
 )
+sfrx_id = resolved["items"][0]["candidates"][0]["sfrx_id"]
+detail = client.enterprise_registry_product_detail(path_params={"sfrx_id": sfrx_id})
 
 # Multipart OCR upload
 with open("prescription.jpg", "rb") as fh:
@@ -71,7 +76,7 @@ with open("prescription.jpg", "rb") as fh:
             "file": MultipartFile("prescription.jpg", fh.read(), "image/jpeg"),
             "pipeline_profile": "auto",
         },
-        idempotency_key="ocr-upload-001",
+        idempotency_key=str(uuid.uuid4()),
     )
 ```
 
@@ -87,7 +92,7 @@ Non-success responses raise `SafeRxProblemDetailsError` (subclass of
 
 ```python
 try:
-    result = client.enterprise_safety_check(body=payload, idempotency_key="chk-001")
+    result = client.enterprise_safety_check(body=payload, idempotency_key=str(uuid.uuid4()))
 except SafeRxProblemDetailsError as exc:
     print(exc.status, exc.request_id, exc.problem.get("code"))
 ```

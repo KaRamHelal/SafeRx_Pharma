@@ -37,6 +37,7 @@ pip install saferx-pharma
 
 ```python
 import os
+import uuid
 
 from saferx_pharma import SafeRxClient
 
@@ -51,9 +52,11 @@ result = client.enterprise_safety_check(
         "medications": [{"input_text": "Augmentin 1g"}],
         "requested_domains": ["ddi", "food_interactions"],
     },
-    idempotency_key="integration-check-001",
+    idempotency_key=str(uuid.uuid4()),  # new request = new key
 )
 ```
+
+Use a fresh idempotency key for each new request; a retry of the *same* request must reuse its key.
 
 ## 3. Read the bounded result
 

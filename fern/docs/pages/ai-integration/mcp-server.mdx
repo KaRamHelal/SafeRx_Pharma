@@ -88,7 +88,7 @@ the REST [`enterprise_safety_check`](/api-reference) operation.
     { "input_text": "amoxicillin" }
   ],
   "requested_domains": ["ddi", "allergy"],
-  "idempotency_key": "mcp-example-1"
+  "idempotency_key": "<unique key per request>"
 }
 ```
 
@@ -187,7 +187,7 @@ and cannot enumerate the registry.
 
 ```json title="Input"
 {
-  "sfrx_id": "SRX-101-000042",
+  "sfrx_id": "SRX-101-000043",
   "locale": "en",
   "limit": 5
 }
@@ -204,7 +204,7 @@ same subgroup then `T3` same wider class, with the same route and number of ingr
 
 ```json title="Input"
 {
-  "sfrx_id": "SRX-101-000042",
+  "sfrx_id": "SRX-101-000043",
   "locale": "en",
   "limit": 5
 }
@@ -242,7 +242,7 @@ results are deleted 90 days after upload (see
 {
   "image_base64": "<base64 JPEG>",
   "mime_type": "image/jpeg",
-  "idempotency_key": "mcp-ocr-example-1"
+  "idempotency_key": "<unique key per request>"
 }
 ```
 

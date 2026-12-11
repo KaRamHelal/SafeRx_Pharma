@@ -27,7 +27,7 @@ var result = await client.RequestAsync(
         medications = new[] { new { input_text = "Augmentin 1g" } },
         requested_domains = new[] { "ddi" }
     },
-    idempotencyKey: "safety-check-001"
+    idempotencyKey: Guid.NewGuid().ToString() // new request = new key
 );
 ```
 

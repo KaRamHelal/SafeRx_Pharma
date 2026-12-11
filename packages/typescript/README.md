@@ -24,7 +24,7 @@ const result = await client.request("enterprise_safety_check", {
     medications: [{ input_text: "Augmentin 1g" }],
     requested_domains: ["ddi"],
   },
-  idempotencyKey: "safety-check-001",
+  idempotencyKey: crypto.randomUUID(), // new request = new key
 });
 ```
 

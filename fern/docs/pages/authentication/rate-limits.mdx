@@ -139,8 +139,9 @@ require `Idempotency-Key`. The key identifies the request together with its body
 | Same key, different body | `409` with code `quota.idempotency.conflict`. |
 | Same key, original completed but its response was too large to store (over 256 KiB) | The work runs again, is not charged twice, and the response carries `X-SafeRx-Idempotent-Replay: re-executed`. |
 
-A new key means a new logical operation; don't generate a fresh key on every
-retry attempt. The official SDKs reuse the key across their retry loop.
+A new key means a new logical operation: generate a unique key per logical request
+(for example a UUID), and reuse it only when retrying that same request. Don't
+generate a fresh key on every retry attempt. The official SDKs reuse the key across their retry loop.
 
 ## Pagination
 
@@ -155,3 +156,9 @@ bounded page, sized by `limit` (max 20).
 Every response and error carries a `request_id`. Include it when contacting
 support about a specific request — it's the fastest way to locate what
 happened server-side for that exact call.
+
+## Response headers
+
+Every response also carries an `X-SafeRx-Watermark` header (value prefix `wm_`). It is
+an opaque per-response attribution watermark: ignore it, and do not parse it or rely on
+its format, which may change without notice.

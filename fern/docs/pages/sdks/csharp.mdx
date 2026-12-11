@@ -37,7 +37,7 @@ var result = await client.RequestAsync(
         medications = new[] { new { input_text = "Augmentin 1g" } },
         requested_domains = new[] { "ddi" },
     },
-    idempotencyKey: "safety-check-001"
+    idempotencyKey: Guid.NewGuid().ToString() // new request = new key
 );
 ```
 
@@ -68,6 +68,8 @@ Task<JsonElement> RequestAsync(
 - `idempotencyKey`: sent as `Idempotency-Key`; required for
   `enterprise_safety_check`, `enterprise_erx_safety_check`,
   `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
+  Generate a new key for each logical request (`Guid.NewGuid()`); a retry of the *same*
+  request must reuse its key.
 - `cancellationToken`: cancels in-flight HTTP calls and retry waits.
 
 ```csharp
@@ -92,7 +94,7 @@ string qs = SafeRxClient.CanonicalQuery(new Dictionary<string, object>
 // Path parameters
 var detail = await client.RequestAsync(
     "enterprise_registry_product_detail",
-    pathParams: new Dictionary<string, string> { ["sfrx_id"] = "SRX-101-000042" }
+    pathParams: new Dictionary<string, string> { ["sfrx_id"] = "SRX-101-000043" } // an sfrx_id returned by enterprise_registry_resolve
 );
 
 // Multipart OCR upload
@@ -103,7 +105,7 @@ var created = await client.RequestAsync(
         ["file"] = new MultipartFilePart("prescription.jpg", imageBytes, "image/jpeg"),
         ["pipeline_profile"] = "auto",
     },
-    idempotencyKey: "ocr-upload-001"
+    idempotencyKey: Guid.NewGuid().ToString()
 );
 ```
 
@@ -118,7 +120,7 @@ try
     var check = await client.RequestAsync(
         "enterprise_safety_check",
         body: payload,
-        idempotencyKey: "chk-001"
+        idempotencyKey: Guid.NewGuid().ToString()
     );
 }
 catch (SafeRxProblemDetailsException ex)

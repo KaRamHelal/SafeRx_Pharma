@@ -1593,3 +1593,22 @@ def test_3_7_0_resolve_echo_alternatives_trim_and_mcp_result_wording() -> None:
     assert "compact JSON" in doc and "readOnlyHint: false" in doc
     assert "OAuth/OIDC is the preferred" not in doc and "OIDC" not in doc
     assert "- Methods:" not in doc and "stdio server" in doc
+
+
+def test_3_7_0_docs_blackbox_fixes_stay_fixed() -> None:
+    import re
+
+    pages = ROOT / "fern/docs/pages"
+    docs = [ROOT / "README.md", *ROOT.glob("packages/*/README.md"), *pages.rglob("*.mdx")]
+    # The signing guide hashes fixed example bytes (digest asserted elsewhere), so it keeps its literal.
+    docs = [d for d in docs if d.name != "changelog.mdx" and d != pages / "authentication/overview.mdx"]
+    # The opaque attribution watermark header is documented where response headers are.
+    assert "X-SafeRx-Watermark" in (pages / "authentication/rate-limits.mdx").read_text()
+    # SRX-101-000042 does not exist in production; docs must not use it as a product id.
+    # Docs code blocks never hard-code an idempotency key: a fixed key conflicts the moment
+    # a second request (or an edited body) reuses it.
+    literal = re.compile(r"""(?:idempotency_key\s*[=:]\s*|idempotencyKey\s*[=:]\s*|"idempotency_key":\s*)"(?!<)[^"]*\"""")
+    for doc in docs:
+        text = doc.read_text()
+        assert "SRX-101-000042" not in text, doc
+        assert not literal.search(text), (doc, literal.search(text).group(0))
