@@ -25,9 +25,14 @@ empty response as correct, not as an error.
 ## Authentication
 
 The hosted MCP is reached through the same gateway as the REST API. There is no
-anonymous access. It accepts two kinds of key, each with the `mcp_standard`
-entitlement (the self-service `enterprise_free` plan includes it):
+anonymous access. It accepts three credentials, each resolving to an organization whose plan has
+the `mcp_standard` entitlement (the self-service `enterprise_free` plan includes it):
 
+- **OAuth sign-in (no key).** An MCP client that supports OAuth 2.1 with dynamic client
+  registration signs a person in with a SafeRx account and sends the access token as
+  `Authorization: Bearer <token>`. The account must belong to an organization with an active
+  Enterprise plan that includes the MCP; the call is counted against that organization like a
+  key's. See [OAuth sign-in](#oauth-sign-in).
 - **MCP key (recommended for AI tools).** In the Partner Portal, on the Keys page, choose
   "MCP key (for AI tools)". An MCP key works on this endpoint only and is sent as a
   static bearer token: `Authorization: Bearer <key>` (the scheme is case-insensitive;
@@ -43,7 +48,7 @@ An MCP key never works on the REST API: a signed REST request with an MCP key is
 with `403 API_KEY_NOT_ENTITLED`, and a bearer REST request with `401 API_KEY_REQUIRED`. A standard key sent as a
 bearer token is refused with `401 API_KEY_PRESENTATION_NOT_ALLOWED`; sign it instead. Every
 `401` from the MCP endpoint carries `WWW-Authenticate: Bearer`. A revoked key is refused
-with `403 API_KEY_DENIED`.
+with `403 API_KEY_DENIED`. An OAuth token never works on the REST API (`401 API_KEY_REQUIRED`).
 
 The whole endpoint is gated on the entitlement at the gateway: a key without
 `mcp_standard` is denied with `403 API_KEY_NOT_ENTITLED` for every JSON-RPC
@@ -57,6 +62,50 @@ key per tool, and revoke it from the console if it is exposed. Requests are rate
 key and per network. Use MCP keys only from local developer tools or backend services, never
 from browser or mobile clients.
 </Warning>
+
+### OAuth sign-in
+
+OAuth 2.1 is supported on this endpoint only. To connect, give an OAuth-capable client the server
+URL; for the person's steps see [Connect an AI tool](/guides/ai-integration/connect-an-ai-tool).
+For client authors, the flow is standard discovery:
+
+1. A call with no credential is answered `401` with
+   `WWW-Authenticate: Bearer resource_metadata="https://saferx.online/.well-known/oauth-protected-resource/api/enterprise-mcp/v1/mcp", scope="mcp:connect offline_access"`.
+   When a credential was sent and refused, `error="invalid_token"` is added
+   ([RFC 6750](https://www.rfc-editor.org/rfc/rfc6750)).
+2. The protected-resource metadata ([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)), also
+   served at `https://saferx.online/.well-known/oauth-protected-resource`, names the resource (this
+   endpoint), the authorization server `https://saferx.online/realms/saferx`, the bearer method
+   (`header`) and the scopes `mcp:connect` and `offline_access`.
+3. The authorization server publishes its metadata
+   ([RFC 8414](https://www.rfc-editor.org/rfc/rfc8414), also at
+   `/realms/saferx/.well-known/openid-configuration`). Public clients authenticate with `none`
+   and PKCE `S256` is required.
+4. A client registers itself by dynamic client registration
+   ([RFC 7591](https://www.rfc-editor.org/rfc/rfc7591)). Registration is open only for allowlisted
+   redirect addresses (the callbacks of supported MCP hosts and loopback addresses for local
+   tools); any other redirect is refused.
+5. The client runs the authorization-code flow with PKCE `S256`, requesting `mcp:connect`
+   (required) and `offline_access`, and the person signs in and approves.
+6. Access tokens are short-lived and refreshed with the refresh token; refresh tokens rotate on
+   every use. A connection lasts up to 30 days when the client requested `offline_access`.
+
+The person ends a connection under "Connected AI apps" on their SafeRx account page, or by
+changing their password; access ends within a few minutes.
+
+## Errors on the MCP endpoint
+
+| Status | Code | Meaning |
+|---|---|---|
+| `401` | `API_KEY_REQUIRED` | No credential was sent. |
+| `401` | `API_KEY_INVALID` | A bearer value that is neither an OAuth token nor a key, or a malformed or duplicated `Authorization` header. |
+| `401` | `mcp.token_invalid` | An OAuth access token was refused: expired, malformed, not issued for this endpoint, missing the `mcp:connect` scope, or the account's email is unverified. The challenge carries `error="invalid_token"`; refresh the token, then run the authorization flow again. |
+| `401` | `API_KEY_PRESENTATION_NOT_ALLOWED` | A standard key was sent as a bearer token. |
+| `403` | `mcp.no_organization` | A valid sign-in whose account has no SafeRx organization. The `detail` links to `https://saferx.online/partner-portal/self-serve/signup`; hosts show it as a tool error. |
+| `403` | `API_KEY_NOT_ENTITLED` | The plan does not include the MCP. |
+| `403` | `API_KEY_EXPIRED`, `API_KEY_DENIED` | A key expired or was revoked, or the organization is suspended (also for an OAuth sign-in, on the next call). |
+
+Error bodies are RFC 9457 problem documents with a top-level `code`.
 
 ## The ten tools
 
@@ -349,7 +398,7 @@ field paths, never their values. Apply the same bounded-retry and
 
 ## Client configuration
 
-Point any MCP-Streamable-HTTP-capable client at the endpoint above with an MCP key, and
+Point any MCP-Streamable-HTTP-capable client at the endpoint above, signing in with OAuth or using an MCP key, and
 connect it as described in [Connect an AI tool](/guides/ai-integration/connect-an-ai-tool). There is no
 local or stdio server to run; the hosted endpoint above is the only SafeRx MCP. A client that cannot
 send a bearer header can sign every request with a standard key instead; keep the key and its

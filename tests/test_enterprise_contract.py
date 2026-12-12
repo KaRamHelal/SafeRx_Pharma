@@ -1637,3 +1637,17 @@ def test_3_8_0_mcp_keys_and_bearer_are_documented() -> None:
     # The server is stateless: GET shares the authentication rules but is not a call method.
     assert "`GET` behaves the same" not in doc and "`GET` uses the same" in doc
     assert "anthropic-beta: mcp-client-2025-11-20" in guide and "mcp_toolset" in guide
+
+
+def test_3_9_0_mcp_oauth_is_documented() -> None:
+    pages = ROOT / "fern/docs/pages"
+    doc = (pages / "ai-integration/mcp-server.mdx").read_text()
+    for needle in ("resource_metadata", "mcp:connect", "offline_access", "S256",
+                   "mcp.token_invalid", "mcp.no_organization", "https://saferx.online/realms/saferx",
+                   "error=\"invalid_token\""):
+        assert needle in doc
+    guide = (pages / "ai-integration/connect-ai-tools.mdx").read_text()
+    assert "Sign in with OAuth" in guide and "Connected AI apps" in guide
+    # No tool is claimed as verified until its connector test has passed.
+    for host in ("claude.ai", "ChatGPT", "Cursor"):
+        assert host not in guide.split("## Connect with an MCP key")[0]

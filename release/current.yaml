@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.11.3
-release_version: 3.8.0
+release_id: enterprise-v1-2026.12.12.1
+release_version: 3.9.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.8.0
-  typescript: saferx-pharma-sdk@3.8.0
-  csharp: SafeRx==3.8.0
+  python: saferx-pharma==3.9.0
+  typescript: saferx-pharma-sdk@3.9.0
+  csharp: SafeRx==3.9.0
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,19 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    3.9.0 -- OAuth 2.1 on the hosted MCP endpoint. An MCP client that supports OAuth 2.1 with
+    dynamic client registration can connect with no key: an unauthenticated call answers 401 with
+    WWW-Authenticate: Bearer resource_metadata=..., scope="mcp:connect offline_access"; the client
+    follows the RFC 9728 protected-resource metadata to the authorization server
+    (https://saferx.online/realms/saferx), registers itself (redirect addresses are allowlisted),
+    and signs the person in with PKCE S256. The person signs in with a SafeRx account that belongs
+    to an organization whose active plan includes the MCP; the connection lasts up to 30 days and
+    is refreshable, and the person ends it under "Connected AI apps" on the SafeRx account page.
+    New refusals on the MCP endpoint: 401 mcp.token_invalid (with error="invalid_token") and
+    403 mcp.no_organization. An OAuth token is refused on the REST API. MCP keys and signed
+    requests are unchanged. Documentation only: no operation added (23), no SDK or hosted MCP
+    tool change. Per-host connector steps are not published until each host is verified.
   - >-
     3.8.0 -- hosted MCP keys. A developer can create an "MCP key (for AI tools)" in the
     Partner Portal. It works only on the hosted MCP endpoint, where it is sent as

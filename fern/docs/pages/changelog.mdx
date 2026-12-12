@@ -15,6 +15,39 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [3.9.0] - 2026-12-12
+
+Additive: the hosted MCP supports OAuth 2.1 sign-in, so an AI tool can connect with a SafeRx
+account instead of a key. No operation is added (the table stays at 23), the ten MCP tools are
+unchanged, MCP keys and signed requests work as before, and installed SDKs keep working unchanged.
+
+### Added
+- **OAuth 2.1 on the hosted MCP.** MCP clients that support OAuth 2.1 with dynamic client
+  registration discover the server from the `401` challenge
+  (`WWW-Authenticate: Bearer resource_metadata=..., scope="mcp:connect offline_access"`) and the
+  RFC 9728 protected-resource metadata, register themselves (allowlisted redirect addresses only),
+  and sign the person in with PKCE `S256`, requesting the `mcp:connect` and `offline_access`
+  scopes. The authorization server is `https://saferx.online/realms/saferx`. A connection is
+  refreshable and lasts up to 30 days.
+- **Who can sign in.** A SafeRx account that belongs to an organization with an active Enterprise
+  plan that includes the MCP; calls count against that organization's plan, quotas and rate limits.
+  An account with no organization is refused with `403 mcp.no_organization`, whose text links to the
+  sign-up page.
+- **New refusals.** `401 mcp.token_invalid` for an OAuth access token that is expired, malformed
+  or not issued for this endpoint; the challenge adds `error="invalid_token"`. An OAuth token is
+  refused on the REST API.
+- **Revoking access.** A person ends a connection under "Connected AI apps" on the SafeRx account
+  page; changing the password ends every connection.
+
+### Documentation
+- "Connect an AI tool" starts with the OAuth path, described for any MCP client that supports it
+  (add the server URL as a custom connector, sign in, approve); the MCP-key guides are unchanged.
+  Per-tool OAuth steps are added as each tool is verified.
+- The MCP Server guide documents the three credentials, the OAuth discovery flow and the error
+  responses of the endpoint.
+- **SDK release `3.9.0`** (`saferx-pharma==3.9.0`, `saferx-pharma-sdk@3.9.0`,
+  `SafeRx==3.9.0`): version strings only.
+
 ## [3.8.0] - 2026-12-11
 
 Additive: the hosted MCP accepts a dedicated MCP key as a bearer token. No operation is added

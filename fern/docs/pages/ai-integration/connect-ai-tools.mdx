@@ -1,11 +1,54 @@
 ---
 title: Connect an AI tool
-subtitle: Use the hosted MCP with Codex, Claude and the OpenAI API
+subtitle: Sign in with OAuth, or use an MCP key with Codex, Claude and the OpenAI API
 ---
 
-Connect an AI tool to the [hosted SafeRx MCP](/guides/ai-integration/mcp-server) with an MCP key.
+Connect an AI tool to the [hosted SafeRx MCP](/guides/ai-integration/mcp-server) in one of two
+ways: sign in with your SafeRx account (OAuth, no key to create or store), or use an MCP key.
+Use OAuth where your tool supports it; use a key for scripts, servers and tools that cannot open
+a browser.
 
-## Create an MCP key
+## Sign in with OAuth (no key)
+
+Any MCP client that supports OAuth 2.1 with dynamic client registration can connect without a key.
+
+1. In your tool, add a custom MCP connector (or remote MCP server) and give it the server URL:
+   `https://saferx.online/api/enterprise-mcp/v1/mcp`. Leave any key, token or header field empty.
+2. The tool opens a SafeRx sign-in page in your browser. Sign in with your SafeRx account.
+3. Review the consent page and approve. The tool is connected.
+
+You need a SafeRx account that belongs to an organization with an active Enterprise plan that
+includes the MCP. The self-service `enterprise_free` plan includes it; create the organization at
+[saferx.online/partner-portal/self-serve/signup](https://saferx.online/partner-portal/self-serve/signup)
+if you do not have one. Calls count against that organization's plan, quotas and rate limits,
+exactly like a key's.
+
+A connection lasts up to 30 days and refreshes on its own, so you are not asked to sign in again
+during that time. After 30 days, or after you change your password, approve the connection again.
+
+How it works, for client authors: an unauthenticated call is answered `401` with a
+`WWW-Authenticate` header that points to the protected-resource metadata
+([RFC 9728](https://www.rfc-editor.org/rfc/rfc9728)); the metadata names the authorization server
+`https://saferx.online/realms/saferx`; the client registers itself
+([RFC 7591](https://www.rfc-editor.org/rfc/rfc7591), for allowlisted redirect addresses only) and
+runs the authorization-code flow with PKCE `S256`, requesting the `mcp:connect` and
+`offline_access` scopes. See [MCP Server](/guides/ai-integration/mcp-server#oauth-sign-in).
+
+<Note>
+OAuth works on the hosted MCP endpoint only. The REST API still requires a signed request with a
+key, and an OAuth token is refused there. Step-by-step instructions for individual tools are added
+here as each one is verified; if your tool does not connect, use an MCP key below.
+</Note>
+
+### Disconnect an app
+
+Open your SafeRx account page and go to "Connected AI apps". Remove an app there and it can no
+longer refresh its access; access it already holds ends within a few minutes. Changing your
+password ends every connection.
+
+## Connect with an MCP key
+
+### Create an MCP key
 
 1. Sign in to the Partner Portal (see [Developer access](/api-reference/authentication/developer-portal)) and open the Keys page.
 2. Choose "MCP key (for AI tools)" and create it. The key is shown once.
@@ -21,7 +64,7 @@ and per network. Use MCP keys only from local developer tools or backend service
 browser or mobile clients.
 </Warning>
 
-## Codex CLI
+### Codex CLI
 
 Add a server to `~/.codex/config.toml`:
 
@@ -31,7 +74,7 @@ url = "https://saferx.online/api/enterprise-mcp/v1/mcp"
 bearer_token_env_var = "SAFERX_MCP_KEY"
 ```
 
-## Claude Code
+### Claude Code
 
 ```bash
 claude mcp add --transport http saferx https://saferx.online/api/enterprise-mcp/v1/mcp --header "Authorization: Bearer $SAFERX_MCP_KEY"
@@ -40,7 +83,7 @@ claude mcp add --transport http saferx https://saferx.online/api/enterprise-mcp/
 Your shell expands `$SAFERX_MCP_KEY` into your local Claude config; never pair it with
 `--scope project`. For a shared `.mcp.json`, use `"Authorization": "Bearer ${SAFERX_MCP_KEY}"`.
 
-## Claude API MCP connector
+### Claude API MCP connector
 
 Send the header `anthropic-beta: mcp-client-2025-11-20`, add the server to `mcp_servers`, and
 enable it in `tools`:
@@ -64,7 +107,7 @@ enable it in `tools`:
 `authorization_token` takes the raw key. Check Anthropic's MCP connector documentation for the
 current beta header.
 
-## OpenAI Responses API
+### OpenAI Responses API
 
 Add a tool to the `tools` list of your request:
 
@@ -90,10 +133,14 @@ For anything beyond these entries, see the client's own MCP documentation.
 | Status | Code | Meaning |
 |---|---|---|
 | `401` | `API_KEY_PRESENTATION_NOT_ALLOWED` | A standard key was sent as a bearer token. Use an MCP key, or sign the request. |
-| `401` | `API_KEY_REQUIRED` | No key was sent. |
+| `401` | `API_KEY_REQUIRED` | No credential was sent. |
 | `401` | `API_KEY_INVALID` | The key is not recognized, or the `Authorization` header is malformed or duplicated. |
+| `401` | `mcp.token_invalid` | An OAuth access token was refused (expired, malformed or not issued for this server). A client that supports OAuth refreshes it, then asks you to sign in again. |
+| `403` | `mcp.no_organization` | You signed in, but your account has no SafeRx organization. The error text links to the sign-up page; create an organization, then reconnect. |
 | `403` | `API_KEY_NOT_ENTITLED` | The key's plan does not include the MCP. |
 | `403` | `API_KEY_EXPIRED` | The key has expired. Create or rotate it in the Partner Portal. |
 | `403` | `API_KEY_DENIED` | The key is revoked. Create a new one in the Partner Portal. |
 
-Every `401` from the MCP endpoint carries `WWW-Authenticate: Bearer`.
+Every `401` from the MCP endpoint carries `WWW-Authenticate: Bearer` with the OAuth discovery
+pointer and the scope (`resource_metadata=...`, `scope="mcp:connect offline_access"`); a refused
+credential adds `error="invalid_token"`.

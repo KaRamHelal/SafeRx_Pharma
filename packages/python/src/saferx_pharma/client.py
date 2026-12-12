@@ -29,7 +29,7 @@ RETRY_BACKOFF_BASE_SECONDS = 0.1
 RETRY_BACKOFF_MAX_SECONDS = 2.0
 CLIENT_KIND = "python_sdk"
 SDK_LANGUAGE = "python"
-SDK_VERSION = "3.8.0"
+SDK_VERSION = "3.9.0"
 
 _SSE_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_events"})
 _NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_review"})

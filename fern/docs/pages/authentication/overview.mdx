@@ -9,9 +9,11 @@ key as the signing secret. There is no separate "signing secret" distinct
 from the API key -- the key you were issued is used directly as the HMAC key.
 
 <Note>
-The hosted MCP endpoint also accepts an MCP key as `Authorization: Bearer <key>`; see
-[MCP Server](/guides/ai-integration/mcp-server#authentication). The REST API accepts only the
-signed request described here.
+The hosted MCP endpoint also accepts an MCP key as `Authorization: Bearer <key>`, and OAuth 2.1
+sign-in with a SafeRx account (no key); see
+[MCP Server](/guides/ai-integration/mcp-server#authentication). OAuth applies to the hosted MCP
+endpoint only: the REST API accepts only the signed request described here, and an OAuth token is
+refused there (`401 API_KEY_REQUIRED`).
 </Note>
 
 ## Required headers
