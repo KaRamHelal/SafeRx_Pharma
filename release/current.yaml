@@ -47,8 +47,8 @@ notes:
     is refreshable, and the person ends it under "Connected AI apps" on the SafeRx account page.
     New refusals on the MCP endpoint: 401 mcp.token_invalid (with error="invalid_token") and
     403 mcp.no_organization. An OAuth token is refused on the REST API. MCP keys and signed
-    requests are unchanged. Documentation only: no operation added (23), no SDK or hosted MCP
-    tool change. Per-host connector steps are not published until each host is verified.
+    requests are unchanged. Additive on the hosted MCP; no REST operation added (23), no SDK or
+    MCP tool change. Per-host connector steps are not published until each host is verified.
   - >-
     3.8.0 -- hosted MCP keys. A developer can create an "MCP key (for AI tools)" in the
     Partner Portal. It works only on the hosted MCP endpoint, where it is sent as
