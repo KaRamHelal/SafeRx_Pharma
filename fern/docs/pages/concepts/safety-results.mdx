@@ -166,6 +166,7 @@ Some cases are easy to misread as "checked, clear", so they are reported as not 
 
 - **Partial coverage.** A domain with findings for some medicines but no data for the others is `unmapped` with reason `partial_coverage`. Its findings are still listed.
 - **No allergies declared.** `allergy` is `not_enough_context` with `missing_context: ["allergy_state_unknown"]`. Send `allergy_state: "confirmed_none"` when the patient has no known allergies.
+- **An allergy that could not be matched** (since 2026-12-12). When at least one allergy you sent does not match a known allergen, `allergy` is `not_enough_context` with `missing_context: ["allergies_unresolved"]`, even if the other allergies were compared. Findings for the allergies that did match are still listed. Check the spelling, or send the generic name or drug class.
 - **No dose context.** `clinical_dose` with no age, weight or other patient context, and nothing to match, is `not_enough_context` with `missing_context: ["dose_context_missing"]`.
 
 Each domain also carries `name`, `finding_count` and the database `release_id` it used.
