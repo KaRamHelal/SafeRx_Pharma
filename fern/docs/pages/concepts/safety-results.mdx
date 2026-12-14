@@ -207,7 +207,12 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 
 - `patient_context` is `{status: applied|none, applied_fields}`. It names the fields that
   were used, never their values. See [Patient context](/api-reference/core-concepts/patient-context).
-- `release` gives the safety and registry snapshot ids used.
+- `release.safety_snapshot_id` identifies the safety data used for this check.
+  `release.registry_snapshot_id` identifies the registry that resolved the medications.
+  The safety capabilities response gives the registry snapshot used to build the
+  safety data. A newer registry can serve lookups before the next safety release,
+  so the two registry IDs can differ. For a stored check, use its own `release`
+  fields when recording which snapshots were used.
 - `disclaimer` is the bilingual educational boundary. Show it with every result.
 - `erx` (eRx checks only) lists each prescription line with its `medication_ref`,
   `sfrx_id` and `status`.
