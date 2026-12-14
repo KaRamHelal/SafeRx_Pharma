@@ -30,9 +30,9 @@ EXPECTED_AVAILABLE_OPERATION_IDS = {
     "enterprise_registry_search",
     "enterprise_registry_resolve",
     "enterprise_registry_product_detail",
-    # 3.5.0 (2026-12-10): two alternatives lists, generic equivalents and therapeutic peers.
-    "enterprise_registry_alternatives",
-    "enterprise_registry_therapeutic_alternatives",
+    # 4.0.0: separate lists, generic equivalents and therapeutic peers.
+    "enterprise_registry_generic_equivalents",
+    "enterprise_registry_therapeutic_peers",
     "enterprise_registry_ingredients",
     "enterprise_safety_capabilities",
     "enterprise_safety_check",

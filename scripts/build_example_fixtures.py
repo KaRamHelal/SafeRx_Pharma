@@ -69,8 +69,8 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
         "enterprise_registry_search",
         "enterprise_registry_resolve",
         "enterprise_registry_product_detail",
-        "enterprise_registry_alternatives",
-        "enterprise_registry_therapeutic_alternatives",
+        "enterprise_registry_generic_equivalents",
+        "enterprise_registry_therapeutic_peers",
         "enterprise_registry_ingredients",
         "enterprise_safety_check",
         "enterprise_safety_check_read",
@@ -104,8 +104,8 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
                 "enterprise_registry_search",
                 "enterprise_registry_resolve",
                 "enterprise_registry_product_detail",
-                "enterprise_registry_alternatives",
-                "enterprise_registry_therapeutic_alternatives",
+                "enterprise_registry_generic_equivalents",
+                "enterprise_registry_therapeutic_peers",
                 "enterprise_registry_ingredients",
             ],
             "status": "implemented",
@@ -287,8 +287,8 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
             },
             "idempotency_required": False,
             "method": "GET",
-            "operation_id": "enterprise_registry_alternatives",
-            "path": "/api/enterprise/v1/registry/products/{sfrx_id}/alternatives",
+            "operation_id": "enterprise_registry_generic_equivalents",
+            "path": "/api/enterprise/v1/registry/products/{sfrx_id}/generic-equivalents",
         },
         {
             "capability_ref": "registry",
@@ -301,8 +301,8 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
             },
             "idempotency_required": False,
             "method": "GET",
-            "operation_id": "enterprise_registry_therapeutic_alternatives",
-            "path": "/api/enterprise/v1/registry/products/{sfrx_id}/therapeutic-alternatives",
+            "operation_id": "enterprise_registry_therapeutic_peers",
+            "path": "/api/enterprise/v1/registry/products/{sfrx_id}/therapeutic-peers",
         },
         {
             "capability_ref": "registry",
@@ -739,12 +739,12 @@ def build() -> dict[str, dict[str, Any]]:
         return item
 
     amoxicillin = {"en": "Amoxicillin", "ar": "أموكسيسيلين"}
-    examples["enterprise_registry_alternatives"] = {
+    examples["enterprise_registry_generic_equivalents"] = {
         "request": {"path_params": {"sfrx_id": "SRX-101-000042"}, "query_params": {"limit": 10}},
         "response": {
             **envelope(),
             "display_obligations": DISPLAY_OBLIGATIONS,
-            "alternative_source": "registry_generic_component",
+            "equivalent_source": "registry_generic_component",
             "items": [
                 alternative("SRX-101-000077", {"en": "Amoxil 500mg Capsule", "ar": "اموكسيل 500 مجم كبسولة"},
                             amoxicillin, "500mg", LOCALIZED_CAPSULE, "T0",
@@ -757,12 +757,13 @@ def build() -> dict[str, dict[str, Any]]:
         },
     }
 
-    examples["enterprise_registry_therapeutic_alternatives"] = {
+    examples["enterprise_registry_therapeutic_peers"] = {
         "request": {"path_params": {"sfrx_id": "SRX-101-000042"}, "query_params": {"limit": 10}},
         "response": {
             **envelope(),
             "display_obligations": DISPLAY_OBLIGATIONS,
-            "alternative_source": "registry_medication_grouping",
+            "status": "available",
+            "peer_source": "registry_medication_grouping",
             "items": [
                 alternative("SRX-101-000090", {"en": "Ampicillin 500mg Capsule", "ar": "أمبيسيلين 500 مجم كبسولة"},
                             {"en": "Ampicillin", "ar": "أمبيسيلين"}, "500mg", LOCALIZED_CAPSULE, "T2", None),
@@ -875,6 +876,8 @@ def build() -> dict[str, dict[str, Any]]:
             "patient_context": {"status": "none", "applied_fields": []},
             # 3.5.0: optional; outside outcome, blocked, findings and review.
             "duplicate_therapy": {
+                "duplicate_scope": "generic_duplicates",
+                "unevaluated_products": [],
                 "status": "evaluated",
                 "findings": [],
                 "provenance": {"registry_snapshot_id": "registry-2026-10-26",
@@ -1091,7 +1094,7 @@ def build() -> dict[str, dict[str, Any]]:
                         "display_name": {"en": "Amoxil 500mg Capsule", "ar": "اموكسيل 500 مجم كبسولة"},
                         "generic": {"en": "Amoxicillin", "ar": "أموكسيسيلين"},
                         "final_score": 0.95,
-                        "selection_reason": "same_generic_name",
+                        "selection_reason": "same_ingredient_names",
                     }
                 ],
                 "review_required": False,

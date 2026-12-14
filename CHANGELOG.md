@@ -11,6 +11,26 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [4.0.0] - 2026-12-14
+
+
+Upgrade the SDK and change the final path segment under `/registry/products/{sfrx_id}`.
+Update saved operation names and tool allowlists together.
+
+| 3.x path | 4.0.0 path | SDK operation | Hosted MCP tool |
+|---|---|---|---|
+| `/alternatives` | `/generic-equivalents` | `enterprise_registry_generic_equivalents` | `find_generic_equivalents` |
+| `/therapeutic-alternatives` | `/therapeutic-peers` | `enterprise_registry_therapeutic_peers` | `find_therapeutic_peers` |
+
+Replace `alternative_source` with `equivalent_source` or `peer_source`. Only equivalents
+carry `equivalence_rationale`. Treat peer status `identity_incomplete` as unavailable.
+
+Replace the old three duplicate kinds with `generic_duplicate` (drug or nutrient overlap)
+and opt-in `therapeutic_duplicate`. Set `duplicate_scope` to `include_therapeutic_duplicates`
+to request both. Display `unevaluated_products` separately. For OCR, keep the line's
+`alternatives` array and handle `EnterpriseOcrReadingCandidate` with `same_ingredient_names`
+in place of `same_generic_name`.
+
 ## [3.9.0] - 2026-12-12
 
 Additive: the hosted MCP supports OAuth 2.1 sign-in, so an AI tool can connect with a SafeRx

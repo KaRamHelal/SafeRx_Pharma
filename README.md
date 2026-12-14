@@ -6,7 +6,7 @@
 
 <p align="center">
   <a href="https://github.com/KaRamHelal/SafeRx_Pharma/actions/workflows/public-release-preflight.yml"><img src="https://img.shields.io/github/actions/workflow/status/KaRamHelal/SafeRx_Pharma/public-release-preflight.yml?branch=main&style=flat-square&label=Preflight" alt="Public Release Preflight" /></a>
-  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v3.9.0"><img src="https://img.shields.io/badge/release-v3.9.0-065f46?style=flat-square" alt="Release v3.9.0" /></a>
+  <a href="https://github.com/KaRamHelal/SafeRx_Pharma/releases/tag/v4.0.0"><img src="https://img.shields.io/badge/release-v4.0.0-065f46?style=flat-square" alt="Release v4.0.0" /></a>
   <a href="https://pypi.org/project/saferx-pharma/"><img src="https://img.shields.io/pypi/v/saferx-pharma?style=flat-square&label=PyPI&color=0f766e" alt="PyPI saferx-pharma" /></a>
   <a href="https://www.npmjs.com/package/saferx-pharma-sdk"><img src="https://img.shields.io/npm/v/saferx-pharma-sdk?style=flat-square&label=npm&color=0f766e" alt="npm saferx-pharma-sdk" /></a>
   <a href="https://www.nuget.org/packages/SafeRx"><img src="https://img.shields.io/nuget/v/SafeRx?style=flat-square&label=NuGet&color=0f766e" alt="NuGet SafeRx" /></a>
@@ -37,7 +37,7 @@ Self-service keys for the `enterprise_free` tier are issued directly through the
 | Capability | What SafeRx Delivers |
 |---|---|
 | **6-Domain Clinical Safety (`schema_version: 2`)** | Drug–drug interactions (`ddi`), pregnancy &amp; lactation (`pllr`), `clinical_dose`, `food_interactions`, `meal_timing`, and `allergy` checks with bilingual `{en, ar}` findings, source evidence ratings, and fail-closed `blocked` / `review.required` gating, plus an optional `duplicate_therapy` section (same medicine or same class twice in one check). Non-pharmaceutical items (cosmetics, devices) are identified by `product_tier`, named, and left out of the check (`non_pharma_product`); herbals, vitamins and supplements are named and stay in it. |
-| **Bilingual Egypt &amp; MENA Drug Registry** | Autocomplete, search, medication resolution, product detail, generic equivalents and same-class therapeutic alternatives, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` measured registry tests. |
+| **Bilingual Egypt &amp; MENA Drug Registry** | Autocomplete, search, medication resolution, product detail, generic equivalents and same-class therapeutic peers, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` measured registry tests. |
 | **Prescription Photo OCR &amp; Review** | Dual-read prescription photo upload (`multipart/form-data`, up to `20 MiB`), unblended `reading` vs. `match` certainty, automated safety linkage, and per-line pharmacist review decisions. |
 | **eRx &amp; Batch Safety Workflows** | Structured e-prescription safety checks (`POST /erx/safety-checks`), 90-day stored check retrieval (`GET /safety/checks/{check_id}`), and asynchronous batch checks (up to `100` items). |
 | **Hosted MCP Server (Preview)** | Stateless Streamable HTTP Model Context Protocol endpoint (`2025-06-18`) exposing `10` bounded clinical tools for AI agents with zero local process setup. |
@@ -234,8 +234,8 @@ SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `20
 | `get_safety_check` | Retrieve a stored safety check within its 90-day retention window |
 | `resolve_allergies` | Normalize reported allergies into `patient_context.allergies` |
 | `search_allergy_substances` | Search allergy substances across English and Arabic terms |
-| `find_medication_alternatives` | Generic equivalents of one product (T0 same dose, T1 another dose or form) |
-| `find_therapeutic_alternatives` | Same-class therapeutic alternatives of one product (T2, T3); never equivalents |
+| `find_generic_equivalents` | Generic equivalents of one product (T0 same dose, T1 another dose or form) |
+| `find_therapeutic_peers` | Same-class therapeutic peers of one product (T2, T3); never equivalents |
 | `submit_prescription_ocr` | Submit a prescription image for dual-read OCR extraction |
 | `get_prescription_ocr_result` | Poll OCR extraction, resolution, and pharmacist review status |
 
@@ -261,7 +261,7 @@ packages/csharp/            # Generated .NET 8 SDK (SafeRx)
 examples/enterprise/        # Schema-validated request/response fixtures
 postman/                    # Signed-request Postman collection
 fern/                       # Source for docs.saferx.online
-release/current.yaml        # Current public release manifest (v3.9.0)
+release/current.yaml        # Current public release manifest (v4.0.0)
 scripts/                    # Preflight, SDK generator & validators
 tests/                      # Contract, signing & schema test suite
 ```
@@ -304,3 +304,7 @@ python3 -m pytest tests/ -v
 للحصول على مفتاح API مجاني عبر بوابة المطورين: [docs.saferx.online](https://docs.saferx.online/api-reference/authentication/developer-portal)
 
 </div>
+
+## Upgrading from 3.x
+
+See the [4.0.0 migration guide](fern/docs/pages/concepts/alternatives.mdx#migrate-from-3x-to-400) for registry operations, MCP tools, scoped duplicate checks and OCR changes.

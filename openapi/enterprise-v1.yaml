@@ -1,7 +1,33 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "3.9.0"
+  version: "4.0.0"
+  x-changelog:
+  - version: "4.0.0"
+    date: "2026-12-13"
+    breaking: true
+    summary: >-
+      Separated generic equivalents from therapeutic peers, updated duplicate therapy to two
+      levels, and renamed OCR reading-candidate fields. Replaces
+      GET /registry/products/{sfrx_id}/alternatives with
+      GET /registry/products/{sfrx_id}/generic-equivalents
+      (enterprise_registry_generic_equivalents, RegistryGenericEquivalentList,
+      equivalent_source: registry_generic_component, tiers T0/T1,
+      match_reason: same_generic_component, equivalence_rationale) and replaces
+      GET /registry/products/{sfrx_id}/therapeutic-alternatives with
+      GET /registry/products/{sfrx_id}/therapeutic-peers
+      (enterprise_registry_therapeutic_peers, RegistryTherapeuticPeerList,
+      peer_source: registry_medication_grouping, status: available | identity_incomplete,
+      tiers T2/T3, match_reason: same_therapeutic_class, no equivalence_rationale field).
+      Safety checks (POST /safety/checks, POST /erx/safety-checks, POST /safety/check-batches
+      and items, and GET /safety/checks/{check_id}) accept optional duplicate_scope
+      (generic_duplicates default, include_therapeutic_duplicates opt-in) and return
+      two-level duplicate_therapy findings (generic_duplicate with overlap_scope drug |
+      nutrient, or opt-in therapeutic_duplicate with overlap_scope: null), echoed
+      duplicate_scope, and unevaluated_products across all statuses. Hosted MCP uses
+      find_generic_equivalents and find_therapeutic_peers (10 tools total). Enterprise OCR
+      names candidate items EnterpriseOcrReadingCandidate and renames selection_reason value
+      same_generic_name to same_ingredient_names.
   summary: Contract-first medication intelligence for enterprise integrations
   description: >-
     The current SafeRx Enterprise developer surface for registry lookup and
@@ -110,11 +136,14 @@ paths:
       summary: Run a medication safety check
       description: Evaluates one or more medications, optionally against a
         request-scoped `patient_context`, across the requested safety domains
-        (interactions, pregnancy/lactation, clinical dose, food/meal, allergy).
-        Enterprise never reads a saved profile -- every patient factor considered
-        must be supplied on this request. Requires `Idempotency-Key`; a retried
-        request with the same key and body returns the original result rather than
-        creating a new check.
+        (interactions, pregnancy/lactation, clinical dose, food/meal, allergy),
+        plus the two-level `duplicate_therapy` section controlled by optional
+        `duplicate_scope` (`generic_duplicates` by default, or opt-in
+        `include_therapeutic_duplicates`). Enterprise never reads a saved
+        profile -- every patient factor considered must be supplied on this
+        request. Requires `Idempotency-Key`; a retried request with the same
+        key and body returns the original result rather than creating a new
+        check.
       x-idempotency-required: true
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -266,16 +295,16 @@ paths:
                 $ref: ./components.yaml#/components/schemas/RegistryEnterpriseProductDetail
         default:
           $ref: '#/components/responses/Problem'
-  /registry/products/{sfrx_id}/alternatives:
+  /registry/products/{sfrx_id}/generic-equivalents:
     get:
-      operationId: enterprise_registry_alternatives
+      operationId: enterprise_registry_generic_equivalents
       summary: List generic equivalents of a registry product
       description: >-
-        Generic equivalents of one product: the same generic_en ingredient set and route,
-        T0 (same dose) then T1 (another dose or form), closest dose first, then stock
-        level. Therapeutic peers are the separate
-        /registry/products/{sfrx_id}/therapeutic-alternatives operation. One drug_lookups
-        unit per call.
+        Generic equivalents of one product (4.0.0): registry products with the exact same
+        generic ingredient set (salts preserved) and administration route, T0 (same dose)
+        then T1 (another dose or form), closest dose first, then stock level. Therapeutic
+        peers live on the separate /registry/products/{sfrx_id}/therapeutic-peers
+        operation. One drug_lookups unit per call.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -292,22 +321,24 @@ paths:
           default: 10
       responses:
         '200':
-          description: Tiered registry alternatives
+          description: Tiered generic equivalents (T0, T1)
           content:
             application/json:
               schema:
-                $ref: ./components.yaml#/components/schemas/RegistryAlternativeList
+                $ref: ./components.yaml#/components/schemas/RegistryGenericEquivalentList
         default:
           $ref: '#/components/responses/Problem'
-  /registry/products/{sfrx_id}/therapeutic-alternatives:
+  /registry/products/{sfrx_id}/therapeutic-peers:
     get:
-      operationId: enterprise_registry_therapeutic_alternatives
-      summary: List therapeutic alternatives (same class) of a registry product
+      operationId: enterprise_registry_therapeutic_peers
+      summary: List therapeutic peers (same class) of a registry product
       description: >-
-        Therapeutic peers of one product: different medicines of the same class, never
-        equivalents, T2 (same subgroup) then T3 (same wider class), with the same route
-        and number of ingredients. A generic equivalent is never listed here. One
-        drug_lookups unit per call.
+        Therapeutic peers of one product (4.0.0): different medicines of the same class,
+        never equivalents, T2 (same pharmacological subgroup) then T3 (same wider class),
+        with the same route and one-to-one active class pairing. Fails closed with
+        status: identity_incomplete and items: [] when the source product lacks complete
+        coded class identity. Generic equivalents are excluded and peer items never carry
+        equivalence_rationale. One drug_lookups unit per call.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -324,11 +355,11 @@ paths:
           default: 10
       responses:
         '200':
-          description: Therapeutic peers (same class)
+          description: Tiered therapeutic peers (T2, T3)
           content:
             application/json:
               schema:
-                $ref: ./components.yaml#/components/schemas/RegistryTherapeuticAlternativeList
+                $ref: ./components.yaml#/components/schemas/RegistryTherapeuticPeerList
         default:
           $ref: '#/components/responses/Problem'
   /registry/suggest:
@@ -409,14 +440,14 @@ paths:
       summary: Submit an asynchronous batch of safety checks
       description: >-
         Accepts up to 100 `items`, each evaluated exactly like `POST
-        /safety/checks` (batch-level `locale`, `requested_domains` and `patient_context`
-        apply unless an item sets its own). Returns `202` with a `batch_id` and one
-        `check_id` per item; poll `GET /safety/checks/{check_id}` for each result. Costs
-        1 `safety_boards` unit per evaluated item -- held at acceptance, settled when the
-        batch finishes, nothing for a failed item. A batch larger than the remaining
-        allowance (or the plan's hourly `safety_boards` ceiling) is refused whole with
-        `429`; more than 100 items is `422 request.collection_too_large`. Requires
-        `Idempotency-Key`.
+        /safety/checks` (batch-level `locale`, `requested_domains`, `patient_context`
+        and `duplicate_scope` apply unless an item sets its own). Returns `202` with a
+        `batch_id` and one `check_id` per item; poll `GET /safety/checks/{check_id}`
+        for each result. Costs 1 `safety_boards` unit per evaluated item -- held at
+        acceptance, settled when the batch finishes, nothing for a failed item. A batch
+        larger than the remaining allowance (or the plan's hourly `safety_boards`
+        ceiling) is refused whole with `429`; more than 100 items is
+        `422 request.collection_too_large`. Requires `Idempotency-Key`.
       x-idempotency-required: true
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -443,11 +474,11 @@ paths:
       operationId: enterprise_erx_safety_check
       summary: Run a safety check for an eRx workflow
       description: Safety check variant for electronic-prescription integrations.
-        Shares the same six-domain evaluation and response shape as
-        `enterprise_safety_check`, but takes the prescription as an
-        integration-specific `erx_payload` rather than a free-text medication
-        list. Requires `Idempotency-Key` so retried eRx submissions cannot
-        double-evaluate the same prescription.
+        Shares the same six-domain evaluation, optional `duplicate_scope`, and
+        response shape as `enterprise_safety_check`, but takes the prescription
+        as an integration-specific `erx_payload` rather than a free-text
+        medication list. Requires `Idempotency-Key` so retried eRx submissions
+        cannot double-evaluate the same prescription.
       x-idempotency-required: true
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature

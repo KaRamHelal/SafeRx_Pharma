@@ -8,7 +8,6 @@
     }
   },
   "response": {
-    "alternative_source": "registry_medication_grouping",
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
@@ -99,6 +98,7 @@
       "limit": 10,
       "next_cursor": null
     },
+    "peer_source": "registry_medication_grouping",
     "request_id": "req_example_0001",
     "schema_version": "1.0.0",
     "source_provenance": {
@@ -106,6 +106,7 @@
       "policy_version": "2026.08.01",
       "registry_snapshot_id": "registry-2026-08-01",
       "safety_snapshot_id": "safety-2026-08-01"
-    }
+    },
+    "status": "available"
   }
 }

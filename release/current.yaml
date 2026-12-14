@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.12.1
-release_version: 3.9.0
+release_id: enterprise-v1-2026.12.14.1
+release_version: 4.0.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==3.9.0
-  typescript: saferx-pharma-sdk@3.9.0
-  csharp: SafeRx==3.9.0
+  python: saferx-pharma==4.0.0
+  typescript: saferx-pharma-sdk@4.0.0
+  csharp: SafeRx==4.0.0
 
 hosted_mcp:
   status: preview
@@ -21,8 +21,8 @@ hosted_mcp:
   protocol_version: '2025-06-18'
   transport: streamable_http
   tools: [resolve_medications, check_medication_safety, get_safety_capabilities, resolve_allergies,
-    search_allergy_substances, get_safety_check, find_medication_alternatives,
-    find_therapeutic_alternatives, submit_prescription_ocr, get_prescription_ocr_result]
+    search_allergy_substances, get_safety_check, find_generic_equivalents,
+    find_therapeutic_peers, submit_prescription_ocr, get_prescription_ocr_result]
   resources: []
   prompts: []
   promoted_at: '2026-08-15'
@@ -36,6 +36,8 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    4.0.0 -- Separate generic equivalents and therapeutic peers, scoped duplicate checks and OCR reading candidates.
   - >-
     3.9.0 -- OAuth 2.1 on the hosted MCP endpoint. An MCP client that supports OAuth 2.1 with
     dynamic client registration can connect with no key: an unauthenticated call answers 401 with

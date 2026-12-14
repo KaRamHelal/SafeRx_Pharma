@@ -1,6 +1,6 @@
 ---
 title: Registry operations
-subtitle: Search, suggest, resolve, product detail, alternatives, and ingredients
+subtitle: Search, suggest, resolve, product detail, equivalents, peers, and ingredients
 ---
 
 Seven operations cover the registry surface. They overlap in purpose but are
@@ -15,8 +15,8 @@ result shape.
 | A search query, want a results page | `enterprise_registry_search` |
 | Free text or a dose line to identify | `enterprise_registry_resolve` |
 | A known `sfrx_id` | `enterprise_registry_product_detail` |
-| A known `sfrx_id`, want the same medicine in other brands, doses or forms | `enterprise_registry_alternatives` |
-| A known `sfrx_id`, want different medicines of the same class | `enterprise_registry_therapeutic_alternatives` |
+| A known `sfrx_id`, want the same medicine in other brands, doses or forms | `enterprise_registry_generic_equivalents` |
+| A known `sfrx_id`, want different medicines of the same class | `enterprise_registry_therapeutic_peers` |
 | An ingredient/generic name to look up | `enterprise_registry_ingredients` |
 
 `enterprise_registry_autocomplete` is deliberately lighter-weight than
@@ -55,12 +55,12 @@ ingredient-equivalence or substitution signal. Products sharing a `parent_sfrx_i
 must not be treated as interchangeable.
 </Warning>
 
-## Alternatives
+## Generic equivalents and therapeutic peers
 
-`enterprise_registry_alternatives` lists the generic equivalents of one product (tiers `T0`
-and `T1`); `enterprise_registry_therapeutic_alternatives` lists different medicines of the
+`enterprise_registry_generic_equivalents` lists the generic equivalents of one product (tiers `T0`
+and `T1`); `enterprise_registry_therapeutic_peers` lists different medicines of the
 same class (tiers `T2` and `T3`), which are never equivalents. They are two separate lists:
-see [Alternatives](/api-reference/core-concepts/alternatives).
+see [Equivalents and peers](/api-reference/core-concepts/alternatives).
 
 ## Ingredients
 

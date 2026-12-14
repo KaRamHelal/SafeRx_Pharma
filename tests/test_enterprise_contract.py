@@ -20,9 +20,9 @@ EXPECTED_OPERATIONS = {
     "enterprise_registry_search",
     "enterprise_registry_resolve",
     "enterprise_registry_product_detail",
-    # 3.5.0 (2026-12-10): two alternatives lists, generic equivalents and therapeutic peers.
-    "enterprise_registry_alternatives",
-    "enterprise_registry_therapeutic_alternatives",
+    # 4.0.0: separate lists, generic equivalents and therapeutic peers.
+    "enterprise_registry_generic_equivalents",
+    "enterprise_registry_therapeutic_peers",
     "enterprise_registry_ingredients",
     "enterprise_safety_capabilities",
     "enterprise_safety_check",
@@ -111,7 +111,7 @@ def test_safety_check_request_is_request_scoped_patient_context() -> None:
     schemas = components["components"]["schemas"]
     request = schemas["ClientSafetyCheckRequest"]
     assert set(request["properties"]) == {
-        "idempotency_key", "locale", "medications", "patient_context", "requested_domains",
+        "idempotency_key", "locale", "medications", "patient_context", "requested_domains", "duplicate_scope",
     }
     assert request["additionalProperties"] is False
     assert "patient_context" in request["properties"]
@@ -479,7 +479,7 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     duplicate = schemas["EnterpriseDuplicateTherapyFinding"]
     assert duplicate["additionalProperties"] is False
     assert "severity" not in duplicate["properties"]
-    assert duplicate["properties"]["kind"]["enum"] == ["same_medicine", "same_class_subgroup", "same_class_group"]
+    assert duplicate["properties"]["kind"]["enum"] == ["generic_duplicate", "therapeutic_duplicate"]
     # 3.6.0: optional product_tier on the safety product and candidate (one shared enum) and on
     # the resolver candidate; never required, so checks stored before it stay valid.
     tier = schemas["EnterpriseSafetyProductTier"]
@@ -491,13 +491,22 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     assert resolver_candidate["properties"]["product_tier"]["enum"] == tier["enum"]
     assert "product_tier" not in resolver_candidate["required"]
     assert "non_pharma_product" in schemas["MedicationResolution"]["properties"]["review"]["description"]
-    # 3.5.0: two alternatives lists share one closed item; clinically_reviewed is retired.
-    equivalents = schemas["RegistryAlternativeList"]["properties"]
-    peers = schemas["RegistryTherapeuticAlternativeList"]["properties"]
-    assert equivalents["items"]["items"] == peers["items"]["items"]
-    assert equivalents["items"]["items"]["additionalProperties"] is False
-    assert equivalents["alternative_source"]["enum"] == ["registry_generic_component"]
-    assert peers["alternative_source"]["enum"] == ["registry_medication_grouping"]
+    for name in ("ClientSafetyCheckRequest", "ErxSafetyCheckRequest", "SafetyCheckBatchRequest"):
+        assert schemas[name]["properties"]["duplicate_scope"] == {"$ref": "#/components/schemas/DuplicateScope"}
+    assert {"duplicate_scope", "unevaluated_products"} <= set(section["required"])
+    assert "overlap_scope" in duplicate["required"]
+    for name, source, value, tiers in (
+        ("GenericEquivalent", "equivalent_source", "registry_generic_component", ["T0", "T1"]),
+        ("TherapeuticPeer", "peer_source", "registry_medication_grouping", ["T2", "T3"]),
+    ):
+        listing = schemas[f"Registry{name}List"]["properties"]
+        item = schemas[f"Registry{name}Item"]
+        assert listing["items"]["items"]["$ref"] == f"#/components/schemas/Registry{name}Item"
+        assert listing[source]["enum"] == [value]
+        assert item["additionalProperties"] is False
+        assert item["properties"]["tier"]["enum"] == tiers
+        assert ("equivalence_rationale" in item["properties"]) == (name == "GenericEquivalent")
+    assert set(schemas["RegistryTherapeuticPeerList"]["properties"]["status"]["enum"]) == {"available", "identity_incomplete"}
     serialized = (ROOT / "openapi/components.yaml").read_text()
     assert "clinically_reviewed" not in serialized
 
@@ -946,8 +955,8 @@ def test_hosted_mcp_release_manifest_matches_the_promoted_tools() -> None:
         "resolve_allergies",
         "search_allergy_substances",
         "get_safety_check",
-        "find_medication_alternatives",
-        "find_therapeutic_alternatives",
+        "find_generic_equivalents",
+        "find_therapeutic_peers",
         "submit_prescription_ocr",
         "get_prescription_ocr_result",
     }
@@ -1583,10 +1592,8 @@ def test_3_7_0_resolve_echo_alternatives_trim_and_mcp_result_wording() -> None:
     assert "medications[i]" in schemas["MedicationResolutionRequest"]["description"]
     operations = yaml.safe_load((ROOT / "openapi/enterprise-v1.yaml").read_text())["paths"]
     assert "medications[i]" in operations["/registry/resolve"]["post"]["description"]
-    # primary_name and package were never returned for alternatives; both lists share the item.
-    item = schemas["RegistryAlternativeList"]["properties"]["items"]["items"]
-    assert not {"primary_name", "package"} & set(item["properties"])
-    assert "omitted for T2/T3" in item["properties"]["equivalence_rationale"]["description"]
+    for name in ("RegistryGenericEquivalentItem", "RegistryTherapeuticPeerItem"):
+        assert not {"primary_name", "package"} & set(schemas[name]["properties"])
     # MCP docs: text content carries the result, no OAuth promise, POST-only, no stdio server.
     doc = (ROOT / "fern/docs/pages/ai-integration/mcp-server.mdx").read_text()
     assert "short human-readable status only" not in doc

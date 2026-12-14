@@ -8,7 +8,6 @@
     }
   },
   "response": {
-    "alternative_source": "registry_generic_component",
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
@@ -34,6 +33,7 @@
         "en"
       ]
     },
+    "equivalent_source": "registry_generic_component",
     "items": [
       {
         "dosage_form": {

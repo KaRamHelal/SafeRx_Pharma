@@ -20,7 +20,7 @@
               "en": "Amoxicillin"
             },
             "rank": 1,
-            "selection_reason": "same_generic_name",
+            "selection_reason": "same_ingredient_names",
             "sfrx_id": "SRX-101-000077"
           }
         ],

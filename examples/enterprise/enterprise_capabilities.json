@@ -9,8 +9,8 @@
       "enterprise_registry_search",
       "enterprise_registry_resolve",
       "enterprise_registry_product_detail",
-      "enterprise_registry_alternatives",
-      "enterprise_registry_therapeutic_alternatives",
+      "enterprise_registry_generic_equivalents",
+      "enterprise_registry_therapeutic_peers",
       "enterprise_registry_ingredients",
       "enterprise_safety_check",
       "enterprise_safety_check_read",
@@ -44,8 +44,8 @@
           "enterprise_registry_search",
           "enterprise_registry_resolve",
           "enterprise_registry_product_detail",
-          "enterprise_registry_alternatives",
-          "enterprise_registry_therapeutic_alternatives",
+          "enterprise_registry_generic_equivalents",
+          "enterprise_registry_therapeutic_peers",
           "enterprise_registry_ingredients"
         ],
         "status": "implemented"
@@ -227,8 +227,8 @@
         },
         "idempotency_required": false,
         "method": "GET",
-        "operation_id": "enterprise_registry_alternatives",
-        "path": "/api/enterprise/v1/registry/products/{sfrx_id}/alternatives"
+        "operation_id": "enterprise_registry_generic_equivalents",
+        "path": "/api/enterprise/v1/registry/products/{sfrx_id}/generic-equivalents"
       },
       {
         "capability_ref": "registry",
@@ -241,8 +241,8 @@
         },
         "idempotency_required": false,
         "method": "GET",
-        "operation_id": "enterprise_registry_therapeutic_alternatives",
-        "path": "/api/enterprise/v1/registry/products/{sfrx_id}/therapeutic-alternatives"
+        "operation_id": "enterprise_registry_therapeutic_peers",
+        "path": "/api/enterprise/v1/registry/products/{sfrx_id}/therapeutic-peers"
       },
       {
         "capability_ref": "registry",

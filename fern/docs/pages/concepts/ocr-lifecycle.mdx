@@ -213,7 +213,7 @@ When the medicine, salt, release type, strength, form and route are all certain
 and only the brand is a choice, one brand is selected, the line does **not**
 need review, and `informational_reason_codes` carries
 `equivalent_product_selected`. The other brands are listed in `alternatives[]`
-as `same_generic_name`. The same product in several pack sizes is one medicine
+as `same_ingredient_names`. The same product in several pack sizes is one medicine
 and carries no code.
 
 ### Line review reason codes
@@ -232,7 +232,7 @@ Additional review codes may be returned when automated verification conflicts wi
 
 | `selection_reason` | Meaning |
 |---|---|
-| `same_generic_name` | Another product of the selected medicine (same ingredients), for example another brand |
+| `same_ingredient_names` | Another product of the selected medicine (same ingredients), for example another brand |
 | `ocr_alternative_match` | Another **possible reading** of the line: a different medicine whose name is close to what was read. It is never an equivalent of the selected product |
 
 Never substitute an `ocr_alternative_match` without a person confirming it.

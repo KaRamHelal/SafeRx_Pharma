@@ -35,25 +35,27 @@ Read it in addition to them, and show each finding with your existing warning tr
 
 | `status` | Meaning |
 |---|---|
-| `evaluated` | The medications were compared. An empty `findings` list means no duplicate was found |
+| `evaluated` | The medications were compared. An empty `findings` list means no duplicate was found within the evaluated scope. Check `unevaluated_products` for gaps |
 | `unavailable` | The comparison could not run right now. **Unknown, never clear**: do not show "no duplicates" |
 | `not_applicable` | Fewer than two medications resolved, so there was nothing to compare |
 
-Each finding names exactly two medications by `medications[].ref` and carries a `kind`,
-strongest first:
+The default `duplicate_scope` is `generic_duplicates`. Request
+`include_therapeutic_duplicates` to add class comparisons. Read the echoed scope and
+show each entry in `unevaluated_products` by `medication_ref` and reason, even when
+the findings list is empty. Each finding identifies a pair by `medications[].ref`.
 
 | `kind` | Meaning |
 |---|---|
-| `same_medicine` | Both contain the same medicine, for example two paracetamol products |
-| `same_class_subgroup` | Two different medicines of the same medicine class |
-| `same_class_group` | Two different medicines of a related, wider medicine class |
+| `generic_duplicate` | Both contain the same medicine, for example two paracetamol products |
+| `therapeutic_duplicate` | Different medicines of the same class, with `overlap_scope: null` |
 
 | Field | Meaning |
 |---|---|
 | `finding_id` | Stable id for the pair |
-| `kind` | One of the three kinds above. There is no severity field |
+| `overlap_scope` | Show `drug` overlaps first and `nutrient` overlaps separately. Class comparisons use `null`. |
+| `kind` | One of the two kinds above. There is no severity field |
 | `medication_refs` | The two `medications[].ref` values |
-| `title`, `reason` | Bilingual `{en, ar}`. `reason` names both medicines and, for `same_medicine`, the shared ingredient |
+| `title`, `reason` | Bilingual `{en, ar}`. `reason` names both medicines and, for `generic_duplicate`, the shared ingredient |
 
 `provenance` gives the `registry_snapshot_id` and grouping `policy_version` used, or `null`
 when the comparison did not run. A check stored before this section existed (before 3.5.0)
@@ -62,9 +64,12 @@ has no `duplicate_therapy` at all; treat an absent section like `unavailable`.
 ```json
 "duplicate_therapy": {
   "status": "evaluated",
+  "duplicate_scope": "generic_duplicates",
+  "unevaluated_products": [],
   "findings": [{
     "finding_id": "dup_3f1c9a7e2b4d6081",
-    "kind": "same_medicine",
+    "kind": "generic_duplicate",
+    "overlap_scope": "drug",
     "medication_refs": ["rx-line-1", "current-1"],
     "title": {"en": "Duplicate therapy: the same medicine", "ar": "علاج مكرر: نفس الدواء"},
     "reason": {"en": "Panadol Extra and Paracetamol 500 both contain paracetamol.",
