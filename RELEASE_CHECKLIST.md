@@ -21,6 +21,10 @@
 7. Only after every gate clears, select an immutable release version, tag it `vX.Y.Z`,
    and push the tag — `sdk-publish.yml` publishes all artifacts and creates the
    matching GitHub Release automatically.
+8. After the publish, scan the bytes actually published to PyPI, npm and NuGet (wheels,
+   tarballs and `.nupkg` including DLL strings) from the SafeRx-MIS checkout:
+   `python tools/scan_published_artifacts.py --strict <downloaded wheel / tgz / nupkg ...>`.
+   It must print nothing and exit 0; only then announce the release.
 
 The current checked-in release is `4.0.0` (see `release/current.yaml`; the filename is
 stable across releases, only its contents change). Publication is triggered only by a

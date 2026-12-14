@@ -48,6 +48,7 @@ jobs:
         run: |
           python -m pip install --disable-pip-version-check "PyYAML==6.0.2" "jsonschema==4.23.0" "pytest==8.3.3"
           python scripts/release_preflight.py
+          python scripts/scan_licensed_identifiers.py --strict
           python scripts/generate_enterprise_sdks.py --check
           python scripts/render_fern_changelog.py --check
           python scripts/build_example_fixtures.py --check
@@ -58,6 +59,10 @@ jobs:
         run: |
           (cd packages/typescript && npm ci && npm run build && npm test)
           dotnet build -c Release packages/csharp/SafeRx.csproj
+
+      - name: Scan built SDK output for licensed identifiers
+        # The first scan covers source; this one covers the built TypeScript output that ships to npm.
+        run: python scripts/scan_licensed_identifiers.py --strict
 
       - name: Determine release version
         id: version

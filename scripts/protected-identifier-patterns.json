@@ -1,0 +1,55 @@
+{
+  "source": "contracts/response-sanitization-policy.yaml",
+  "policy_sha256": "2d89dbe2f534120daa772426b639adcd6e7cd9d67d88e8b8424ee0ab9b2267d5",
+  "generated_by": "tools/generate_protected_identifier_patterns.py",
+  "exact_keys": [
+    "UNII",
+    "active_atc",
+    "active_identity",
+    "atc",
+    "atc_code",
+    "combination_atc",
+    "combo_ingredients",
+    "do_not_export",
+    "drugbank_id",
+    "drugbank_ids",
+    "ndc",
+    "rxcui",
+    "rxnorm",
+    "synthetic_rxcui",
+    "unii",
+    "val_rxn_tty"
+  ],
+  "key_patterns": [
+    "^_.*",
+    ".*_internal$",
+    ".*_debug$",
+    ".*secret.*",
+    ".*token.*",
+    "^rxnorm_.*",
+    "(?i).*drugbank.*",
+    "(?i).*rxcui.*",
+    "(?i).*rxnorm.*",
+    "(?i)(^|_)atc(_|$)",
+    "(?i).*active_identity.*",
+    "(?i).*active_atc.*",
+    "(?i).*combo_ingredients.*",
+    "(?i)(^|_)rxn_"
+  ],
+  "hygiene_key_patterns": [
+    "^_.*",
+    ".*_internal$",
+    ".*_debug$",
+    ".*secret.*",
+    ".*token.*"
+  ],
+  "value_patterns": [
+    "DB\\d{5}",
+    "[A-V]\\d{2}[A-Z]{2}\\d{2}"
+  ],
+  "audit_value_patterns": [
+    "[A-V]\\d{2}[A-Z]{2}"
+  ],
+  "value_boundary": "non_alphanumeric",
+  "redaction": "[redacted]"
+}

@@ -26,6 +26,7 @@ jobs:
           python -m pip install --disable-pip-version-check "PyYAML==6.0.2" "jsonschema==4.23.0"
           python scripts/release_preflight.py
           python scripts/render_fern_changelog.py --check
+          python scripts/scan_licensed_identifiers.py --strict
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: "22"
