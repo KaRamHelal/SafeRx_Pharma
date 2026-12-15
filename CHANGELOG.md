@@ -11,6 +11,11 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [4.1.0] - Unreleased
+
+- Pregnancy findings can include an overall rating, the assessment basis, and all three trimester ratings with bilingual labels and notes. A missing grade remains unavailable even when an overall rating exists.
+- Allergy entries returned by the resolver can be submitted with the resolved fields. The allergy lookup and resolution operations document validation errors.
+
 ## [4.0.1] - 2026-12-15
 
 Breaking for integrators that stored allergy `substance_id` values before 2026-11-20; no

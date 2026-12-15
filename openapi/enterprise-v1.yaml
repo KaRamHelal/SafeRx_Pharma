@@ -1,8 +1,12 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "4.0.1"
+  version: "4.1.0"
   x-changelog:
+  - version: "4.1.0"
+    date: "2026-12-15"
+    breaking: false
+    summary: Pregnancy findings include all trimester ratings. Resolved allergy inputs and validation errors are documented.
   - version: "4.0.1"
     date: "2026-12-15"
     breaking: true
@@ -537,6 +541,9 @@ paths:
             application/json:
               schema:
                 $ref: ./components.yaml#/components/schemas/AllergyResolutionResponse
+        '422':
+          $ref: '#/components/responses/Problem'
+          description: Invalid request or an empty allergy item after trimming.
         default:
           $ref: '#/components/responses/Problem'
   /allergies/families:
@@ -600,7 +607,10 @@ paths:
           type: integer
           minimum: 1
           maximum: 20
-          default: 10
+          '422':
+          $ref: '#/components/responses/Problem'
+          description: Invalid search text, substance kind or pagination.
+        default: 10
       - name: cursor
         in: query
         required: false

@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "4.0.1"
+  version: "4.1.0"
 paths: {}
 components:
   securitySchemes:
@@ -614,6 +614,55 @@ components:
                 - free_text
                 - family
                 - product
+                - null
+              locale:
+                type:
+                - string
+                - 'null'
+              verification_status:
+                type:
+                - string
+                - 'null'
+                enum:
+                - reported
+                - confirmed
+                - unverified
+                - refuted
+                - entered_in_error
+                - unknown
+                - null
+              normalization_status:
+                type:
+                - string
+                - 'null'
+                enum:
+                - normalized
+                - needs_review
+                - unresolved
+                - null
+              resolved_family_id:
+                type:
+                - string
+                - 'null'
+              resolved_sfrx_id:
+                type:
+                - string
+                - 'null'
+              last_confirmed_at:
+                type:
+                - string
+                - 'null'
+                format: date-time
+              source:
+                type:
+                - string
+                - 'null'
+                enum:
+                - user_entered
+                - pharmacy
+                - prescriber
+                - imported_record
+                - unknown
                 - null
         diet_profile:
           description: Diet, supplement, and fasting context used for
@@ -4417,6 +4466,95 @@ components:
             type: string
         review_required:
           type: boolean
+        pregnancy:
+          type: object
+          additionalProperties: false
+          required:
+          - overall
+          - selected_trimester
+          - headline_source
+          - inferred
+          - trimesters
+          properties:
+            overall:
+              type: object
+              additionalProperties: false
+              required:
+              - native_grade
+              - risk
+              - label
+              properties:
+                native_grade:
+                  type:
+                  - integer
+                  - 'null'
+                  minimum: 0
+                  maximum: 7
+                risk:
+                  type:
+                  - string
+                  - 'null'
+                label:
+                  anyOf:
+                  - $ref: '#/components/schemas/EnterpriseSafetyText'
+                  - type: 'null'
+            selected_trimester:
+              anyOf:
+              - type: string
+                enum:
+                - T1
+                - T2
+                - T3
+              - type: 'null'
+            headline_source:
+              type: string
+              enum:
+              - overall
+              - T1
+              - T2
+              - T3
+            inferred:
+              type:
+              - boolean
+              - 'null'
+            trimesters:
+              type: array
+              minItems: 3
+              maxItems: 3
+              items:
+                type: object
+                additionalProperties: false
+                required:
+                - trimester
+                - native_grade
+                - risk
+                - label
+                - note
+                properties:
+                  trimester:
+                    type: string
+                    enum:
+                    - T1
+                    - T2
+                    - T3
+                  native_grade:
+                    type:
+                    - integer
+                    - 'null'
+                    minimum: 0
+                    maximum: 7
+                  risk:
+                    type:
+                    - string
+                    - 'null'
+                  label:
+                    anyOf:
+                    - $ref: '#/components/schemas/EnterpriseSafetyText'
+                    - type: 'null'
+                  note:
+                    anyOf:
+                    - $ref: '#/components/schemas/EnterpriseSafetyText'
+                    - type: 'null'
         route_context:
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyRouteContext'
