@@ -26,10 +26,10 @@
    `python tools/scan_published_artifacts.py --strict <downloaded wheel / tgz / nupkg ...>`.
    It must print nothing and exit 0; only then announce the release.
 
-The current checked-in release is `4.0.1` (see `release/current.yaml`; the filename is
+The current checked-in release is `4.1.0` (see `release/current.yaml`; the filename is
 stable across releases, only its contents change). Publication is triggered only by a
-`git tag v4.0.1` + push, or the `sdk-publish.yml` `workflow_dispatch` with
-`version: 4.0.1`.
+`git tag v4.1.0` + push, or the `sdk-publish.yml` `workflow_dispatch` with
+`version: 4.1.0`.
 
 ## Publishing (credentials)
 
