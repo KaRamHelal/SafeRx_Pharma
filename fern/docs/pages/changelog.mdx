@@ -15,6 +15,26 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [4.0.1] - 2026-12-15
+
+Breaking for integrators that stored allergy `substance_id` values before 2026-11-20; no
+operation, schema or hosted MCP tool change. The operation table stays at 23 operations and
+installed SDKs keep working unchanged.
+
+### Removed
+- **Legacy allergy `substance_id` values from before 2026-11-20 are no longer accepted.**
+  The unkeyed `ingredient:` ids issued before that date now resolve as `unresolved` on
+  `POST /allergies/resolve`, like any id the API never issued. Re-resolve each stored allergy
+  by name through `GET /allergies/substances` or `POST /allergies/resolve` and store the
+  `substance_id` the current API returns. Ids returned since 2026-11-20 are unchanged.
+- **Migration: send the name without the old id.** When re-resolving, send `input_text` and
+  omit the stored `substance_id`. An item that carries an unknown `substance_id` is
+  `unresolved` without the text being tried, even when `input_text` is present.
+
+### Changed
+- **SDK release `4.0.1`** (`saferx-pharma==4.0.1`, `saferx-pharma-sdk@4.0.1`,
+  `SafeRx==4.0.1`): version strings and README text only.
+
 ## [4.0.0] - 2026-12-14
 
 

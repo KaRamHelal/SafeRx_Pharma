@@ -1,8 +1,16 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "4.0.0"
+  version: "4.0.1"
   x-changelog:
+  - version: "4.0.1"
+    date: "2026-12-15"
+    breaking: true
+    summary: >-
+      POST /allergies/resolve no longer accepts the unkeyed ingredient substance_id values
+      issued before 2026-11-20; they resolve as unresolved, like any id the API never issued.
+      Re-resolve stored allergies by name (send input_text without the old substance_id) and
+      store the substance_id the current API returns.
   - version: "4.0.0"
     date: "2026-12-13"
     breaking: true

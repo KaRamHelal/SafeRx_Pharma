@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.14.1
-release_version: 4.0.0
+release_id: enterprise-v1-2026.12.15.1
+release_version: 4.0.1
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==4.0.0
-  typescript: saferx-pharma-sdk@4.0.0
-  csharp: SafeRx==4.0.0
+  python: saferx-pharma==4.0.1
+  typescript: saferx-pharma-sdk@4.0.1
+  csharp: SafeRx==4.0.1
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,12 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    4.0.1 -- legacy allergy substance_id values removed. The unkeyed ingredient: ids issued
+    before 2026-11-20 now resolve as unresolved on POST /allergies/resolve, like any id the API
+    never issued; re-resolve by name, sending input_text without the old substance_id.
+    Breaking for integrators that stored earlier ids. No operation (23), schema, SDK or hosted
+    MCP tool change.
   - >-
     4.0.0 -- Separate generic equivalents and therapeutic peers, scoped duplicate checks and OCR reading candidates.
   - >-
