@@ -607,10 +607,7 @@ paths:
           type: integer
           minimum: 1
           maximum: 20
-          '422':
-          $ref: '#/components/responses/Problem'
-          description: Invalid search text, substance kind or pagination.
-        default: 10
+          default: 10
       - name: cursor
         in: query
         required: false
@@ -628,6 +625,9 @@ paths:
             application/json:
               schema:
                 $ref: ./components.yaml#/components/schemas/AllergySubstanceList
+        '422':
+          $ref: '#/components/responses/Problem'
+          description: Invalid search text, substance kind or pagination.
         default:
           $ref: '#/components/responses/Problem'
   /ocr/prescriptions:

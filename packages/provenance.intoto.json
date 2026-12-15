@@ -21,7 +21,7 @@
         },
         {
           "digest": {
-            "sha256": "289fe851954d5d52f1b621e92244ad876a8d29c9465a86d97e12bdc3f5a6cf44"
+            "sha256": "40dfd8ccf5ea86b4e2af51faa5ae5752b9436ab12404b6e5a1479a78921f3187"
           },
           "uri": "openapi/enterprise-v1.yaml"
         }

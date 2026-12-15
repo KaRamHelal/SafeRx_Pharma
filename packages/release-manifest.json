@@ -45,6 +45,6 @@
   "sdk_version": "4.1.0",
   "source_sha256": {
     "openapi/components.yaml": "37672d99888b9040e802ff37027fc08a24b2f9c5d6337a2cf4950da7919ace9d",
-    "openapi/enterprise-v1.yaml": "289fe851954d5d52f1b621e92244ad876a8d29c9465a86d97e12bdc3f5a6cf44"
+    "openapi/enterprise-v1.yaml": "40dfd8ccf5ea86b4e2af51faa5ae5752b9436ab12404b6e5a1479a78921f3187"
   }
 }
