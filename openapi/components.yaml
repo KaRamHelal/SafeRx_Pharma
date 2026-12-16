@@ -4466,6 +4466,17 @@ components:
             type: string
         review_required:
           type: boolean
+        ingredient:
+          description: >-
+            The combination component this finding belongs to, in the registry's naming
+            ("Metformin Hydrochloride", "Clavulanic Acid"). A combination's meal timings, food
+            rules, allergy families and maximum daily dose come one per component; this names
+            the component so they do not read as contradicting each other or as applying to the
+            whole medication. Present only when the medication is a combination; absent (never
+            empty or null) for a single-ingredient medication, for findings that are not one
+            component's (drug-drug interactions, pregnancy and lactation, population and
+            condition cautions) and in checks stored before 4.2.0. Added in 4.2.0.
+          $ref: '#/components/schemas/EnterpriseSafetyText'
         pregnancy:
           type: object
           additionalProperties: false

@@ -15,6 +15,11 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [4.2.0] - Unreleased
+
+- Additive: a safety-check finding can carry an optional `ingredient` (`{en, ar}`) naming the combination component it belongs to, in the registry's naming. A combination's meal timings, food rules, allergy families and maximum daily dose come one per component, so Galvus Met's metformin "Take with food" sits beside vildagliptin's "With or without food", and Augmentin's 375 mg maximum is clavulanic acid's. It is absent, never empty or null, for a single-ingredient medication, for drug-drug interaction, pregnancy, lactation, population and condition findings, and in checks stored before this release.
+- A combination's maximum daily dose explanation names the component ("Maximum listed daily dose of Clavulanic Acid: 375 mg per day (adult).").
+
 ## [4.1.0] - 2026-12-15
 
 - Pregnancy findings can include an overall rating, the assessment basis, and all three trimester ratings with bilingual labels and notes. A missing grade remains unavailable even when an overall rating exists.

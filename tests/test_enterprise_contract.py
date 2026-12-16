@@ -469,6 +469,32 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     product_route = schemas["EnterpriseSafetyProductRoute"]
     assert product_route["additionalProperties"] is False
     assert set(product_route["required"]) == {"medication_ref", "route", "absorption"}
+    # 4.2.0: optional ingredient names a combination's component. It is the closed {en, ar}
+    # text (never null, never required), so single-ingredient findings and checks stored
+    # before 4.2.0 stay valid by omitting it.
+    assert "ingredient" not in finding["required"]
+    assert finding["properties"]["ingredient"]["$ref"] == "#/components/schemas/EnterpriseSafetyText"
+    assert "oneOf" not in finding["properties"]["ingredient"]
+    assert "anyOf" not in finding["properties"]["ingredient"]
+    safety_text = schemas["EnterpriseSafetyText"]
+    assert safety_text["additionalProperties"] is False
+    assert set(safety_text["required"]) == {"en", "ar"}
+    # Prove it against the real schema with the published example finding: absent and
+    # {en, ar} validate; null, an empty object and a bare string do not.
+    import json
+
+    from jsonschema import Draft202012Validator
+
+    validator = Draft202012Validator(
+        {**components, "$ref": "#/components/schemas/EnterpriseSafetyFinding"}
+    )
+    example = json.loads((ROOT / "examples/enterprise/enterprise_safety_check.json").read_text())
+    base_finding = example["response"]["findings"][0]
+    assert "ingredient" not in base_finding
+    assert validator.is_valid(base_finding)
+    assert validator.is_valid({**base_finding, "ingredient": {"en": "Clavulanic Acid", "ar": "حمض الكلافولانيك"}})
+    for bad in (None, {}, "Clavulanic Acid", {"en": "Clavulanic Acid"}):
+        assert not validator.is_valid({**base_finding, "ingredient": bad}), bad
     # 3.5.0: optional closed duplicate_therapy section. No severity, and it never joins the
     # required members (stored checks predating it stay valid).
     result = schemas["EnterpriseSafetyCheckResult"]

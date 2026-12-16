@@ -6,22 +6,22 @@
       "externalParameters": {
         "api_contract_version": "enterprise-v1",
         "generator": "scripts/generate_enterprise_sdks.py",
-        "sdk_version": "4.1.0"
+        "sdk_version": "4.2.0"
       },
       "internalParameters": {
-        "release_id": "enterprise-v1-2026.12.15.2",
+        "release_id": "enterprise-v1-2026.12.16.1",
         "release_status": "available"
       },
       "resolvedDependencies": [
         {
           "digest": {
-            "sha256": "37672d99888b9040e802ff37027fc08a24b2f9c5d6337a2cf4950da7919ace9d"
+            "sha256": "c3b537dbfe4f820222555996e7e83fc9abab6db6e3fa9ec143261058eb880dd2"
           },
           "uri": "openapi/components.yaml"
         },
         {
           "digest": {
-            "sha256": "40dfd8ccf5ea86b4e2af51faa5ae5752b9436ab12404b6e5a1479a78921f3187"
+            "sha256": "8cdd6bb33322fd57f6171eda182eb1d92b2b7cadd34e35480b4e983ddc53bdec"
           },
           "uri": "openapi/enterprise-v1.yaml"
         }
@@ -32,7 +32,7 @@
         "id": "https://saferx.online/builders/enterprise-sdk-generator/v1"
       },
       "metadata": {
-        "invocationId": "enterprise-v1-2026.12.15.2"
+        "invocationId": "enterprise-v1-2026.12.16.1"
       }
     }
   },
@@ -40,19 +40,19 @@
   "subject": [
     {
       "digest": {
-        "sha256": "3c323e9205b410558f76ada9254d793b41ab7ffd49d1332821399828d3b5ecb0"
+        "sha256": "086591915c6a38b88d72e1aa5c5a9cca40b975838db79d355beb55e659fe742c"
       },
       "name": "packages/csharp/README.md"
     },
     {
       "digest": {
-        "sha256": "882738f2d89e33cf25cf900a05ccf03f5905126bd6ba4f987fa1f1be11ad5e2c"
+        "sha256": "cd837648079a61fa3446b8db2acaefd2772637f8a76c18bd0a8e6953b91dbd76"
       },
       "name": "packages/csharp/SafeRx.csproj"
     },
     {
       "digest": {
-        "sha256": "f4ea55b048ac5d1e9e2ba1ad351522616075fbe370d1d083fc692180e595c491"
+        "sha256": "84c6760c08346d2ebcbb4eb843d9f20202bf92ccd400bfd248a0d1a74f36c24e"
       },
       "name": "packages/csharp/SafeRxClient.cs"
     },
@@ -64,7 +64,7 @@
     },
     {
       "digest": {
-        "sha256": "7c0c0245b3ccec34486af0a2c3ff818b189f0cedb835783a96e21b3e9cf127bb"
+        "sha256": "30ee011dd808a614b72495b94273739779ca5ea6ac725abe5da50d5553455531"
       },
       "name": "packages/python/pyproject.toml"
     },
@@ -76,7 +76,7 @@
     },
     {
       "digest": {
-        "sha256": "adaf6135c35981967cbbcd4530f4730f40814d18cb6b1a500356070455fe91c9"
+        "sha256": "b65c6c98311f7c15dade460856ddf5281d84498519f2cae6bd233c3f32d72d80"
       },
       "name": "packages/python/src/saferx_pharma/client.py"
     },
@@ -88,13 +88,13 @@
     },
     {
       "digest": {
-        "sha256": "ae62d38e5f5209e64373a051a107d8c0ac728aaede0e91bfe1396d2b932c507d"
+        "sha256": "f729b9ed0fc8e872f61ee8a846765aba1966d76796b8e4f5a779a544980d0d6e"
       },
       "name": "packages/typescript/package.json"
     },
     {
       "digest": {
-        "sha256": "74810da969e415bf8cc55e53361a12d61026de1045e40413176584e81754931d"
+        "sha256": "faa52b2c1bacb032a44a17180143914b540500bb053a7b177ae1600d87412114"
       },
       "name": "packages/typescript/src/client.ts"
     },
