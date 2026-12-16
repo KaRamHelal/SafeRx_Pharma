@@ -1,8 +1,15 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "4.2.0"
+  version: "4.3.0"
   x-changelog:
+  - version: "4.3.0"
+    date: "2026-12-17"
+    breaking: false
+    summary: >-
+      A finding's evidence can name the documents its rule cites (optional evidence.documents:
+      regulator labels or PubMed/PMC studies). Meal-timing evidence grades follow those
+      documents: primary_label only with a regulator label.
   - version: "4.2.0"
     date: "2026-12-16"
     breaking: false

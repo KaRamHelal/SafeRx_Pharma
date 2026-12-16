@@ -189,7 +189,7 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 | `recommendation` | What to do, or `null` |
 | `medication_refs` | The `medications[].ref` values involved |
 | `subjects` | What the finding is about beyond medicines, for example the declared allergen (`type: allergen`) or the pregnancy population |
-| `evidence` | `{grade, source, source_rating}`. `grade` is `primary_label`, `curated_reference`, `secondary_reference`, `local_policy` or `unrated`. `source_rating` is the database's own rating, for example `{value: 3, label: "Major"}` |
+| `evidence` | `{grade, source, source_rating}`, plus optional `documents`. `grade` is `primary_label`, `curated_reference`, `secondary_reference`, `local_policy` or `unrated`. `source_rating` is the database's own rating, for example `{value: 3, label: "Major"}`. `documents` (since 4.3.0) lists what the finding's rule cites, each `{type, id, title, section, url}`: a regulator label (`spl_set_id` DailyMed, `ema_product_information` EMA, `emc_smpc` UK eMC, `cima_nregistro` Spain CIMA, `ansm_rcp` France ANSM, `hpra_smpc` Ireland HPRA) or a study (`pmid` PubMed, `pmcid` PubMed Central); `section` and `url` are `null` when the source has none. Meal-timing findings carry it, and their `grade` follows it: `primary_label` only when a regulator label is cited, `curated_reference` for PubMed/PMC only. Absent, never empty or `null`, when the rule cites nothing, for other domains, and in checks stored before 4.3.0 |
 | `confidence` | The source's own confidence (0–1), or `null` when the source states none. It is never invented |
 | `based_on_context` | The patient-context fields that shaped this finding |
 | `review_required` | This finding needs professional review |

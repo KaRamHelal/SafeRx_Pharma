@@ -495,6 +495,20 @@ def test_prescription_transitions_and_evidence_refs_are_not_always_empty() -> No
     assert validator.is_valid({**base_finding, "ingredient": {"en": "Clavulanic Acid", "ar": "حمض الكلافولانيك"}})
     for bad in (None, {}, "Clavulanic Acid", {"en": "Clavulanic Acid"}):
         assert not validator.is_valid({**base_finding, "ingredient": bad}), bad
+    # 4.3.0: optional evidence.documents -- the regulator labels or studies the rule cites.
+    # Never required (stored checks predate it); absent, never empty, when nothing is cited;
+    # a document type outside the closed vocabulary is not a gradable citation.
+    assert "documents" not in evidence["required"]
+    label = {"type": "emc_smpc", "id": "15622", "title": "Pylera capsules", "section": "4.2",
+             "url": "https://www.medicines.org.uk/emc/product/15622/smpc"}
+    study = {"type": "pmid", "id": "22294059", "title": "Lercanidipine fasting vs fed", "section": None, "url": None}
+
+    def with_evidence(documents: object) -> dict:
+        return {**base_finding, "evidence": {**base_finding["evidence"], "documents": documents}}
+
+    assert validator.is_valid(with_evidence([label, study]))
+    for bad in ([], None, [{**study, "type": "drugbank"}], [{k: v for k, v in study.items() if k != "url"}]):
+        assert not validator.is_valid(with_evidence(bad)), bad
     # 3.5.0: optional closed duplicate_therapy section. No severity, and it never joins the
     # required members (stored checks predating it stay valid).
     result = schemas["EnterpriseSafetyCheckResult"]
