@@ -4516,14 +4516,18 @@ components:
           type: boolean
         ingredient:
           description: >-
-            The combination component this finding belongs to, in the registry's naming
+            The combination component(s) this finding belongs to, in the registry's naming
             ("Metformin Hydrochloride", "Clavulanic Acid"). A combination's meal timings, food
-            rules, allergy families and maximum daily dose come one per component; this names
-            the component so they do not read as contradicting each other or as applying to the
-            whole medication. Present only when the medication is a combination; absent (never
-            empty or null) for a single-ingredient medication, for findings that are not one
-            component's (drug-drug interactions, pregnancy and lactation, population and
-            condition cautions) and in checks stored before 4.2.0. Added in 4.2.0.
+            rules, allergy families and maximum daily dose come one per component, and its
+            drug-drug interactions are one component's; this names the component so they do not
+            read as contradicting each other or as applying to the whole medication. A drug-drug
+            interaction names each combination's interacting component, joined " + " when both
+            medications are combinations ("Hydrochlorothiazide + Metformin Hydrochloride" for
+            Co-Diovan with Galvus Met). Present only when a medication is a combination; absent
+            (never empty or null) for single-ingredient medications, for findings that are not
+            one component's (pregnancy and lactation, population and condition cautions), for an
+            interaction whose component the drug-interaction release does not identify, and in
+            checks stored before 4.2.0. Added in 4.2.0.
           $ref: '#/components/schemas/EnterpriseSafetyText'
         pregnancy:
           type: object

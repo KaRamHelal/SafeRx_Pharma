@@ -44,7 +44,7 @@
   "release_status": "available",
   "sdk_version": "4.3.0",
   "source_sha256": {
-    "openapi/components.yaml": "25746ad6ea0051f86ef6196a726800f8f88af16c692058a750c3d36a64a2e992",
-    "openapi/enterprise-v1.yaml": "108b3c8ba963b881dec077f6ce468c5c2d5014e7767c8c2f298676e2ea2e2189"
+    "openapi/components.yaml": "c39586cdd3c0844adb583b6e6f13850b1124725dc32d9d059830341d7cee1da0",
+    "openapi/enterprise-v1.yaml": "69808dc2e5ec9cca4d4b404a8c71f37bb2f1f21f4ea365aa79754919adbbd9cf"
   }
 }

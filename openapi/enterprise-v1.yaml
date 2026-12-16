@@ -13,7 +13,7 @@ info:
   - version: "4.2.0"
     date: "2026-12-16"
     breaking: false
-    summary: Safety-check findings of a combination medication name the component they belong to (optional ingredient). A combination's maximum daily dose explanation names the component.
+    summary: Safety-check findings of a combination medication name the component they belong to (optional ingredient), including the interacting component of a drug-drug interaction. A combination's maximum daily dose explanation names the component.
   - version: "4.1.0"
     date: "2026-12-15"
     breaking: false
