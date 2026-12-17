@@ -25,10 +25,10 @@
    `.nupkg` and scans them (including DLL strings) for licensed identifiers with the internal
    scanner. The scan must find nothing; only then announce the release.
 
-The current checked-in release is `4.1.0` (see `release/current.yaml`; the filename is
+The current checked-in release is `4.3.0` (see `release/current.yaml`; the filename is
 stable across releases, only its contents change). Publication is triggered only by a
-`git tag v4.1.0` + push, or the `sdk-publish.yml` `workflow_dispatch` with
-`version: 4.1.0`.
+`git tag v4.3.0` + push, or the `sdk-publish.yml` `workflow_dispatch` with
+`version: 4.3.0`.
 
 ## Publishing (credentials)
 
