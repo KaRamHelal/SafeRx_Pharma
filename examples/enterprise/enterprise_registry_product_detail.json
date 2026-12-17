@@ -1,7 +1,7 @@
 {
   "request": {
     "path_params": {
-      "sfrx_id": "SRX-101-000042"
+      "sfrx_id": "SRX-010-003084"
     }
   },
   "response": {
@@ -22,9 +22,9 @@
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
-      "must_preserve_rtl_layout": true,
+      "must_preserve_rtl_layout": false,
       "must_show_educational_boundary": true,
-      "must_show_professional_review_language": false,
+      "must_show_professional_review_language": true,
       "must_show_source_snapshot": true
     },
     "domain_availability": {
@@ -63,8 +63,8 @@
     "locale": "en",
     "manufacturer": null,
     "package": {
-      "ar": "علبة 21 كبسولة",
-      "en": "Box of 21 capsules"
+      "ar": "10 كبسولات",
+      "en": "10 CAPSULES"
     },
     "parent_sfrx_id": null,
     "pharmacology": {
@@ -83,7 +83,7 @@
       "en": "Oral"
     },
     "schema_version": "1.0.0",
-    "sfrx_id": "SRX-101-000042",
+    "sfrx_id": "SRX-010-003084",
     "source_provenance": {
       "claim_catalog_version": "2026.08.01",
       "policy_version": "2026.08.01",
@@ -93,8 +93,8 @@
     "strength": "500mg",
     "supplier": null,
     "tradename": {
-      "ar": "أموكسيسيلين 500 مجم كبسولة",
-      "en": "Amoxicillin 500mg Capsule"
+      "ar": "اموكسيسيلين 500 مجم 10 كبسولة",
+      "en": "AMOXYCILLIN 500MG 10 CAPS B.P.2013"
     },
     "warnings": {
       "requires_professional_review": false

@@ -10,9 +10,9 @@
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
-      "must_preserve_rtl_layout": true,
+      "must_preserve_rtl_layout": false,
       "must_show_educational_boundary": true,
-      "must_show_professional_review_language": false,
+      "must_show_professional_review_language": true,
       "must_show_source_snapshot": true
     },
     "educational_context": {
@@ -47,8 +47,8 @@
           "en": "Trade name prefix match"
         },
         "name_strength": {
-          "ar": "أموكسيسيلين 500",
-          "en": "Amoxicillin 500"
+          "ar": "اموكسيسيلين 500",
+          "en": "AMOXYCILLIN 500"
         },
         "product_tier": "pharma",
         "route": {
@@ -56,10 +56,10 @@
           "en": "Oral"
         },
         "score": 102,
-        "sfrx_id": "SRX-101-000042",
+        "sfrx_id": "SRX-010-003084",
         "tradename": {
-          "ar": "أموكسيسيلين 500 مجم كبسولة",
-          "en": "Amoxicillin 500mg Capsule"
+          "ar": "اموكسيسيلين 500 مجم 10 كبسولة",
+          "en": "AMOXYCILLIN 500MG 10 CAPS B.P.2013"
         }
       }
     ],

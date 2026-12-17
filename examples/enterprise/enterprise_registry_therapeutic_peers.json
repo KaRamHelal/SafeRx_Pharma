@@ -1,7 +1,7 @@
 {
   "request": {
     "path_params": {
-      "sfrx_id": "SRX-101-000042"
+      "sfrx_id": "SRX-010-003084"
     },
     "query_params": {
       "limit": 10
@@ -11,9 +11,9 @@
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
-      "must_preserve_rtl_layout": true,
+      "must_preserve_rtl_layout": false,
       "must_show_educational_boundary": true,
-      "must_show_professional_review_language": false,
+      "must_show_professional_review_language": true,
       "must_show_source_snapshot": true
     },
     "educational_context": {
@@ -47,47 +47,47 @@
         "manufacturer": null,
         "match_reason": "same_therapeutic_class",
         "name_strength": {
-          "ar": "أمبيسيلين 500 مجم كبسولة",
-          "en": "Ampicillin 500mg Capsule"
+          "ar": "إبيكوسيللين 500",
+          "en": "EPICOCILLIN 500"
         },
         "route": {
           "ar": "فموي",
           "en": "Oral"
         },
-        "sfrx_id": "SRX-101-000090",
-        "strength": "500mg",
+        "sfrx_id": "SRX-010-004739",
+        "strength": "500 MG",
         "tier": "T2",
         "tradename": {
-          "ar": "أمبيسيلين 500 مجم كبسولة",
-          "en": "Ampicillin 500mg Capsule"
+          "ar": "إبيكوسيللين 500 مجم 16 كبسولة",
+          "en": "EPICOCILLIN 500MG 16 CAPS."
         }
       },
       {
         "dosage_form": {
-          "ar": "كبسولة",
-          "en": "Capsule"
+          "ar": "أقراص",
+          "en": "Oral Tablet"
         },
         "generic": {
-          "ar": "فلوكلوكساسيلين",
-          "en": "Flucloxacillin"
+          "ar": "فينوكسي ميثيل بنسلين",
+          "en": "Phenoxymethylpenicillin"
         },
-        "in_stock": true,
+        "in_stock": false,
         "manufacturer": null,
         "match_reason": "same_therapeutic_class",
         "name_strength": {
-          "ar": "فلوكلوكساسيلين 500 مجم كبسولة",
-          "en": "Flucloxacillin 500mg Capsule"
+          "ar": "اوسبين 1.0 مليون وحدة دولية",
+          "en": "OSPEN 1.0 MIU"
         },
         "route": {
           "ar": "فموي",
           "en": "Oral"
         },
-        "sfrx_id": "SRX-101-000095",
-        "strength": "500mg",
+        "sfrx_id": "SRX-001-000168",
+        "strength": "1.0 MIU",
         "tier": "T3",
         "tradename": {
-          "ar": "فلوكلوكساسيلين 500 مجم كبسولة",
-          "en": "Flucloxacillin 500mg Capsule"
+          "ar": "اوسبين 1مليون وحدة 12 قرص",
+          "en": "OSPEN 1.0 MIU 12 F.C.TABS."
         }
       }
     ],

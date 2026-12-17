@@ -9,7 +9,7 @@
     "packages/python/src/saferx_pharma/__init__.py": "21b2b226095bb123f2640e059a7339641a2d35d898b57a414493e0f65da88db5",
     "packages/python/src/saferx_pharma/client.py": "32b67c898db663275afe9237e16e8c2ccd5cf12b57d23e8f796b49bc03cb8d0c",
     "packages/typescript/README.md": "0b78ef22ff638ecfb59763ccdc3e083849e7b0ed8c3bb6b7fa977a4af6fb35cd",
-    "packages/typescript/package.json": "97fdc4e9b9997e7e560193bf65b15b32087eb1cfb62482a7d20f145bf970dfd9",
+    "packages/typescript/package.json": "686c7b32c3d8c4ab03bdccbb6b5d872ab67446f60def662d08645c576a4ed717",
     "packages/typescript/src/client.ts": "5947321a809fea6da5e56f0cd405533332b93d0bf30ccc34ad2bfa6667ecba90",
     "packages/typescript/tsconfig.json": "1dfaa085edc28800c8dbccf0c8093b855158371f8ee63da1395ec3de5b575d78"
   },

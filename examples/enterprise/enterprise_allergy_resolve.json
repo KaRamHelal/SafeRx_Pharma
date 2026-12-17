@@ -23,9 +23,9 @@
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
-      "must_preserve_rtl_layout": true,
+      "must_preserve_rtl_layout": false,
       "must_show_educational_boundary": true,
-      "must_show_professional_review_language": false,
+      "must_show_professional_review_language": true,
       "must_show_source_snapshot": true
     },
     "educational_context": {

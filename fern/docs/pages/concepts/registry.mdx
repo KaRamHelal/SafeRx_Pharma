@@ -15,7 +15,7 @@ result shape.
 | A search query, want a results page | `enterprise_registry_search` |
 | Free text or a dose line to identify | `enterprise_registry_resolve` |
 | A known `sfrx_id` | `enterprise_registry_product_detail` |
-| A known `sfrx_id`, want the same medicine in other brands, doses or forms | `enterprise_registry_generic_equivalents` |
+| A known `sfrx_id`, want its generic ingredients in other brands, strengths or forms | `enterprise_registry_generic_equivalents` |
 | A known `sfrx_id`, want different medicines of the same class | `enterprise_registry_therapeutic_peers` |
 | An ingredient/generic name to look up | `enterprise_registry_ingredients` |
 
@@ -47,7 +47,9 @@ product: identity fields, `domain_availability` (per-safety-domain
 availability for this specific product), and loosely-structured educational
 content (`pharmacology`, `prose_details`, `warnings`) whose exact shape
 varies by product. This is a curated educational reference, not a
-commerce/inventory API — there's no price or stock-level field.
+commerce/inventory API: product detail has no price or stock field. Generic-equivalent and
+therapeutic-peer items carry `in_stock`, a registry flag that only orders those lists and is
+not live inventory.
 
 <Warning>
 `parent_sfrx_id` is a display-only family grouping identifier and is **never** an

@@ -13,11 +13,6 @@
       "key": "api_key",
       "value": "",
       "description": "Your Enterprise key. Never commit a collection with this filled in."
-    },
-    {
-      "key": "idempotency_key",
-      "value": "postman-safety-001",
-      "description": "Change this for every new logical safety check; reuse it to retry the same one."
     }
   ],
   "event": [
@@ -197,7 +192,7 @@
           },
           {
             "key": "Idempotency-Key",
-            "value": "{{idempotency_key}}"
+            "value": "{{$guid}}"
           }
         ],
         "url": {
@@ -210,7 +205,7 @@
             "checks"
           ]
         },
-        "description": "enterprise_safety_check -- requires Idempotency-Key (safety_boards quota class).",
+        "description": "enterprise_safety_check -- requires Idempotency-Key ({{$guid}}: a new key per send, so each send is a new logical check; safety_boards quota class).",
         "body": {
           "mode": "raw",
           "raw": "{\n  \"locale\": \"en\",\n  \"medications\": [\n    {\n      \"input_text\": \"Augmentin 1g\"\n    }\n  ],\n  \"requested_domains\": [\n    \"ddi\",\n    \"food_interactions\"\n  ]\n}"

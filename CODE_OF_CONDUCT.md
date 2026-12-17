@@ -53,7 +53,7 @@ an individual is officially representing the community in public spaces.
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the project maintainers at `support@saferx.online` (or
-`security@saferx.online` for security or privacy-sensitive reports). All
+`info@saferx.online` for security or privacy-sensitive reports). All
 complaints will be reviewed and investigated promptly and fairly.
 
 ## Attribution

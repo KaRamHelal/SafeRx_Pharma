@@ -52,7 +52,7 @@ the allowance return `429` until usage falls back under it.
 
 ### Short-term ceiling on self-serve plans
 
-Self-serve plans (Free and Trial) also have a short-term ceiling per API key in
+The self-serve Free plan also has a short-term ceiling per API key in
 addition to the daily quota: sustained high-rate use within an hour is throttled
 even when daily allowance remains. Paid plans have no hourly ceiling and are
 bounded only by their daily quota and their per-key rate. Spread batch work
@@ -75,7 +75,8 @@ The code is `quota.exceeded` for both ceilings. The short-term ceiling sets
 The registry is protected against being copied wholesale. A key that keeps sending more than
 25 `enterprise_registry_resolve` requests a minute for several minutes is treated as
 enumerating the registry and is temporarily restricted. While restricted, metered routes
-answer `403` with code `subject_restricted` (type `access-denied`). The problem has no
+answer `403` with code `subject_restricted` (`type`
+`https://docs.saferx.online/problems/access-denied`). The problem has no
 `quota` member and no `Retry-After`. The restriction lifts on its own once the key's traffic
 is back to normal, usually within minutes and at most about half an hour. Requests sent
 during the restriction keep it in place.
@@ -104,11 +105,21 @@ accepts at all is refused with the same `413 request.body_too_large` problem.
 ## Retry-After and safe retries
 
 Treat `429`, `502`, `503`, and `504` as typed, retryable outcomes and honor
-the `Retry-After` header when present. Every problem body mirrors it: `retry_after`
-(whole seconds) is present exactly when the `Retry-After` header is, with the same value,
-whether the `429` is a quota denial (`quota.exceeded`), a rate limit
-(`rate-limit-exceeded`) or the edge's request limit. It reflects the server's actual
-state, not a guess. All three SDKs already do this (bounded exponential backoff for
+the `Retry-After` header (whole seconds) when present. Every problem body mirrors it:
+`retry_after` is present exactly when the `Retry-After` header is, with the same value. It
+reflects the server's actual state, not a guess. A `429` is one of:
+
+| `code` | Cause |
+|---|---|
+| `quota.exceeded` | A daily or short-term quota (see [Reading a quota error](#reading-a-quota-error)) |
+| `rate_limited` | A request-rate limit, such as the per-key rate. `type` is `https://docs.saferx.online/problems/rate-limit-exceeded` |
+| `abuse_rate_limited` | The per-client request-rate limit. Same `type` as `rate_limited` |
+| `edge_rate_limited` | The edge's request limit (below) |
+
+A quota or rate-limit denial may also carry `RateLimit-Limit`, `RateLimit-Remaining` and
+`RateLimit-Reset` headers (a quota denial also carries `X-RateLimit-*` copies). Successful
+responses carry none of them, so you cannot read remaining allowance from a `2xx`; time a
+retry with `Retry-After`. All three SDKs already do this (bounded exponential backoff for
 502/503/504, honoring `Retry-After` for 429 up to a 60-second sanity
 ceiling). Earlier responses carried the rate-limit delay as `retry_after_seconds`; the
 SDKs still read either field.

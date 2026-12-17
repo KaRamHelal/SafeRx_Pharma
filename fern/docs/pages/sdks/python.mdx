@@ -66,8 +66,12 @@ matches = client.enterprise_registry_search(query={"q": "Augmentin", "limit": 5}
 resolved = client.enterprise_registry_resolve(
     body={"locale": "en", "medications": [{"input_text": "amoxicillin 500mg"}]},
 )
-sfrx_id = resolved["items"][0]["candidates"][0]["sfrx_id"]
-detail = client.enterprise_registry_product_detail(path_params={"sfrx_id": sfrx_id})
+item = resolved["items"][0]
+if item["selected_candidate_id"] is None:
+    # Ambiguous: show item["candidates"] and let the user choose; never assume the first.
+    raise SystemExit("Ask the user which medicine they meant.")
+selected = next(c for c in item["candidates"] if c["candidate_id"] == item["selected_candidate_id"])
+detail = client.enterprise_registry_product_detail(path_params={"sfrx_id": selected["sfrx_id"]})
 
 # Multipart OCR upload
 with open("prescription.jpg", "rb") as fh:

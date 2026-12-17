@@ -8,7 +8,7 @@ body:
       value: |
         Thank you for reporting an issue.
         **Never paste real patient data (PHI), prescription photos, or live API keys** — use synthetic test data and `request_id` only.
-        For security vulnerabilities, report privately to `security@saferx.online` (see `SECURITY.md`).
+        For security vulnerabilities, report privately to `info@saferx.online` (see `SECURITY.md`).
 
   - type: dropdown
     id: surface
@@ -55,5 +55,5 @@ body:
       options:
         - label: I confirmed this report contains no real patient data (PHI), prescriptions, or live API keys.
           required: true
-        - label: I checked that this is not a security vulnerability (security reports go to security@saferx.online).
+        - label: I checked that this is not a security vulnerability (security reports go to info@saferx.online).
           required: true

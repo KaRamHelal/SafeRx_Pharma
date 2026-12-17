@@ -6,7 +6,7 @@ If you find a security issue in this repository (the OpenAPI contract, the
 generated SDKs under `packages/`, the Postman collection, or the documentation
 source under `fern/`), report it privately rather than opening a public issue.
 
-- Email: security@saferx.online
+- Email: info@saferx.online (the contact in [saferx.online/.well-known/security.txt](https://saferx.online/.well-known/security.txt))
 - Include: a description of the issue, steps to reproduce, and the affected
   file(s)/endpoint(s). Do not include real patient data, prescriptions, or any
   other protected information in a report — use synthetic examples only.

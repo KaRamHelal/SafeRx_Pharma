@@ -12,16 +12,16 @@
         {
           "client_medication_id": "current-1",
           "role": "current_medication",
-          "sfrx_id": "SRX-101-000042"
+          "sfrx_id": "SRX-003-000078"
         },
         {
           "client_medication_id": "rx-line-2",
-          "input_text": "Gentle skin cleanser 250 ml",
+          "input_text": "Dermedic Hydrain3 cleansing gel 200 ml",
           "role": "target_medication"
         },
         {
           "client_medication_id": "rx-line-3",
-          "input_text": "Vitamin D3 1000 IU capsule",
+          "input_text": "Nature's Way vitamin D3 2000 IU",
           "role": "target_medication"
         }
       ],
@@ -78,21 +78,21 @@
           },
           "source_rating": {
             "label": {
-              "ar": "كبير",
+              "ar": "شديد",
               "en": "Major"
             },
             "value": 3
           }
         },
         "explanation": null,
-        "finding_id": "ddi_SRX-101-000043_SRX-101-000042",
+        "finding_id": "ddi_SRX-010-000334_SRX-003-000078",
         "kind": "alert",
         "medication_refs": [
           "rx-line-1",
           "current-1"
         ],
         "recommendation": {
-          "ar": "راقب معدل INR. انتبه لعلامات النزيف (كدمات، دم في البول/البراز).",
+          "ar": "راقب INR/PT. انتبه لعلامات النزيف (كدمات، دم في البول/البراز).",
           "en": "Monitor INR/PT. Watch for signs of bleeding (bruising, blood in urine/stool)."
         },
         "review_required": true,
@@ -118,8 +118,8 @@
         "severity": "high",
         "subjects": [],
         "title": {
-          "ar": "قد يزيد حمض أسيتيل الساليسيليك من التأثيرات المضادة للتخثر للوارفارين.",
-          "en": "Acetylsalicylic acid may increase the anticoagulant activities of Warfarin."
+          "ar": "تناول الأسبرين مع الوارفارين يزيد خطر النزيف.",
+          "en": "Taking aspirin with warfarin increases the risk of bleeding."
         }
       }
     ],
@@ -140,7 +140,7 @@
             "en": "MAREVAN 5 MG 102 TABS."
           },
           "product_tier": "pharma",
-          "sfrx_id": "SRX-101-000043",
+          "sfrx_id": "SRX-010-000334",
           "strength": "5 MG"
         },
         "ref": "rx-line-1",
@@ -149,7 +149,7 @@
         "status": "resolved"
       },
       {
-        "input": "SRX-101-000042",
+        "input": "SRX-003-000078",
         "product": {
           "form": {
             "ar": "أقراص",
@@ -161,10 +161,10 @@
           },
           "name": {
             "ar": "أسبيرين بروتكت 100 مجم 30 قرص",
-            "en": "ASPIRIN PROTECT 100 MG 30 TABS."
+            "en": "ASPIRIN PROTECT 100 MG 30 GASTRO-RESISTANT TABS."
           },
           "product_tier": "pharma",
-          "sfrx_id": "SRX-101-000042",
+          "sfrx_id": "SRX-003-000078",
           "strength": "100 MG"
         },
         "ref": "current-1",
@@ -173,24 +173,24 @@
         "status": "resolved"
       },
       {
-        "input": "Gentle skin cleanser 250 ml",
+        "input": "Dermedic Hydrain3 cleansing gel 200 ml",
         "product": {
           "form": {
-            "ar": "لوشن موضعي",
-            "en": "Topical Lotion"
+            "ar": "جيل",
+            "en": "Topical Gel"
           },
           "generic": null,
           "name": {
-            "ar": "غسول لطيف للبشرة 250 مل",
-            "en": "GENTLE SKIN CLEANSER 250 ML"
+            "ar": "ديرميديك هايدرين 3 هيالورو غسول جل كريمي 200 مل",
+            "en": "Dermedic Hydrain3 Hialuro Creamy Cleansing Gel 200 ml"
           },
           "product_tier": "non_pharma",
-          "sfrx_id": "SRX-N-101-000077",
-          "strength": "250 ML"
+          "sfrx_id": "SRX-N-008-005063",
+          "strength": null
         },
         "reason": {
-          "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة.",
-          "en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check."
+          "ar": "تم التعرف عليه على أنه ديرميديك هايدرين 3 هيالورو غسول جل كريمي 200 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة.",
+          "en": "Identified as Dermedic Hydrain3 Hialuro Creamy Cleansing Gel 200 ml, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check."
         },
         "ref": "rx-line-2",
         "role": "new",
@@ -198,27 +198,27 @@
         "status": "resolved"
       },
       {
-        "input": "Vitamin D3 1000 IU capsule",
+        "input": "Nature's Way vitamin D3 2000 IU",
         "product": {
           "form": {
             "ar": "كبسولة",
             "en": "Capsule"
           },
           "generic": {
-            "ar": "كوليكالسيفيرول",
+            "ar": "فيتامين د3",
             "en": "CHOLECALCIFEROL"
           },
           "name": {
-            "ar": "فيتامين د3 1000 وحدة 30 كبسولة",
-            "en": "VITAMIN D3 1000 IU 30 CAPS."
+            "ar": "ناتشرز واي فيتامين د3 120 كبسولة جيلاتينية رخوة",
+            "en": "NATURE'S WAY VITAMIN D3 120 SOFTGELS"
           },
           "product_tier": "semi",
-          "sfrx_id": "SRX-S-101-000055",
-          "strength": "1000 IU"
+          "sfrx_id": "SRX-S-010-001679",
+          "strength": "2000 IU"
         },
         "reason": {
-          "ar": "تم التعرف عليه على أنه فيتامين د3 1000 وحدة 30 كبسولة، وهو منتج عشبي أو فيتامين أو مكمل غذائي؛ وهو مشمول في فحص السلامة.",
-          "en": "Identified as VITAMIN D3 1000 IU 30 CAPS., a herbal, vitamin or supplement product; included in the safety check."
+          "ar": "تم التعرف عليه على أنه ناتشرز واي فيتامين د3 120 كبسولة جيلاتينية رخوة، وهو منتج عشبي أو فيتامين أو مكمل غذائي؛ وهو مشمول في فحص السلامة.",
+          "en": "Identified as NATURE'S WAY VITAMIN D3 120 SOFTGELS, a herbal, vitamin or supplement product; included in the safety check."
         },
         "ref": "rx-line-3",
         "role": "new",

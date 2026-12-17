@@ -112,7 +112,7 @@ input before pointing it at the live API.
 The API denies unsigned requests, invalid signatures, stale timestamps,
 replayed nonces, unsupported authentication modes, and credentials that lack
 the required Enterprise entitlement for the requested operation. Denials use
-the documented [problem response shape](/api-reference) with a stable `code`
+the documented [problem response shape](/api-reference/errors) with a stable `code`
 you can switch on. Authentication failures are `401`; a verified key that may
 not perform the operation is `403`:
 

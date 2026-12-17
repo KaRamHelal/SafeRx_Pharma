@@ -1,7 +1,7 @@
 {
   "request": {
     "path_params": {
-      "sfrx_id": "SRX-101-000042"
+      "sfrx_id": "SRX-010-003084"
     },
     "query_params": {
       "limit": 10
@@ -11,9 +11,9 @@
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
-      "must_preserve_rtl_layout": true,
+      "must_preserve_rtl_layout": false,
       "must_show_educational_boundary": true,
-      "must_show_professional_review_language": false,
+      "must_show_professional_review_language": true,
       "must_show_source_snapshot": true
     },
     "educational_context": {
@@ -41,8 +41,8 @@
           "en": "Capsule"
         },
         "equivalence_rationale": {
-          "ar": "نفس الدواء ونفس الجرعة، علامة تجارية أخرى.",
-          "en": "Same medicine and dose, another brand."
+          "ar": "يشترك في نفس المكون الفعال وشكل الجرعة.",
+          "en": "Shares the same generic component and dosage form."
         },
         "generic": {
           "ar": "أموكسيسيلين",
@@ -52,29 +52,29 @@
         "manufacturer": null,
         "match_reason": "same_generic_component",
         "name_strength": {
-          "ar": "اموكسيل 500 مجم كبسولة",
-          "en": "Amoxil 500mg Capsule"
+          "ar": "إيموكس 500",
+          "en": "E-MOX 500"
         },
         "route": {
           "ar": "فموي",
           "en": "Oral"
         },
-        "sfrx_id": "SRX-101-000077",
-        "strength": "500mg",
+        "sfrx_id": "SRX-010-004749",
+        "strength": "500 MG",
         "tier": "T0",
         "tradename": {
-          "ar": "اموكسيل 500 مجم كبسولة",
-          "en": "Amoxil 500mg Capsule"
+          "ar": "إيموكس 500 مجم 16 كبسولة",
+          "en": "E-MOX 500 MG 16 CAPS."
         }
       },
       {
         "dosage_form": {
-          "ar": "معلق",
-          "en": "Suspension"
+          "ar": "شراب معلق",
+          "en": "Oral Suspension"
         },
         "equivalence_rationale": {
-          "ar": "نفس الدواء، بجرعة أو شكل آخر.",
-          "en": "Same medicine, another dose or form."
+          "ar": "يشترك في نفس المكون الفعال بشكل جرعة آخر.",
+          "en": "Shares the same generic component in another dosage form."
         },
         "generic": {
           "ar": "أموكسيسيلين",
@@ -84,19 +84,19 @@
         "manufacturer": null,
         "match_reason": "same_generic_component",
         "name_strength": {
-          "ar": "أموكسيسيلين 250 مجم/5 مل معلق",
-          "en": "Amoxicillin 250mg/5ml Suspension"
+          "ar": "إيموكس 250",
+          "en": "E-MOX 250"
         },
         "route": {
           "ar": "فموي",
           "en": "Oral"
         },
-        "sfrx_id": "SRX-101-000078",
-        "strength": "250mg/5ml",
+        "sfrx_id": "SRX-010-003715",
+        "strength": "250 MG/5 ML",
         "tier": "T1",
         "tradename": {
-          "ar": "أموكسيسيلين 250 مجم/5 مل معلق",
-          "en": "Amoxicillin 250mg/5ml Suspension"
+          "ar": "إيموكس 250 مجم / 5 مل مسحوق لعمل معلق فموي 80 مل",
+          "en": "E-MOX 250MG/5ML SUSP. 80ML"
         }
       }
     ],

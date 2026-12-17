@@ -134,9 +134,10 @@ lines (for example, to flag non-pharmaceutical items on an insurance claim).
 |---|---|---|---|
 | `pharma` | A medicine | Yes | No `reason` |
 | `semi` | A herbal, vitamin or supplement product | **Yes**, unchanged | A `reason` naming it ("… a herbal, vitamin or supplement product; included in the safety check."). No review reason |
-| `non_pharma` | A cosmetic or other non-medicine product | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
+| `non_pharma` | A cosmetic, device or food product | **No**: left out of every domain and of `duplicate_therapy` | A `reason` naming it ("… a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check."), and `review.reasons` gains `non_pharma_product` |
 
-A `non_pharma` line stays `resolved` with its `product`, so you can show what it is. It
+The registry assigns each product's tier, so act on `product_tier`, not on how a product is named
+or marketed. A `non_pharma` line stays `resolved` with its `product`, so you can show what it is. It
 never makes a domain `unmapped` and never appears in `findings`. `product_tier` is `null`
 in a check stored before 2026-12-10. On a prescription read by OCR, a line whose product is
 `non_pharma` is `not_a_medicine` (see [OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle)).
@@ -145,14 +146,15 @@ in a check stored before 2026-12-10. On a prescription read by OCR, a line whose
 {
   "ref": "rx-line-2",
   "role": "new",
-  "input": "Gentle skin cleanser 250 ml",
+  "input": "Dermedic Hydrain3 cleansing gel 200 ml",
   "status": "resolved",
   "selection": "exact",
-  "product": {"sfrx_id": "SRX-N-101-000077", "name": {"en": "GENTLE SKIN CLEANSER 250 ML", "ar": "غسول لطيف للبشرة 250 مل"},
-              "generic": null, "strength": "250 ML", "form": {"en": "Topical Lotion", "ar": "لوشن موضعي"},
+  "product": {"sfrx_id": "SRX-N-008-005063",
+              "name": {"en": "Dermedic Hydrain3 Hialuro Creamy Cleansing Gel 200 ml", "ar": "ديرميديك هايدرين 3 هيالورو غسول جل كريمي 200 مل"},
+              "generic": null, "strength": null, "form": {"en": "Topical Gel", "ar": "جيل"},
               "product_tier": "non_pharma"},
-  "reason": {"en": "Identified as GENTLE SKIN CLEANSER 250 ML, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check.",
-             "ar": "تم التعرف عليه على أنه غسول لطيف للبشرة 250 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة."}
+  "reason": {"en": "Identified as Dermedic Hydrain3 Hialuro Creamy Cleansing Gel 200 ml, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check.",
+             "ar": "تم التعرف عليه على أنه ديرميديك هايدرين 3 هيالورو غسول جل كريمي 200 مل، وهو منتج غير دوائي (مستحضر تجميل أو جهاز أو منتج غذائي)؛ وهو ليس جزءًا من فحص السلامة."}
 }
 ```
 
@@ -218,6 +220,21 @@ Each domain also carries `name`, `finding_count` and the database `release_id` i
 - `erx` (eRx checks only) lists each prescription line with its `medication_ref`,
   `sfrx_id` and `status`.
 - `duplicate_therapy` (optional): see [Duplicate therapy](#duplicate-therapy).
+
+## Display obligations
+
+Registry, resolution, allergy reference and OCR responses carry `display_obligations`, which
+your display must honor wherever an end user sees the content. A safety check result does
+not carry them; show its `release` snapshot ids and `disclaimer` instead.
+
+| Field | What your display must do |
+|---|---|
+| `may_not_describe_as_medical_advice` | Always `true`. Never present the content as medical advice or a dispensing authorization |
+| `must_show_educational_boundary` | Always `true`. Show the educational-content boundary (`educational_context`) alongside the content wherever it is displayed |
+| `must_show_professional_review_language` | When `true` (SafeRx sets it on every current response), show professional-review language alongside the content |
+| `must_show_source_snapshot` | Always `true`. Show which source snapshot the content came from (the `source_provenance` snapshot ids). A "nothing found" statement holds only for that snapshot |
+| `must_preserve_arabic_text` | Always `true`. Show the `ar` text exactly as returned: never machine-translate, transliterate or rewrite it |
+| `must_preserve_rtl_layout` | `true` when the response `locale` is `ar`, `ar-EG` or `mixed`: lay the Arabic content out right to left |
 
 ## Stored checks
 

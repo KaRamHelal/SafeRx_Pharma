@@ -8,13 +8,13 @@ They answer different questions, and they are never merged.
 
 | List | Operation | Tiers | What it means |
 |---|---|---|---|
-| **Generic equivalents** | `enterprise_registry_generic_equivalents` (`GET /registry/products/{sfrx_id}/generic-equivalents`) | `T0`, `T1` | The same medicine: the same generic ingredients and route |
+| **Generic equivalents** | `enterprise_registry_generic_equivalents` (`GET /registry/products/{sfrx_id}/generic-equivalents`) | `T0`, `T1` | The same generic ingredients and route. Only `T0` is the same strength |
 | **Therapeutic peers** | `enterprise_registry_therapeutic_peers` (`GET /registry/products/{sfrx_id}/therapeutic-peers`) | `T2`, `T3` | A **different** medicine of the same class. Never an equivalent |
 
 Both are read-only registry operations, cost one `drug_lookups` unit per call, and accept
 an optional `limit` (1–50, default 10) that caps **each tier separately**.
-`pagination.has_more` is `true` when a tier was cut. A product with no alternatives returns
-an empty `items` list, not an error.
+`pagination.has_more` is `true` when a tier was cut. A product with no generic equivalents or
+therapeutic peers returns an empty `items` list, not an error.
 
 ## Generic equivalents (T0, T1)
 
@@ -23,13 +23,13 @@ an empty `items` list, not an error.
 
 | `tier` | Meaning |
 |---|---|
-| `T0` | Same dose: another brand of the same medicine and strength |
-| `T1` | Another dose or dosage form of the same medicine |
+| `T0` | Same strength: another brand of the same medicine. The dosage form can differ, and a different form (tablet, capsule or suspension, or modified versus immediate release) may not be directly interchangeable; `T0` does not exclude a release difference. `equivalence_rationale` says whether the form matches |
+| `T1` | The same active ingredient(s) and route at a **different strength**, often in another dosage form. Not interchangeable without a prescriber's dose review |
 
 Items are ordered same dose first, then the closest dose, then registry stock level, then
 dosage form, then name. Stock only orders the list; it never removes an item. Each item
 carries `match_reason: same_generic_component` and an `equivalence_rationale` that states
-the same-medicine relationship in English and Arabic.
+the shared generic component and how the dosage forms compare, in English and Arabic.
 
 ## Therapeutic peers (T2, T3)
 
@@ -62,7 +62,7 @@ Use separate item types. Only a generic equivalent can carry a rationale.
 | `in_stock` | Registry stock flag. Reference only, not live inventory |
 | `tier` | `T0`, `T1` (equivalents) or `T2`, `T3` (same class) |
 | `match_reason` | `same_generic_component` (T0/T1) or `same_therapeutic_class` (T2/T3) |
-| `equivalence_rationale` | T0/T1 only: the bilingual same-medicine wording |
+| `equivalence_rationale` | T0/T1 only: the bilingual shared-component and dosage-form wording |
 
 The response envelope is the same as other registry reads: `educational_context`,
 `source_provenance`, `display_obligations` and a source specific to the list.

@@ -16,7 +16,8 @@ registry browser and does not expose resources or prompts.
   authentication rules, but the server is stateless and sends no server-initiated messages, so a
   client does not need the optional server event stream and should not rely on it.
 - This hosted endpoint is the only SafeRx MCP. There is no local or stdio server
-  and no npm package to install.
+  and no npm package to install. The `docs.saferx.online/_mcp/server` endpoint that the
+  documentation site advertises only searches these docs; it has no SafeRx tools.
 
 The server advertises no MCP resources and no MCP prompts. A client that
 expects `resources/list` or `prompts/list` to return content should treat an
@@ -148,7 +149,7 @@ registry.
 
 Generic medication safety check. The hosted MCP never reads a saved profile —
 every patient factor considered must be supplied on the call, exactly as with
-the REST [`enterprise_safety_check`](/api-reference) operation.
+the REST [`enterprise_safety_check`](/api-reference/core-concepts/safety-results) operation.
 
 - Backend operation: `POST /safety/checks` (same contract as
   `enterprise_safety_check`)
@@ -212,7 +213,9 @@ pass unchanged as one `patient_context.allergies[]` entry to
 
 Bounded prefix search, in English and Arabic, over allergy families, allergen
 ingredients and products that carry allergy data. A query of at least two
-characters is required; it cannot list or export the vocabulary.
+characters is required; it cannot list or export the vocabulary. A one-character
+`q` fails as invalid tool arguments (the REST operation answers
+`422 allergy.substance_query_invalid`).
 
 - Backend operation: `GET /allergies/substances` (same contract as
   `enterprise_allergy_substances`)
@@ -252,8 +255,10 @@ A typical agent flow is: `resolve_allergies` for what the patient reports, then
 ### `find_generic_equivalents`
 
 The generic equivalents of one product (an `sfrx_id` from `resolve_medications`): the
-same generic ingredients and route, `T0` at the same dose (another brand) then `T1` at
-another dose or form, closest dose first. For same-class medicines use
+same generic ingredients and route, `T0` at the same strength (another brand; its dosage form can differ, including modified
+versus immediate release, and a different form may not be directly interchangeable) then `T1` at
+a different strength, closest dose first. A `T1` item is not interchangeable without a
+prescriber's dose review. For same-class medicines use
 `find_therapeutic_peers`. `limit` caps each tier; the list is bounded per product
 and cannot enumerate the registry.
 

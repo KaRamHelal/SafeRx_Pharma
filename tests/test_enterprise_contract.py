@@ -1057,6 +1057,8 @@ def test_fern_docs_internal_links_anchors_and_public_urls_are_valid() -> None:
             slug = base if count == 0 else f"{base}-{count}"
             seen[base] = count + 1
             anchors.add(slug)
+        # Explicit anchors, e.g. the errors page's <a id="<problem slug>"></a> per entry.
+        anchors.update(re.findall(r'<a id="([^"]+)"', cleaned))
         return anchors
 
     tabs_cfg = docs_cfg.get("tabs", {})
@@ -1076,7 +1078,11 @@ def test_fern_docs_internal_links_anchors_and_public_urls_are_valid() -> None:
                 mdx_path = (fern_dir / str(item["path"])).resolve()
                 assert mdx_path.is_file(), f"docs.yml references missing page file: {item['path']}"
                 route_to_file[route] = mdx_path
+            elif "api" in item:
+                # The API reference section root; `fern check` accepts no deeper endpoint link.
+                api_routes.add("/" + "/".join([*prefix_segments, fern_kebab_case(str(item["api"]))]))
 
+    api_routes: set[str] = set()
     for nav_entry in docs_cfg.get("navigation", []):
         tab_key = nav_entry.get("tab")
         if not tab_key:
@@ -1095,6 +1101,8 @@ def test_fern_docs_internal_links_anchors_and_public_urls_are_valid() -> None:
         source = str(redirect["source"])
         destination = str(redirect["destination"])
         assert source != destination, f"circular redirect in fern/docs.yml: {source}"
+        # A destination may carry an anchor, e.g. /api-reference/errors#:slug.
+        destination = urlsplit(destination).path
         assert destination in route_to_file or destination in valid_tab_roots, (
             f"redirect destination in fern/docs.yml is not a canonical route: {source} -> {destination}"
         )
@@ -1104,7 +1112,7 @@ def test_fern_docs_internal_links_anchors_and_public_urls_are_valid() -> None:
         f"chained/circular redirect sources and destinations overlap: {sorted(redirect_sources & redirect_destinations)}"
     )
 
-    valid_routes = set(route_to_file) | valid_tab_roots | redirect_destinations
+    valid_routes = set(route_to_file) | valid_tab_roots | redirect_destinations | api_routes
     anchors_by_route = {route: extract_heading_anchors(path) for route, path in route_to_file.items()}
     file_to_route = {path: route for route, path in route_to_file.items()}
 

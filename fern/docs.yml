@@ -77,6 +77,9 @@ navigation:
             path: docs/pages/concepts/stored-checks-and-batches.mdx
       - api: Enterprise API
         api-name: enterprise
+      - page: Errors
+        slug: errors
+        path: docs/pages/reference/errors.mdx
 
   - tab: guides
     layout:
@@ -147,4 +150,8 @@ redirects:
     permanent: true
   - source: /api-reference/core-concepts/e-rx-safety-integration
     destination: /api-reference/core-concepts/erx-safety-integration
+    permanent: true
+  # Every problem `type` URI (docs.saferx.online/problems/<slug>) lands on its errors entry.
+  - source: /problems/:slug
+    destination: /api-reference/errors#:slug
     permanent: true

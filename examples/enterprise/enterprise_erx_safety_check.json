@@ -69,7 +69,7 @@
           "frequency_text": "once daily",
           "line_ref": "1",
           "medication_ref": "1",
-          "sfrx_id": "SRX-101-000043",
+          "sfrx_id": "SRX-010-000334",
           "status": "resolved"
         }
       ],
@@ -89,21 +89,21 @@
           },
           "source_rating": {
             "label": {
-              "ar": "كبير",
+              "ar": "شديد",
               "en": "Major"
             },
             "value": 3
           }
         },
         "explanation": null,
-        "finding_id": "ddi_SRX-101-000043_SRX-101-000042",
+        "finding_id": "ddi_SRX-010-000334_SRX-003-000078",
         "kind": "alert",
         "medication_refs": [
           "1",
           "home-1"
         ],
         "recommendation": {
-          "ar": "راقب معدل INR. انتبه لعلامات النزيف (كدمات، دم في البول/البراز).",
+          "ar": "راقب INR/PT. انتبه لعلامات النزيف (كدمات، دم في البول/البراز).",
           "en": "Monitor INR/PT. Watch for signs of bleeding (bruising, blood in urine/stool)."
         },
         "review_required": true,
@@ -129,8 +129,8 @@
         "severity": "high",
         "subjects": [],
         "title": {
-          "ar": "قد يزيد حمض أسيتيل الساليسيليك من التأثيرات المضادة للتخثر للوارفارين.",
-          "en": "Acetylsalicylic acid may increase the anticoagulant activities of Warfarin."
+          "ar": "تناول الأسبرين مع الوارفارين يزيد خطر النزيف.",
+          "en": "Taking aspirin with warfarin increases the risk of bleeding."
         }
       }
     ],
@@ -151,7 +151,7 @@
             "en": "MAREVAN 5 MG 102 TABS."
           },
           "product_tier": "pharma",
-          "sfrx_id": "SRX-101-000043",
+          "sfrx_id": "SRX-010-000334",
           "strength": "5 MG"
         },
         "ref": "1",
@@ -172,10 +172,10 @@
           },
           "name": {
             "ar": "أسبيرين بروتكت 100 مجم 30 قرص",
-            "en": "ASPIRIN PROTECT 100 MG 30 TABS."
+            "en": "ASPIRIN PROTECT 100 MG 30 GASTRO-RESISTANT TABS."
           },
           "product_tier": "pharma",
-          "sfrx_id": "SRX-101-000042",
+          "sfrx_id": "SRX-003-000078",
           "strength": "100 MG"
         },
         "ref": "home-1",

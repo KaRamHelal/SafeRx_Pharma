@@ -74,8 +74,10 @@ content. See [Registry operations](/api-reference/core-concepts/registry-operati
 
 Prescription OCR is an asynchronous, multi-step Enterprise workflow starting
 with `enterprise_ocr_prescription_create` (a `multipart/form-data` upload).
-See [OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle) for the full
-create → read/events → resolve → safety → review sequence.
+Then poll the read (or subscribe to events) and, when a line needs a person, submit review
+decisions. Resolution and the safety check run inside the workflow; the resolve and safety
+calls only report that state. See
+[OCR prescription lifecycle](/api-reference/core-concepts/ocr-prescription-lifecycle).
 
 eRx integrations use `enterprise_erx_safety_check` — see
 [eRx safety integration](/api-reference/core-concepts/erx-safety-integration).

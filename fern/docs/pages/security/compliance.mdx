@@ -3,16 +3,22 @@ title: Compliance boundaries
 subtitle: What's in scope, and what stays yours
 ---
 
-The public contract is allowlist-based and closed-schema: every response
-schema in this documentation is exactly what you'll receive, with
-`additionalProperties: false` enforced. It excludes credentials, private
+The public contract is allowlist-based and closed-schema: every JSON object schema,
+problem responses included, declares `additionalProperties: false`, so a response
+carries only the documented fields. The two exceptions are per-domain maps whose values
+are typed: `domain_availability` on product detail and `domains` on safety capabilities.
+It excludes credentials, private
 service topology, internal storage identifiers, and person-specific
 routing or accounting fields. See [Security overview](/guides/security-compliance/security-overview)
 for what that means for logging on your side.
 
 ## What SafeRx provides
 
-- A closed, versioned response contract (`schema_version` on every response).
+- A closed, versioned response contract. Registry, resolution, allergy reference and
+  safety capability responses carry `schema_version`, and a safety or eRx check result
+  carries `schema_version: 2`. The metadata routes (capabilities, status), a stored-check
+  read (its `result` carries the version), the batch receipt, the OCR operations and
+  problem responses do not.
 - A bilingual `disclaimer` on every safety result, establishing that results
   are pharmaceutical education, not medical advice or a dispensing
   authorization.

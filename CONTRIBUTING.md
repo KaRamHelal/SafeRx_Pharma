@@ -3,8 +3,8 @@
 ## What's generated vs. hand-maintained
 
 `packages/python/`, `packages/typescript/`, and `packages/csharp/` are
-generated from `openapi/enterprise-v1.yaml` (see `scripts/generate_enterprise_sdks.py`
-and the Fern config under `fern/apis/`). Do not hand-edit generated client code
+generated from `openapi/enterprise-v1.yaml` by `scripts/generate_enterprise_sdks.py`
+(Fern builds only the documentation site). Do not hand-edit generated client code
 directly — changes will be overwritten on the next generation run. If a
 generated client has a bug, either the OpenAPI contract or the generator
 config needs to change; open an issue describing the symptom rather than a PR

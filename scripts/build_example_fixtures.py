@@ -36,12 +36,14 @@ SOURCE_PROVENANCE: dict[str, Any] = {
     "claim_catalog_version": "2026.08.01",
 }
 
+# As MIS builds them: must_preserve_rtl_layout is true only for an Arabic locale (ar, ar-EG,
+# mixed), so it is false on these English examples.
 DISPLAY_OBLIGATIONS: dict[str, Any] = {
     "must_show_educational_boundary": True,
-    "must_show_professional_review_language": False,
+    "must_show_professional_review_language": True,
     "must_show_source_snapshot": True,
     "must_preserve_arabic_text": True,
-    "must_preserve_rtl_layout": True,
+    "must_preserve_rtl_layout": False,
     "may_not_describe_as_medical_advice": True,
 }
 
@@ -55,7 +57,17 @@ NOT_REQUIRED_REVIEW: dict[str, Any] = {
     "reviewed_at": None,
 }
 
-LOCALIZED_AMOXICILLIN = {"en": "Amoxicillin 500mg Capsule", "ar": "أموكسيسيلين 500 مجم كبسولة"}
+# Real registry v194 products (names verbatim from the registry), so every example id resolves.
+AMOXICILLIN_ID = "SRX-010-003084"
+LOCALIZED_AMOXICILLIN = {"en": "AMOXYCILLIN 500MG 10 CAPS B.P.2013", "ar": "اموكسيسيلين 500 مجم 10 كبسولة"}
+AMOXICILLIN_NAME_STRENGTH = {"en": "AMOXYCILLIN 500", "ar": "اموكسيسيلين 500"}
+AMOXICILLIN_MANUFACTURER = {"en": "ARAB DRUG COMPANY (ADCO)", "ar": "أدكو"}
+WARFARIN_ID = "SRX-010-000334"
+ASPIRIN_ID = "SRX-003-000078"
+ASPIRIN_NAME = {"en": "ASPIRIN PROTECT 100 MG 30 GASTRO-RESISTANT TABS.", "ar": "أسبيرين بروتكت 100 مجم 30 قرص"}
+HYDROXYZINE_ID = "SRX-010-002583"
+# The public prescription id format, ^RX-[0-9A-F]{12}$.
+PRESCRIPTION_ID = "RX-3F9A1C2B7D4E"
 LOCALIZED_ORAL = {"en": "Oral", "ar": "فموي"}
 LOCALIZED_CAPSULE = {"en": "Capsule", "ar": "كبسولة"}
 
@@ -587,17 +599,17 @@ def build() -> dict[str, dict[str, Any]]:
                     "candidates": [
                         {
                             "candidate_id": "cand_example_0001",
-                            "sfrx_id": "SRX-101-000042",
+                            "sfrx_id": AMOXICILLIN_ID,
                             "registry_concept_id": None,
                             "confidence": 0.97,
                             "display_name": LOCALIZED_AMOXICILLIN,
-                            "normalized_name": {"en": "amoxicillin 500 capsule", "ar": "اموكسيسيلين 500 كبسولة"},
+                            "normalized_name": {"en": "amoxycillin 500 capsule", "ar": "اموكسيسيلين 500 كبسولة"},
                             "strength": "500mg",
                             # 3.6.0: the registry tier (pharma | semi | non_pharma).
                             "product_tier": "pharma",
                             "dosage_form": LOCALIZED_CAPSULE,
                             "route": LOCALIZED_ORAL,
-                            "manufacturer": {"en": "Egyptian Pharma Co.", "ar": "شركة الأدوية المصرية"},
+                            "manufacturer": AMOXICILLIN_MANUFACTURER,
                             "ingredient_names": [{"en": "Amoxicillin", "ar": "أموكسيسيلين"}],
                             "match_reasons": [
                                 {"en": "Generic name matched", "ar": "تطابق الاسم العلمي"},
@@ -607,11 +619,11 @@ def build() -> dict[str, dict[str, Any]]:
                             # published beside the selection as objects with a reason.
                             "equivalent_candidates": [
                                 {
-                                    "sfrx_id": "SRX-101-000043",
+                                    "sfrx_id": "SRX-010-004743",
                                     "registry_concept_id": None,
                                     "display_name": {
-                                        "en": "Amoxicillin 500mg Capsule (pack of 24)",
-                                        "ar": "أموكسيسيلين 500 مجم كبسولة (عبوة 24)",
+                                        "en": "AMOXYCILLIN 500MG 12 CAPS B.P.2013",
+                                        "ar": "اموكسيسللين 500مجم 12 كبسول",
                                     },
                                     "equivalence_reason": {
                                         "en": "The same product in another pack size",
@@ -652,12 +664,12 @@ def build() -> dict[str, dict[str, Any]]:
             **envelope(),
             "items": [
                 {
-                    "sfrx_id": "SRX-101-000042",
+                    "sfrx_id": AMOXICILLIN_ID,
                     "tradename": LOCALIZED_AMOXICILLIN,
                     "generic": {"en": "Amoxicillin", "ar": "أموكسيسيلين"},
-                    "manufacturer": {"en": "Egyptian Pharma Co.", "ar": "شركة الأدوية المصرية"},
+                    "manufacturer": AMOXICILLIN_MANUFACTURER,
                     "match_reason": {"en": "Prefix match", "ar": "تطابق بداية الاسم"},
-                    "name_strength": {"en": "Amoxicillin 500", "ar": "أموكسيسيلين 500"},
+                    "name_strength": AMOXICILLIN_NAME_STRENGTH,
                     "product_tier": "pharma",
                     "strength": "500mg",
                     "route": LOCALIZED_ORAL,
@@ -676,12 +688,12 @@ def build() -> dict[str, dict[str, Any]]:
             **envelope(),
             "items": [
                 {
-                    "sfrx_id": "SRX-101-000042",
+                    "sfrx_id": AMOXICILLIN_ID,
                     "tradename": LOCALIZED_AMOXICILLIN,
                     "dosage_form": LOCALIZED_CAPSULE,
                     "route": LOCALIZED_ORAL,
                     "product_tier": "pharma",
-                    "name_strength": {"en": "Amoxicillin 500", "ar": "أموكسيسيلين 500"},
+                    "name_strength": AMOXICILLIN_NAME_STRENGTH,
                     "match_reason": {"en": "Trade name prefix match", "ar": "تطابق بداية الاسم التجاري"},
                     "match": {"score": 102, "type": "prefix"},
                     "score": 102,
@@ -692,11 +704,11 @@ def build() -> dict[str, dict[str, Any]]:
     }
 
     examples["enterprise_registry_product_detail"] = {
-        "request": {"path_params": {"sfrx_id": "SRX-101-000042"}},
+        "request": {"path_params": {"sfrx_id": AMOXICILLIN_ID}},
         "response": {
             **envelope(),
             "display_obligations": DISPLAY_OBLIGATIONS,
-            "sfrx_id": "SRX-101-000042",
+            "sfrx_id": AMOXICILLIN_ID,
             "parent_sfrx_id": None,
             "product_tier": "pharma",
             "tradename": LOCALIZED_AMOXICILLIN,
@@ -707,7 +719,7 @@ def build() -> dict[str, dict[str, Any]]:
             "route": LOCALIZED_ORAL,
             "manufacturer": None,
             "supplier": None,
-            "package": {"en": "Box of 21 capsules", "ar": "علبة 21 كبسولة"},
+            "package": {"en": "10 CAPSULES", "ar": "10 كبسولات"},
             "barcode": None,
             "category_trail": [
                 {"level": "class", "label": {"en": "Antibiotics", "ar": "المضادات الحيوية"}},
@@ -724,14 +736,16 @@ def build() -> dict[str, dict[str, Any]]:
     }
 
     # 3.5.0 (2026-12-10): two separate lists for one product. Generic equivalents (T0 same
-    # dose, T1 another dose or form) and therapeutic peers (T2 same subgroup, T3 same wider
-    # class), which are never equivalents and carry no equivalence_rationale.
-    def alternative(sfrx_id: str, tradename: dict[str, str], generic: dict[str, str], strength: str,
-                    form: dict[str, str], tier: str, rationale: dict[str, str] | None) -> dict[str, Any]:
+    # strength, T1 another strength: not interchangeable without a prescriber's dose review)
+    # and therapeutic peers (T2 same subgroup, T3 same wider class), which are never
+    # equivalents and carry no equivalence_rationale. Rationales are the MIS strings.
+    def alternative(sfrx_id: str, tradename: dict[str, str], name_strength: dict[str, str], generic: dict[str, str],
+                    strength: str, form: dict[str, str], in_stock: bool, tier: str,
+                    rationale: dict[str, str] | None) -> dict[str, Any]:
         item = {
-            "sfrx_id": sfrx_id, "tradename": tradename, "name_strength": tradename, "generic": generic,
+            "sfrx_id": sfrx_id, "tradename": tradename, "name_strength": name_strength, "generic": generic,
             "strength": strength, "dosage_form": form, "route": LOCALIZED_ORAL, "manufacturer": None,
-            "in_stock": True, "tier": tier,
+            "in_stock": in_stock, "tier": tier,
             "match_reason": "same_generic_component" if tier in ("T0", "T1") else "same_therapeutic_class",
         }
         if tier in ("T0", "T1"):
@@ -740,35 +754,41 @@ def build() -> dict[str, dict[str, Any]]:
 
     amoxicillin = {"en": "Amoxicillin", "ar": "أموكسيسيلين"}
     examples["enterprise_registry_generic_equivalents"] = {
-        "request": {"path_params": {"sfrx_id": "SRX-101-000042"}, "query_params": {"limit": 10}},
+        "request": {"path_params": {"sfrx_id": AMOXICILLIN_ID}, "query_params": {"limit": 10}},
         "response": {
             **envelope(),
             "display_obligations": DISPLAY_OBLIGATIONS,
             "equivalent_source": "registry_generic_component",
             "items": [
-                alternative("SRX-101-000077", {"en": "Amoxil 500mg Capsule", "ar": "اموكسيل 500 مجم كبسولة"},
-                            amoxicillin, "500mg", LOCALIZED_CAPSULE, "T0",
-                            {"en": "Same medicine and dose, another brand.", "ar": "نفس الدواء ونفس الجرعة، علامة تجارية أخرى."}),
-                alternative("SRX-101-000078", {"en": "Amoxicillin 250mg/5ml Suspension", "ar": "أموكسيسيلين 250 مجم/5 مل معلق"},
-                            amoxicillin, "250mg/5ml", {"en": "Suspension", "ar": "معلق"}, "T1",
-                            {"en": "Same medicine, another dose or form.", "ar": "نفس الدواء، بجرعة أو شكل آخر."}),
+                alternative("SRX-010-004749", {"en": "E-MOX 500 MG 16 CAPS.", "ar": "إيموكس 500 مجم 16 كبسولة"},
+                            {"en": "E-MOX 500", "ar": "إيموكس 500"}, amoxicillin, "500 MG", LOCALIZED_CAPSULE, True, "T0",
+                            {"en": "Shares the same generic component and dosage form.",
+                             "ar": "يشترك في نفس المكون الفعال وشكل الجرعة."}),
+                alternative("SRX-010-003715", {"en": "E-MOX 250MG/5ML SUSP. 80ML", "ar": "إيموكس 250 مجم / 5 مل مسحوق لعمل معلق فموي 80 مل"},
+                            {"en": "E-MOX 250", "ar": "إيموكس 250"}, amoxicillin, "250 MG/5 ML",
+                            {"en": "Oral Suspension", "ar": "شراب معلق"}, True, "T1",
+                            {"en": "Shares the same generic component in another dosage form.",
+                             "ar": "يشترك في نفس المكون الفعال بشكل جرعة آخر."}),
             ],
             "pagination": {"limit": 10, "cursor": None, "next_cursor": None, "has_more": False},
         },
     }
 
     examples["enterprise_registry_therapeutic_peers"] = {
-        "request": {"path_params": {"sfrx_id": "SRX-101-000042"}, "query_params": {"limit": 10}},
+        "request": {"path_params": {"sfrx_id": AMOXICILLIN_ID}, "query_params": {"limit": 10}},
         "response": {
             **envelope(),
             "display_obligations": DISPLAY_OBLIGATIONS,
             "status": "available",
             "peer_source": "registry_medication_grouping",
             "items": [
-                alternative("SRX-101-000090", {"en": "Ampicillin 500mg Capsule", "ar": "أمبيسيلين 500 مجم كبسولة"},
-                            {"en": "Ampicillin", "ar": "أمبيسيلين"}, "500mg", LOCALIZED_CAPSULE, "T2", None),
-                alternative("SRX-101-000095", {"en": "Flucloxacillin 500mg Capsule", "ar": "فلوكلوكساسيلين 500 مجم كبسولة"},
-                            {"en": "Flucloxacillin", "ar": "فلوكلوكساسيلين"}, "500mg", LOCALIZED_CAPSULE, "T3", None),
+                alternative("SRX-010-004739", {"en": "EPICOCILLIN 500MG 16 CAPS.", "ar": "إبيكوسيللين 500 مجم 16 كبسولة"},
+                            {"en": "EPICOCILLIN 500", "ar": "إبيكوسيللين 500"}, {"en": "Ampicillin", "ar": "أمبيسيلين"},
+                            "500 MG", LOCALIZED_CAPSULE, True, "T2", None),
+                alternative("SRX-001-000168", {"en": "OSPEN 1.0 MIU 12 F.C.TABS.", "ar": "اوسبين 1مليون وحدة 12 قرص"},
+                            {"en": "OSPEN 1.0 MIU", "ar": "اوسبين 1.0 مليون وحدة دولية"},
+                            {"en": "Phenoxymethylpenicillin", "ar": "فينوكسي ميثيل بنسلين"},
+                            "1.0 MIU", {"en": "Oral Tablet", "ar": "أقراص"}, False, "T3", None),
             ],
             "pagination": {"limit": 10, "cursor": None, "next_cursor": None, "has_more": False},
         },
@@ -785,7 +805,7 @@ def build() -> dict[str, dict[str, Any]]:
                     "ingredient_type": "active",
                     "display_name": {"en": "Amoxicillin", "ar": "أموكسيسيلين"},
                     "linked_product_count": 5,
-                    "linked_sfrx_ids": ["SRX-101-000042"],
+                    "linked_sfrx_ids": [AMOXICILLIN_ID],
                 }
             ],
             "pagination": {"limit": 10, "cursor": None, "next_cursor": None, "has_more": False},
@@ -816,8 +836,9 @@ def build() -> dict[str, dict[str, Any]]:
     examples["enterprise_capabilities"] = {"request": {}, "response": CAPABILITIES_RESPONSE}
     examples["enterprise_status"] = {"request": {}, "response": STATUS_RESPONSE}
 
-    # 3.0.0 (2026-10-26): the v2 result (schema_version 2), synthetic identifiers.
-    # Warfarin + aspirin is Major in safety-ddi-2026-10-26.
+    # 3.0.0 (2026-10-26): the v2 result (schema_version 2), real registry product ids.
+    # Warfarin + aspirin is Major in safety-ddi-2026-10-26. The finding title is SafeRx-authored
+    # example wording; the Arabic severity label is contracts/severity-mapping.yaml's (ddi 3).
     def v2_result(check_id: str, medications: list[dict[str, Any]]) -> dict[str, Any]:
         return {
             "schema_version": 2,
@@ -834,22 +855,22 @@ def build() -> dict[str, dict[str, Any]]:
                 "release_id": "safety-ddi-2026-10-26",
             }],
             "findings": [{
-                "finding_id": "ddi_SRX-101-000043_SRX-101-000042",
+                "finding_id": f"ddi_{WARFARIN_ID}_{ASPIRIN_ID}",
                 "domain": "ddi",
                 "kind": "alert",
                 "severity": "high",
                 "action": "urgent_review",
-                "title": {"en": "Acetylsalicylic acid may increase the anticoagulant activities of Warfarin.",
-                          "ar": "قد يزيد حمض أسيتيل الساليسيليك من التأثيرات المضادة للتخثر للوارفارين."},
+                "title": {"en": "Taking aspirin with warfarin increases the risk of bleeding.",
+                          "ar": "تناول الأسبرين مع الوارفارين يزيد خطر النزيف."},
                 "explanation": None,
                 "recommendation": {"en": "Monitor INR/PT. Watch for signs of bleeding (bruising, blood in urine/stool).",
-                                   "ar": "راقب معدل INR. انتبه لعلامات النزيف (كدمات، دم في البول/البراز)."},
+                                   "ar": "راقب INR/PT. انتبه لعلامات النزيف (كدمات، دم في البول/البراز)."},
                 "medication_refs": [medications[0]["ref"], medications[1]["ref"]],
                 "subjects": [],
                 "evidence": {
                     "grade": "curated_reference",
                     "source": {"en": "DDI release", "ar": "إصدار تداخلات الأدوية"},
-                    "source_rating": {"value": 3, "label": {"en": "Major", "ar": "كبير"}},
+                    "source_rating": {"value": 3, "label": {"en": "Major", "ar": "شديد"}},
                 },
                 "confidence": 0.8,
                 "based_on_context": [],
@@ -904,7 +925,7 @@ def build() -> dict[str, dict[str, Any]]:
         }
 
     # 3.6.0 (2026-12-10): a resolved line whose product is not a plain medicine names it in
-    # `reason`. non_pharma (cosmetic or other non-medicine product) is left out of every domain and adds
+    # `reason`. non_pharma (cosmetic, device or food product) is left out of every domain and adds
     # the review reason non_pharma_product; semi (herbal, vitamin, supplement) stays in the check.
     TIER_NOTICES = {
         "non_pharma": ("Identified as {label}, a non-pharmaceutical product (cosmetic, device or food product); it is not part of the safety check.",
@@ -929,9 +950,9 @@ def build() -> dict[str, dict[str, Any]]:
                 "locale": "en",
                 "medications": [
                     {"client_medication_id": "rx-line-1", "input_text": "Warfarin 5 mg tablet", "role": "target_medication"},
-                    {"client_medication_id": "current-1", "sfrx_id": "SRX-101-000042", "role": "current_medication"},
-                    {"client_medication_id": "rx-line-2", "input_text": "Gentle skin cleanser 250 ml", "role": "target_medication"},
-                    {"client_medication_id": "rx-line-3", "input_text": "Vitamin D3 1000 IU capsule", "role": "target_medication"},
+                    {"client_medication_id": "current-1", "sfrx_id": ASPIRIN_ID, "role": "current_medication"},
+                    {"client_medication_id": "rx-line-2", "input_text": "Dermedic Hydrain3 cleansing gel 200 ml", "role": "target_medication"},
+                    {"client_medication_id": "rx-line-3", "input_text": "Nature's Way vitamin D3 2000 IU", "role": "target_medication"},
                 ],
                 "requested_domains": ["ddi"],
                 "idempotency_key": "example-safety-check-0001",
@@ -939,16 +960,17 @@ def build() -> dict[str, dict[str, Any]]:
             "headers": {"Idempotency-Key": "example-safety-check-0001"},
         },
         "response": v2_result("chk_0f1e2d3c4b5a69788796a5b4c3d2e1f0", [
-            v2_medication("rx-line-1", "new", "Warfarin 5 mg tablet", "SRX-101-000043", "MAREVAN 5 MG 102 TABS.",
+            v2_medication("rx-line-1", "new", "Warfarin 5 mg tablet", WARFARIN_ID, "MAREVAN 5 MG 102 TABS.",
                           "ماريفان 5 مجم 102 قرص", "WARFARIN", "5 MG", "exact"),
-            v2_medication("current-1", "current", "SRX-101-000042", "SRX-101-000042", "ASPIRIN PROTECT 100 MG 30 TABS.",
-                          "أسبيرين بروتكت 100 مجم 30 قرص", "ACETYLSALICYLIC ACID", "100 MG", "by_id"),
-            tiered_medication("rx-line-2", "Gentle skin cleanser 250 ml", "SRX-N-101-000077",
-                              {"en": "GENTLE SKIN CLEANSER 250 ML", "ar": "غسول لطيف للبشرة 250 مل"}, None, "250 ML",
-                              {"en": "Topical Lotion", "ar": "لوشن موضعي"}, "non_pharma"),
-            tiered_medication("rx-line-3", "Vitamin D3 1000 IU capsule", "SRX-S-101-000055",
-                              {"en": "VITAMIN D3 1000 IU 30 CAPS.", "ar": "فيتامين د3 1000 وحدة 30 كبسولة"},
-                              {"en": "CHOLECALCIFEROL", "ar": "كوليكالسيفيرول"}, "1000 IU", LOCALIZED_CAPSULE, "semi"),
+            v2_medication("current-1", "current", ASPIRIN_ID, ASPIRIN_ID, ASPIRIN_NAME["en"],
+                          ASPIRIN_NAME["ar"], "ACETYLSALICYLIC ACID", "100 MG", "by_id"),
+            tiered_medication("rx-line-2", "Dermedic Hydrain3 cleansing gel 200 ml", "SRX-N-008-005063",
+                              {"en": "Dermedic Hydrain3 Hialuro Creamy Cleansing Gel 200 ml",
+                               "ar": "ديرميديك هايدرين 3 هيالورو غسول جل كريمي 200 مل"}, None, None,
+                              {"en": "Topical Gel", "ar": "جيل"}, "non_pharma"),
+            tiered_medication("rx-line-3", "Nature's Way vitamin D3 2000 IU", "SRX-S-010-001679",
+                              {"en": "NATURE'S WAY VITAMIN D3 120 SOFTGELS", "ar": "ناتشرز واي فيتامين د3 120 كبسولة جيلاتينية رخوة"},
+                              {"en": "CHOLECALCIFEROL", "ar": "فيتامين د3"}, "2000 IU", LOCALIZED_CAPSULE, "semi"),
         ]),
     }
     # The non_pharma line adds its review reason; the semi line adds none.
@@ -959,17 +981,17 @@ def build() -> dict[str, dict[str, Any]]:
     # eRx (2.0.5; v2 result in 3.0.0): lines plus current medications mapped onto the safety
     # check; each medication is named by the caller's line_ref / medication_ref, plus the echo.
     erx_response = v2_result("chk_a1b2c3d4e5f60718293a4b5c6d7e8f90", [
-        v2_medication("1", "new", "Warfarin", "SRX-101-000043", "MAREVAN 5 MG 102 TABS.", "ماريفان 5 مجم 102 قرص",
+        v2_medication("1", "new", "Warfarin", WARFARIN_ID, "MAREVAN 5 MG 102 TABS.", "ماريفان 5 مجم 102 قرص",
                       "WARFARIN", "5 MG", "exact"),
-        v2_medication("home-1", "current", "Aspirin", "SRX-101-000042", "ASPIRIN PROTECT 100 MG 30 TABS.",
-                      "أسبيرين بروتكت 100 مجم 30 قرص", "ACETYLSALICYLIC ACID", "100 MG", "default_variant"),
+        v2_medication("home-1", "current", "Aspirin", ASPIRIN_ID, ASPIRIN_NAME["en"],
+                      ASPIRIN_NAME["ar"], "ACETYLSALICYLIC ACID", "100 MG", "default_variant"),
     ])
     erx_response["review"]["reasons"].append({"code": "default_variant_selected", "message": {
         "en": "A medicine named in several variants was evaluated as its default product; confirm the product.",
         "ar": "تم تقييم دواء له عدة أشكال على أنه المنتج الافتراضي؛ تأكد من المنتج."}})
     erx_response["erx"] = {
         "prescription_ref": "RX-7781",
-        "lines": [{"line_ref": "1", "medication_ref": "1", "sfrx_id": "SRX-101-000043", "status": "resolved",
+        "lines": [{"line_ref": "1", "medication_ref": "1", "sfrx_id": WARFARIN_ID, "status": "resolved",
                    "frequency_text": "once daily", "duration_text": "30 days"}],
     }
     examples["enterprise_erx_safety_check"] = {
@@ -1011,7 +1033,7 @@ def build() -> dict[str, dict[str, Any]]:
         },
         "response": {
             "request_id": "req_example_0001",
-            "prescription_id": "rx_example_0001",
+            "prescription_id": PRESCRIPTION_ID,
             "status": "accepted",
             "educational_context": EDUCATIONAL_CONTEXT,
             "source_provenance": SOURCE_PROVENANCE,
@@ -1032,11 +1054,11 @@ def build() -> dict[str, dict[str, Any]]:
         "review_deadline_policy": "before_relying_on_output",
         "reviewed_at": None,
     }
-    hydroxyzine = {"en": "Hydroxyzine 25mg Tablet", "ar": "هيدروكسيزين 25 مجم أقراص"}
-    hydralazine = {"en": "Hydralazine 25mg Tablet", "ar": "هيدرالازين 25 مجم أقراص"}
+    hydroxyzine = {"en": "ATARAX 25 MG 25 TABS.", "ar": "أتراكس 25 MG قرص"}
+    hydralazine = {"en": "APRESOLINE 25MG 84 TAB", "ar": "ابريزولين 25 مجم 84 قرص"}
     prescription_result = {
         "request_id": "req_example_0001",
-        "prescription_id": "rx_example_0001",
+        "prescription_id": PRESCRIPTION_ID,
         "workflow_id": "wf_example_0001",
         "status": "awaiting_review",
         "pipeline_profile": "auto",
@@ -1077,7 +1099,7 @@ def build() -> dict[str, dict[str, Any]]:
                 "position": 0,
                 "raw_span": "Amoxicillin 500mg cap",
                 "winner": {
-                    "sfrx_id": "SRX-101-000042",
+                    "sfrx_id": AMOXICILLIN_ID,
                     "display_name": LOCALIZED_AMOXICILLIN,
                     "generic": {"en": "Amoxicillin", "ar": "أموكسيسيلين"},
                     "final_score": 0.97,
@@ -1090,8 +1112,8 @@ def build() -> dict[str, dict[str, Any]]:
                 "alternatives": [
                     {
                         "rank": 1,
-                        "sfrx_id": "SRX-101-000077",
-                        "display_name": {"en": "Amoxil 500mg Capsule", "ar": "اموكسيل 500 مجم كبسولة"},
+                        "sfrx_id": "SRX-010-004744",
+                        "display_name": {"en": "AMOXIL 500MG 12 CAPS.", "ar": "اموكسيل 500 مجم 12 كبسولات"},
                         "generic": {"en": "Amoxicillin", "ar": "أموكسيسيلين"},
                         "final_score": 0.95,
                         "selection_reason": "same_ingredient_names",
@@ -1125,7 +1147,7 @@ def build() -> dict[str, dict[str, Any]]:
                 "alternatives": [
                     {
                         "rank": 1,
-                        "sfrx_id": "SRX-101-000311",
+                        "sfrx_id": HYDROXYZINE_ID,
                         "display_name": hydroxyzine,
                         "generic": {"en": "Hydroxyzine", "ar": "هيدروكسيزين"},
                         "final_score": 0.92,
@@ -1133,7 +1155,7 @@ def build() -> dict[str, dict[str, Any]]:
                     },
                     {
                         "rank": 2,
-                        "sfrx_id": "SRX-101-000298",
+                        "sfrx_id": "SRX-012-000359",
                         "display_name": hydralazine,
                         "generic": {"en": "Hydralazine", "ar": "هيدرالازين"},
                         "final_score": 0.88,
@@ -1156,18 +1178,18 @@ def build() -> dict[str, dict[str, Any]]:
     }
 
     examples["enterprise_ocr_prescription_read"] = {
-        "request": {"path_params": {"prescription_id": "rx_example_0001"}},
+        "request": {"path_params": {"prescription_id": PRESCRIPTION_ID}},
         "response": prescription_result,
     }
 
     # Resolution and the safety check run inside the workflow; these two operations report
     # the same durable state.
     examples["enterprise_ocr_prescription_resolve"] = {
-        "request": {"path_params": {"prescription_id": "rx_example_0001"}, "body": {}},
+        "request": {"path_params": {"prescription_id": PRESCRIPTION_ID}, "body": {}},
         "response": json.loads(json.dumps(prescription_result)),
     }
     examples["enterprise_ocr_prescription_safety"] = {
-        "request": {"path_params": {"prescription_id": "rx_example_0001"}, "body": {}},
+        "request": {"path_params": {"prescription_id": PRESCRIPTION_ID}, "body": {}},
         "response": json.loads(json.dumps(prescription_result)),
     }
 
@@ -1212,7 +1234,7 @@ def build() -> dict[str, dict[str, Any]]:
     ]
     line_two = reviewed_result["candidate_medications"][1]
     line_two["winner"] = {
-        "sfrx_id": "SRX-101-000311",
+        "sfrx_id": HYDROXYZINE_ID,
         "display_name": hydroxyzine,
         "generic": {"en": "Hydroxyzine", "ar": "هيدروكسيزين"},
         "final_score": 0.92,
@@ -1226,10 +1248,10 @@ def build() -> dict[str, dict[str, Any]]:
 
     examples["enterprise_ocr_prescription_review"] = {
         "request": {
-            "path_params": {"prescription_id": "rx_example_0001"},
+            "path_params": {"prescription_id": PRESCRIPTION_ID},
             "body": {
                 "decisions": [
-                    {"line_id": "line_0002", "action": "select_candidate", "sfrx_id": "SRX-101-000311"}
+                    {"line_id": "line_0002", "action": "select_candidate", "sfrx_id": HYDROXYZINE_ID}
                 ],
             },
         },
@@ -1300,7 +1322,7 @@ def build() -> dict[str, dict[str, Any]]:
                 {
                     "substance_id": "ingredient:3f9c2b1a7d4e6f80",
                     "kind": "ingredient",
-                    "name": {"en": "AMOXICILLIN", "ar": "أموكسيسيللين"},
+                    "name": {"en": "AMOXICILLIN", "ar": "أموكسيسيلين"},
                     "families": [side_chain, penicillins],
                     "sfrx_id": None,
                     "generic_name": None,
@@ -1308,14 +1330,14 @@ def build() -> dict[str, dict[str, Any]]:
                     "patient_context_entry": {"input_text": "AMOXICILLIN"},
                 },
                 {
-                    "substance_id": "product:SRX-101-000042",
+                    "substance_id": f"product:{AMOXICILLIN_ID}",
                     "kind": "product",
                     "name": LOCALIZED_AMOXICILLIN,
                     "families": [side_chain, penicillins],
-                    "sfrx_id": "SRX-101-000042",
-                    "generic_name": {"en": "AMOXICILLIN", "ar": "أموكسيسيللين"},
+                    "sfrx_id": AMOXICILLIN_ID,
+                    "generic_name": {"en": "AMOXICILLIN", "ar": "أموكسيسيلين"},
                     "dosage_form": LOCALIZED_CAPSULE,
-                    "patient_context_entry": {"input_text": "Amoxicillin 500mg Capsule", "resolved_sfrx_id": "SRX-101-000042"},
+                    "patient_context_entry": {"input_text": LOCALIZED_AMOXICILLIN["en"], "resolved_sfrx_id": AMOXICILLIN_ID},
                 },
             ],
             "pagination": {"limit": 2, "cursor": None, "next_cursor": "2", "has_more": True},

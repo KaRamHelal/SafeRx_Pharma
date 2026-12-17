@@ -28,7 +28,7 @@
 
 ---
 
-This repository publishes the authoritative **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`23` live operations, `66` closed schemas), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
+This repository publishes the public **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`23` live operations; every object schema closed except two typed per-domain maps), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
 
 Self-service keys for the `enterprise_free` tier are issued directly through the [Developer Portal](https://docs.saferx.online/api-reference/authentication/developer-portal).
 
@@ -36,12 +36,12 @@ Self-service keys for the `enterprise_free` tier are issued directly through the
 
 | Capability | What SafeRx Delivers |
 |---|---|
-| **6-Domain Clinical Safety (`schema_version: 2`)** | Drug–drug interactions (`ddi`), pregnancy &amp; lactation (`pllr`), `clinical_dose`, `food_interactions`, `meal_timing`, and `allergy` checks with bilingual `{en, ar}` findings, source evidence ratings, and fail-closed `blocked` / `review.required` gating, plus an optional `duplicate_therapy` section (same medicine or same class twice in one check). Non-pharmaceutical items (cosmetics, devices) are identified by `product_tier`, named, and left out of the check (`non_pharma_product`); herbals, vitamins and supplements are named and stay in it. |
-| **Bilingual Egypt &amp; MENA Drug Registry** | Autocomplete, search, medication resolution, product detail, generic equivalents and same-class therapeutic peers, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` measured registry tests. |
+| **6-Domain Clinical Safety (`schema_version: 2`)** | Drug–drug interactions (`ddi`), pregnancy &amp; lactation (`pllr`), `clinical_dose`, `food_interactions`, `meal_timing`, and `allergy` checks with bilingual `{en, ar}` findings, source evidence ratings, and fail-closed `blocked` / `review.required` gating, plus an optional `duplicate_therapy` section (same medicine or same class twice in one check). Non-pharmaceutical items (cosmetics, devices, food products) are identified by `product_tier`, named, and left out of the check (`non_pharma_product`); herbals, vitamins and supplements are named and stay in it. |
+| **Bilingual Egyptian Drug Registry** | Autocomplete, search, medication resolution, product detail, generic equivalents and same-class therapeutic peers, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` golden-set registry rule tests (they measure the matching rules, not real handwriting or OCR). |
 | **Prescription Photo OCR &amp; Review** | Dual-read prescription photo upload (`multipart/form-data`, up to `20 MiB`), unblended `reading` vs. `match` certainty, automated safety linkage, and per-line pharmacist review decisions. |
 | **eRx &amp; Batch Safety Workflows** | Structured e-prescription safety checks (`POST /erx/safety-checks`), 90-day stored check retrieval (`GET /safety/checks/{check_id}`), and asynchronous batch checks (up to `100` items). |
 | **Hosted MCP Server (Preview)** | Stateless Streamable HTTP Model Context Protocol endpoint (`2025-06-18`) exposing `10` bounded clinical tools for AI agents with zero local process setup. |
-| **Closed-Schema &amp; Signed Boundary** | `additionalProperties: false` across all responses, `saferx-hmac-sha256-v1` per-request signing with nonce replay protection, `Idempotency-Key` replay, and RFC 9457 Problem Details errors. |
+| **Closed-Schema &amp; Signed Boundary** | `additionalProperties: false` on every JSON object schema except two typed per-domain maps, `saferx-hmac-sha256-v1` per-request signing with nonce replay protection, `Idempotency-Key` replay, and RFC 9457 Problem Details errors. |
 
 ## Architecture
 
@@ -65,7 +65,7 @@ All three official clients are deterministically generated from [`openapi/enterp
 | Language | Package | Install | Registry |
 |---|---|---|---|
 | **Python** (`>=3.11`) | `saferx-pharma` | `pip install saferx-pharma` | [PyPI](https://pypi.org/project/saferx-pharma/) |
-| **TypeScript / Node** (`>=18`) | `saferx-pharma-sdk` | `npm install saferx-pharma-sdk` | [npm](https://www.npmjs.com/package/saferx-pharma-sdk) |
+| **TypeScript / Node** (`>=20`) | `saferx-pharma-sdk` | `npm install saferx-pharma-sdk` | [npm](https://www.npmjs.com/package/saferx-pharma-sdk) |
 | **C# / .NET** (`.NET 8`) | `SafeRx` | `dotnet add package SafeRx` | [NuGet](https://www.nuget.org/packages/SafeRx) |
 
 > [!WARNING]
@@ -200,16 +200,16 @@ Excerpt from the schema-verified fixture [`examples/enterprise/enterprise_safety
       "action": "urgent_review",
       "review_required": true,
       "title": {
-        "en": "Acetylsalicylic acid may increase the anticoagulant activities of Warfarin.",
-        "ar": "قد يزيد حمض أسيتيل الساليسيليك من التأثيرات المضادة للتخثر للوارفارين."
+        "en": "Taking aspirin with warfarin increases the risk of bleeding.",
+        "ar": "تناول الأسبرين مع الوارفارين يزيد خطر النزيف."
       },
       "recommendation": {
         "en": "Monitor INR/PT. Watch for signs of bleeding (bruising, blood in urine/stool).",
-        "ar": "راقب معدل INR. انتبه لعلامات النزيف (كدمات، دم في البول/البراز)."
+        "ar": "راقب INR/PT. انتبه لعلامات النزيف (كدمات، دم في البول/البراز)."
       },
       "evidence": {
         "grade": "curated_reference",
-        "source_rating": { "value": 3, "label": { "en": "Major", "ar": "كبير" } }
+        "source_rating": { "value": 3, "label": { "en": "Major", "ar": "شديد" } }
       }
     }
   ],
@@ -234,7 +234,7 @@ SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `20
 | `get_safety_check` | Retrieve a stored safety check within its 90-day retention window |
 | `resolve_allergies` | Normalize reported allergies into `patient_context.allergies` |
 | `search_allergy_substances` | Search allergy substances across English and Arabic terms |
-| `find_generic_equivalents` | Generic equivalents of one product (T0 same dose, T1 another dose or form) |
+| `find_generic_equivalents` | Generic equivalents of one product (T0 same strength, but a different dosage form or release may not be directly interchangeable; T1 another strength, not interchangeable without a prescriber's dose review) |
 | `find_therapeutic_peers` | Same-class therapeutic peers of one product (T2, T3); never equivalents |
 | `submit_prescription_ocr` | Submit a prescription image for dual-read OCR extraction |
 | `get_prescription_ocr_result` | Poll OCR extraction, resolution, and pharmacist review status |
@@ -259,7 +259,7 @@ packages/python/            # Generated Python SDK (saferx-pharma)
 packages/typescript/        # Generated TypeScript SDK (saferx-pharma-sdk)
 packages/csharp/            # Generated .NET 8 SDK (SafeRx)
 examples/enterprise/        # Schema-validated request/response fixtures
-postman/                    # Signed-request Postman collection
+postman/                    # Signed Postman collection: core flows only; the OpenAPI is the complete reference
 fern/                       # Source for docs.saferx.online
 release/current.yaml        # Current public release manifest (v4.1.0)
 scripts/                    # Preflight, SDK generator & validators
@@ -307,4 +307,4 @@ python3 -m pytest tests/ -v
 
 ## Upgrading from 3.x
 
-See the [4.0.0 migration guide](fern/docs/pages/concepts/alternatives.mdx#migrate-from-3x-to-400) for registry operations, MCP tools, scoped duplicate checks and OCR changes.
+See the [4.0.0 migration guide](https://docs.saferx.online/api-reference/core-concepts/alternatives#migrate-from-3x-to-400) for registry operations, MCP tools, scoped duplicate checks and OCR changes.

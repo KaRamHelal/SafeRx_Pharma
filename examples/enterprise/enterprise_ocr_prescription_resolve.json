@@ -2,7 +2,7 @@
   "request": {
     "body": {},
     "path_params": {
-      "prescription_id": "rx_example_0001"
+      "prescription_id": "RX-3F9A1C2B7D4E"
     }
   },
   "response": {
@@ -11,8 +11,8 @@
         "alternatives": [
           {
             "display_name": {
-              "ar": "اموكسيل 500 مجم كبسولة",
-              "en": "Amoxil 500mg Capsule"
+              "ar": "اموكسيل 500 مجم 12 كبسولات",
+              "en": "AMOXIL 500MG 12 CAPS."
             },
             "final_score": 0.95,
             "generic": {
@@ -21,7 +21,7 @@
             },
             "rank": 1,
             "selection_reason": "same_ingredient_names",
-            "sfrx_id": "SRX-101-000077"
+            "sfrx_id": "SRX-010-004744"
           }
         ],
         "certainty": {
@@ -69,8 +69,8 @@
         "winner": {
           "confidence": 1.0,
           "display_name": {
-            "ar": "أموكسيسيلين 500 مجم كبسولة",
-            "en": "Amoxicillin 500mg Capsule"
+            "ar": "اموكسيسيلين 500 مجم 10 كبسولة",
+            "en": "AMOXYCILLIN 500MG 10 CAPS B.P.2013"
           },
           "final_score": 0.97,
           "generic": {
@@ -78,15 +78,15 @@
             "en": "Amoxicillin"
           },
           "review_state": "resolved",
-          "sfrx_id": "SRX-101-000042"
+          "sfrx_id": "SRX-010-003084"
         }
       },
       {
         "alternatives": [
           {
             "display_name": {
-              "ar": "هيدروكسيزين 25 مجم أقراص",
-              "en": "Hydroxyzine 25mg Tablet"
+              "ar": "أتراكس 25 MG قرص",
+              "en": "ATARAX 25 MG 25 TABS."
             },
             "final_score": 0.92,
             "generic": {
@@ -95,12 +95,12 @@
             },
             "rank": 1,
             "selection_reason": "ocr_alternative_match",
-            "sfrx_id": "SRX-101-000311"
+            "sfrx_id": "SRX-010-002583"
           },
           {
             "display_name": {
-              "ar": "هيدرالازين 25 مجم أقراص",
-              "en": "Hydralazine 25mg Tablet"
+              "ar": "ابريزولين 25 مجم 84 قرص",
+              "en": "APRESOLINE 25MG 84 TAB"
             },
             "final_score": 0.88,
             "generic": {
@@ -109,7 +109,7 @@
             },
             "rank": 2,
             "selection_reason": "ocr_alternative_match",
-            "sfrx_id": "SRX-101-000298"
+            "sfrx_id": "SRX-012-000359"
           }
         ],
         "certainty": {
@@ -161,9 +161,9 @@
     "display_obligations": {
       "may_not_describe_as_medical_advice": true,
       "must_preserve_arabic_text": true,
-      "must_preserve_rtl_layout": true,
+      "must_preserve_rtl_layout": false,
       "must_show_educational_boundary": true,
-      "must_show_professional_review_language": false,
+      "must_show_professional_review_language": true,
       "must_show_source_snapshot": true
     },
     "document_context": {
@@ -191,7 +191,7 @@
     },
     "locale": "en",
     "pipeline_profile": "auto",
-    "prescription_id": "rx_example_0001",
+    "prescription_id": "RX-3F9A1C2B7D4E",
     "reason_code": null,
     "request_id": "req_example_0001",
     "review": {

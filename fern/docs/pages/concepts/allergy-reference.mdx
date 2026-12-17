@@ -55,6 +55,16 @@ calls use one index, so they can't disagree.
 - **Search is bounded.** `q` must be 2-80 characters, `limit` is at most 20, and `cursor`
   stops 100 results deep. There is no empty-query browse.
 
-Results are pharmaceutical reference data from the release, never patient data, and they
-carry the same educational context, provenance and display obligations as every safety
-response.
+## Substance search errors
+
+`GET /allergies/substances` refuses a request it cannot answer with a problem response:
+
+| Status | `code` | When |
+|---|---|---|
+| 422 | `allergy.substance_query_invalid` | `q` is shorter than 2 or longer than 80 characters, for example a one-character query |
+| 422 | `allergy.substance_kind_invalid` | `kind` is not `family`, `ingredient` or `product` |
+| 422 | `allergy.pagination_invalid` | `limit` is not 1-20, or `cursor` is not 0-100 |
+
+Results are pharmaceutical reference data from the release, never patient data. They carry
+`educational_context`, `source_provenance` and
+[display obligations](/api-reference/core-concepts/safety-results#display-obligations).

@@ -38,8 +38,8 @@ TEXT_SUFFIXES = {
     ".js", ".mjs", ".cjs", ".html", ".svg", ".csv", ".nuspec",
 }
 # Dependency trees and caches are not published. `dist` IS scanned: the built TypeScript output
-# ships to npm. C# `bin`/`obj` hold DLLs the text scan cannot read; the MIS operator tool
-# `tools/scan_published_artifacts.py` scans the published .nupkg bytes.
+# ships to npm. C# `bin`/`obj` hold DLLs the text scan cannot read; the release owner also
+# scans the published artifacts, .nupkg bytes included.
 SKIP_DIRS = {"node_modules", "bin", "obj", "__pycache__", ".pytest_cache", "generated"}
 
 _policy = json.loads(POLICY.read_text(encoding="utf-8"))
