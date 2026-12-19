@@ -1,8 +1,16 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "4.3.0"
+  version: "4.4.0"
   x-changelog:
+  - version: "4.4.0"
+    date: "2026-12-19"
+    breaking: false
+    summary: >-
+      SDK retry discipline: a quota.exceeded 429 is never retried; Retry-After is honoured as
+      sent (capped at 60 s) and other retries use full-jitter backoff; every POST carries one
+      Idempotency-Key for all its retries, so a retried call is never charged twice; the
+      TypeScript SDK applies a 30 s per-attempt timeout. No operation or schema change.
   - version: "4.3.0"
     date: "2026-12-17"
     breaking: false

@@ -13,11 +13,12 @@ import hashlib
 import hmac
 import json
 import math
+import random
 import secrets
 import time
+import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
-from email.utils import parsedate_to_datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
@@ -29,11 +30,14 @@ RETRY_BACKOFF_BASE_SECONDS = 0.1
 RETRY_BACKOFF_MAX_SECONDS = 2.0
 CLIENT_KIND = "python_sdk"
 SDK_LANGUAGE = "python"
-SDK_VERSION = "4.3.0"
+SDK_VERSION = "4.4.0"
 
 _SSE_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_events"})
 _NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_review"})
 _RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 502, 503, 504})
+# Problem codes that a retry cannot fix: a spent quota stays spent until its window resets,
+# and a disabled capability stays disabled. Retrying them only burns attempts and load.
+_FINAL_PROBLEM_CODES: frozenset[str] = frozenset({"quota.exceeded", "capability_unavailable"})
 
 
 @dataclass(frozen=True)
@@ -175,58 +179,39 @@ def _parse_problem(status: int, raw: bytes) -> dict[str, Any]:
     return problem
 
 
-def _parse_retry_after_value(value: Any) -> float | None:
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        numeric = float(value)
-        return numeric if math.isfinite(numeric) else None
-    if isinstance(value, str):
-        text = value.strip()
-        if not text:
-            return None
+def _retry_delay(retry_after: str | None, attempt: int) -> float:
+    """Seconds to wait before retry ``attempt + 1``.
+
+    The server's ``Retry-After`` (delta-seconds) is the honest wait and is used as given,
+    clamped to ``[0, RETRY_AFTER_MAX_SECONDS]`` so a malformed or epoch-looking value can
+    never stall the caller for longer than the cap. Without it the wait is full-jitter
+    exponential backoff: uniform in ``[0, min(max, base * 2**attempt)]``, so many clients
+    failing together do not retry in lockstep.
+    """
+    if retry_after is not None:
         try:
-            numeric = float(text)
-            return numeric if math.isfinite(numeric) else None
+            seconds = float(retry_after.strip())
         except ValueError:
-            pass
-        try:
-            dt = parsedate_to_datetime(text)
-            if dt is not None:
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=UTC)
-                return (dt - datetime.now(UTC)).total_seconds()
-        except (TypeError, ValueError, OverflowError):
-            return None
-    return None
-
-
-def _retry_delay(retry_after: str | None, attempt: int, problem: dict[str, Any] | None = None) -> float:
-    backoff = min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * (2**attempt))
-    candidates: list[Any] = [retry_after]
-    if isinstance(problem, dict):
-        candidates.append(problem.get("retry_after_seconds"))
-        candidates.append(problem.get("retry_after"))
-    for candidate in candidates:
-        parsed = _parse_retry_after_value(candidate)
-        if parsed is not None:
-            # A server-specified Retry-After is authoritative and may legitimately exceed
-            # our internal transient-failure backoff ceiling; bound it only against a
-            # separate, larger sanity limit so a real rate-limit wait is honored.
-            return min(RETRY_AFTER_MAX_SECONDS, max(backoff, parsed))
-    return backoff
+            seconds = math.nan
+        if math.isfinite(seconds):
+            return min(RETRY_AFTER_MAX_SECONDS, max(0.0, seconds))
+    return random.uniform(0.0, min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * (2**attempt)))
 
 
 def _is_retryable_http_error(status: int, problem: dict[str, Any], non_idempotent: bool) -> bool:
+    """True only for a transient failure: 429 rate limits and 502/503/504.
+
+    ``quota.exceeded`` and ``capability_unavailable`` are final whatever their status, a
+    problem marked ``safe_to_retry: false`` is final, and a non-idempotent operation is
+    not retried after a 502/504 because its first attempt may have taken effect.
+    """
     if status not in _RETRYABLE_STATUS_CODES:
         return False
     if non_idempotent and status in {502, 504}:
         return False
     if problem.get("safe_to_retry") is False:
         return False
-    if status == 503 and problem.get("code") == "capability_unavailable":
-        return False
-    return True
+    return problem.get("code") not in _FINAL_PROBLEM_CODES
 
 
 class SafeRxClient:
@@ -268,6 +253,11 @@ class SafeRxClient:
         signing_path = urlsplit(self.base_url).path.rstrip("/") + path
         if operation.idempotency_required and not idempotency_key:
             raise ValueError(f"{operation_id} requires idempotency_key")
+        if operation.method != "GET" and not idempotency_key:
+            # One key per logical call, reused by every retry below, so a retry after a
+            # timeout whose first attempt did complete is de-duplicated (and not charged
+            # again) by the server.
+            idempotency_key = str(uuid.uuid4())
         accept_header = "text/event-stream, application/json" if is_sse else "application/json"
         for attempt in range(MAX_ATTEMPTS):
             # Every attempt is signed afresh: the API rejects a reused nonce as a replay,
@@ -310,18 +300,16 @@ class SafeRxClient:
                     except ValueError:
                         return raw.decode("utf-8", errors="replace")
             except HTTPError as error:
-                raw = error.read()
-                status_retryable = error.code in _RETRYABLE_STATUS_CODES
-                problem = _parse_problem(error.code, raw)
-                if status_retryable and _is_retryable_http_error(error.code, problem, is_non_idempotent) and attempt + 1 < MAX_ATTEMPTS:
+                problem = _parse_problem(error.code, error.read())
+                if _is_retryable_http_error(error.code, problem, is_non_idempotent) and attempt + 1 < MAX_ATTEMPTS:
                     error_headers = getattr(error, "headers", None)
                     retry_header = error_headers.get("Retry-After") if error_headers is not None else None
-                    time.sleep(_retry_delay(retry_header, attempt, problem))
+                    time.sleep(_retry_delay(retry_header, attempt))
                     continue
                 raise SafeRxProblemDetailsError(error.code, problem, request_id) from error
             except (TimeoutError, URLError) as error:
                 if not is_non_idempotent and attempt + 1 < MAX_ATTEMPTS:
-                    time.sleep(min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * (2**attempt)))
+                    time.sleep(_retry_delay(None, attempt))
                     continue
                 raise SafeRxProblemDetailsError(
                     503,

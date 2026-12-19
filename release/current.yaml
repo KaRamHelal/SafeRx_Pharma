@@ -1,5 +1,5 @@
-release_id: enterprise-v1-2026.12.17.1
-release_version: 4.3.0
+release_id: enterprise-v1-2026.12.19.1
+release_version: 4.4.0
 status: available
 publishable: true
 
@@ -11,9 +11,9 @@ api_contract:
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==4.3.0
-  typescript: saferx-pharma-sdk@4.3.0
-  csharp: SafeRx==4.3.0
+  python: saferx-pharma==4.4.0
+  typescript: saferx-pharma-sdk@4.4.0
+  csharp: SafeRx==4.4.0
 
 hosted_mcp:
   status: preview
@@ -36,6 +36,11 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    4.4.0 -- SDK retry discipline: quota.exceeded is final (never retried); Retry-After is honoured
+    as sent, capped at 60 s, other retries use full-jitter backoff; every POST carries one
+    Idempotency-Key reused by all its retries; TypeScript applies a 30 s per-attempt timeout.
+    No operation (23) or schema change.
   - 4.3.0 -- Finding evidence names the regulator labels or studies its rule cites (optional evidence.documents); meal-timing grades follow them.
   - 4.2.0 -- Findings of a combination medication name their component (optional ingredient).
   - 4.1.0 -- Pregnancy findings now carry overall and trimester ratings. Allergy requests accept resolved entries.

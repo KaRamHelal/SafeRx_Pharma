@@ -119,10 +119,16 @@ reflects the server's actual state, not a guess. A `429` is one of:
 A quota or rate-limit denial may also carry `RateLimit-Limit`, `RateLimit-Remaining` and
 `RateLimit-Reset` headers (a quota denial also carries `X-RateLimit-*` copies). Successful
 responses carry none of them, so you cannot read remaining allowance from a `2xx`; time a
-retry with `Retry-After`. All three SDKs already do this (bounded exponential backoff for
-502/503/504, honoring `Retry-After` for 429 up to a 60-second sanity
-ceiling). Earlier responses carried the rate-limit delay as `retry_after_seconds`; the
-SDKs still read either field.
+retry with `Retry-After`. `RateLimit-Reset` is delta-seconds, like `Retry-After`.
+
+All three SDKs (4.4.0 and later) apply this for you:
+
+- `quota.exceeded` is final and is never retried: wait for `quota.reset_at`.
+- A rate-limit `429`, `502`, `503`, `504`, a network failure and a timeout are retried, at
+  most 3 attempts in total. `Retry-After` is used as sent, capped at 60 seconds; without
+  it, full-jitter exponential backoff.
+- Every retried POST carries the same `Idempotency-Key` on each attempt (the SDK generates
+  one per call when you pass none), so a retry is never charged twice.
 
 A `429` can also come from the edge, before your request reaches the API. It is an
 `application/problem+json` body with code `edge_rate_limited`, a `request_id`,

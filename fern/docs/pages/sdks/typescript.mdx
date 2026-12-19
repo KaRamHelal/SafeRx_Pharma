@@ -59,9 +59,11 @@ attempt (including bounded retries). Supported `RequestOptions` properties:
   `enterprise_safety_check`, `enterprise_erx_safety_check`,
   `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
   Generate a new key for each logical request (`crypto.randomUUID()`); a retry of the
-  *same* request must reuse its key.
-- `signal`: optional `AbortSignal` passed through to `fetch` for timeouts or
-  cancellation.
+  *same* request must reuse its key. On any other POST the client generates one per call
+  when you pass none, so its own retries are never charged twice.
+- `signal`: optional `AbortSignal` that cancels the call, including retry waits; it is
+  never retried. Each attempt also has its own timeout, 30 s by default (the client's
+  fifth constructor argument, `timeoutMs`); an attempt that times out is retried.
 
 ```typescript
 // Query parameters & AbortSignal

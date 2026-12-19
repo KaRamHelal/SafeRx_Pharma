@@ -4,12 +4,14 @@ export type EnterpriseOperation = {
   operationId: string; method: string; path: string; idempotencyRequired: boolean;
 };
 
-export const SDK_VERSION = "4.3.0";
+export const SDK_VERSION = "4.4.0";
 export const CLIENT_KIND = "typescript_sdk";
 export const SDK_LANGUAGE = "typescript";
 export const MAX_ATTEMPTS = 3;
 export const RETRY_BACKOFF_BASE_SECONDS = 0.1;
 export const RETRY_BACKOFF_MAX_SECONDS = 2.0;
+/** Per-attempt request timeout, the same 30 s default as the Python SDK. */
+export const DEFAULT_TIMEOUT_MS = 30_000;
 export const OPERATIONS: Record<string, EnterpriseOperation> = {
   enterprise_allergy_families: { operationId: 'enterprise_allergy_families', method: 'GET', path: '/allergies/families', idempotencyRequired: false },
   enterprise_allergy_resolve: { operationId: 'enterprise_allergy_resolve', method: 'POST', path: '/allergies/resolve', idempotencyRequired: false },
@@ -39,6 +41,9 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {
 const _SSE_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_events"]);
 const _NON_IDEMPOTENT_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_review"]);
 const _RETRYABLE_STATUS_CODES: ReadonlySet<number> = new Set([429, 502, 503, 504]);
+// Problem codes a retry cannot fix: a spent quota stays spent until its window resets, and a
+// disabled capability stays disabled.
+const _FINAL_PROBLEM_CODES: ReadonlySet<string> = new Set(["quota.exceeded", "capability_unavailable"]);
 
 export type MultipartFile = { filename: string; content: Uint8Array; contentType?: string };
 export type RequestOptions = { query?: Record<string, string | number | boolean | (string | number | boolean)[]>; body?: unknown; multipart?: Record<string, string | MultipartFile>; pathParams?: Record<string, string | number>; idempotencyKey?: string; signal?: AbortSignal; };
@@ -116,35 +121,28 @@ function parseProblem(status: number, raw: string): JsonObject {
   return snippet ? { status, title: "REQUEST_FAILED", detail: snippet } : { status, title: "REQUEST_FAILED" };
 }
 
-function parseRetryAfterSeconds(value: unknown): number | null {
-  if (typeof value === "number") return Number.isFinite(value) ? value : null;
-  if (typeof value === "string") {
-    const trimmed = value.trim();
-    if (!trimmed) return null;
-    const numeric = Number(trimmed);
-    if (Number.isFinite(numeric)) return numeric;
-    const timestampMs = Date.parse(trimmed);
-    if (Number.isFinite(timestampMs)) return (timestampMs - Date.now()) / 1000;
-  }
-  return null;
+/**
+ * Seconds to wait before retry `attempt + 1`. The server's Retry-After (delta-seconds) is the
+ * honest wait and is used as given, clamped to [0, RETRY_AFTER_MAX_SECONDS] so a malformed or
+ * epoch-looking value cannot stall the caller past the cap. Without it: full-jitter
+ * exponential backoff, uniform in [0, min(max, base * 2^attempt)].
+ */
+function retryDelaySeconds(retryAfter: string | null, attempt: number): number {
+  const seconds = retryAfter === null || retryAfter.trim() === "" ? NaN : Number(retryAfter.trim());
+  if (Number.isFinite(seconds)) return Math.min(RETRY_AFTER_MAX_SECONDS, Math.max(0, seconds));
+  return Math.random() * Math.min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * 2 ** attempt);
 }
 
-function retryDelaySeconds(retryAfter: string | null, attempt: number, problem?: JsonObject): number {
-  const backoff = Math.min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * 2 ** attempt);
-  const candidates: unknown[] = [retryAfter, problem?.retry_after_seconds, problem?.retry_after];
-  for (const candidate of candidates) {
-    const parsed = parseRetryAfterSeconds(candidate);
-    if (parsed !== null) return Math.min(RETRY_AFTER_MAX_SECONDS, Math.max(backoff, parsed));
-  }
-  return backoff;
-}
-
+/**
+ * True only for a transient failure (429 rate limits, 502/503/504). quota.exceeded and
+ * capability_unavailable are final, as is safe_to_retry: false, and a non-idempotent operation
+ * is not retried after a 502/504 because its first attempt may have taken effect.
+ */
 function isRetryableHttpError(status: number, problem: JsonObject, nonIdempotent: boolean): boolean {
   if (!_RETRYABLE_STATUS_CODES.has(status)) return false;
   if (nonIdempotent && (status === 502 || status === 504)) return false;
   if (problem.safe_to_retry === false) return false;
-  if (status === 503 && problem.code === "capability_unavailable") return false;
-  return true;
+  return !(typeof problem.code === "string" && _FINAL_PROBLEM_CODES.has(problem.code));
 }
 
 function abortReason(signal: AbortSignal): unknown {
@@ -204,11 +202,14 @@ export class SafeRxClient {
   private readonly apiKey: string;
   private readonly clientName: string;
   private readonly fetchImpl: typeof fetch;
-  constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch) {
+  private readonly timeoutMs: number;
+  /** `timeoutMs` bounds each attempt (connect, headers and body); retries get their own. */
+  constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch, timeoutMs = DEFAULT_TIMEOUT_MS) {
     this.baseUrl = baseUrl;
     this.apiKey = apiKey;
     this.clientName = clientName;
     this.fetchImpl = fetchImpl;
+    this.timeoutMs = timeoutMs;
   }
   async request(operationId: string, options: RequestOptions = {}): Promise<unknown> {
     const operation = OPERATIONS[operationId]; if (!operation) throw new Error(`Unknown Enterprise operation: ${operationId}`);
@@ -216,6 +217,9 @@ export class SafeRxClient {
     const isNonIdempotent = _NON_IDEMPOTENT_OPERATIONS.has(operationId);
     let path = operation.path; for (const [key, value] of Object.entries(options.pathParams ?? {})) path = path.replace(`{${key}}`, encode(String(value)));
     if (operation.idempotencyRequired && !options.idempotencyKey) throw new Error(`${operationId} requires idempotencyKey`);
+    // One key per logical call, reused by every retry below, so a retry after a timeout whose
+    // first attempt did complete is de-duplicated (and not charged again) by the server.
+    const idempotencyKey = options.idempotencyKey ?? (operation.method !== "GET" ? crypto.randomUUID() : undefined);
     if (options.body !== undefined && options.multipart !== undefined) throw new Error("pass either body or multipart, not both");
     let bodyBytes: Uint8Array; let contentType: string | undefined; let sendBody: Uint8Array | string | undefined;
     if (options.multipart !== undefined) {
@@ -238,9 +242,13 @@ export class SafeRxClient {
       const timestamp = new Date().toISOString(); const nonce = crypto.randomUUID();
       const signature = await hmac(this.apiKey, canonicalRequest(operation.method, signingPath, query, bodyHash, timestamp, nonce));
       const headers: Record<string, string> = { Accept: acceptHeader, "X-SafeRx-API-Key": this.apiKey, "X-SafeRx-Timestamp": timestamp, "X-SafeRx-Nonce": nonce, "X-SafeRx-Signature": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION };
-      if (contentType !== undefined) headers["Content-Type"] = contentType; if (options.idempotencyKey) headers["Idempotency-Key"] = options.idempotencyKey;
+      if (contentType !== undefined) headers["Content-Type"] = contentType; if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
+      // The attempt's signal fires on the caller's abort or on the per-attempt timeout; only the
+      // former is final (the timeout surfaces as a TimeoutError and is retried below).
+      const timeout = AbortSignal.timeout(this.timeoutMs);
+      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
       try {
-        const response = await this.fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, signal: options.signal });
+        const response = await this.fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, signal });
         const raw = await response.text();
         if (response.ok) {
           if (!raw) return undefined;
@@ -248,11 +256,10 @@ export class SafeRxClient {
           if (isSse || respCt.includes("text/event-stream")) return raw;
           try { return JSON.parse(raw); } catch { return raw; }
         }
-        const statusRetryable = _RETRYABLE_STATUS_CODES.has(response.status);
         const problem = parseProblem(response.status, raw);
-        if (statusRetryable && isRetryableHttpError(response.status, problem, isNonIdempotent) && attempt + 1 < MAX_ATTEMPTS) {
+        if (isRetryableHttpError(response.status, problem, isNonIdempotent) && attempt + 1 < MAX_ATTEMPTS) {
           if (options.signal?.aborted) throw abortReason(options.signal);
-          await sleep(retryDelaySeconds(response.headers?.get("Retry-After") ?? null, attempt, problem) * 1000, options.signal);
+          await sleep(retryDelaySeconds(response.headers?.get("Retry-After") ?? null, attempt) * 1000, options.signal);
           continue;
         }
         throw new SafeRxProblemDetailsError(response.status, problem, requestId);
@@ -262,7 +269,7 @@ export class SafeRxClient {
         if (isNonIdempotent || attempt + 1 >= MAX_ATTEMPTS) {
           throw new SafeRxProblemDetailsError(503, { status: 503, title: "UPSTREAM_UNAVAILABLE", safe_to_retry: !isNonIdempotent }, requestId);
         }
-        await sleep(Math.min(RETRY_BACKOFF_MAX_SECONDS, RETRY_BACKOFF_BASE_SECONDS * 2 ** attempt) * 1000, options.signal);
+        await sleep(retryDelaySeconds(null, attempt) * 1000, options.signal);
       }
     }
     throw new Error("retry loop exhausted");

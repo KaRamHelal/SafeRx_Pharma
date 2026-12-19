@@ -15,6 +15,28 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [4.4.0] - Unreleased
+
+SDK retry discipline, the same in the Python, TypeScript and C# SDKs. No operation or schema
+change.
+
+- **`quota.exceeded` is never retried.** A spent quota stays spent until its window resets, so
+  the SDK raises the `429` at once instead of spending its remaining attempts. A rate-limit
+  `429` (`rate_limited`, `abuse_rate_limited`, `edge_rate_limited`), `502`, `503`, `504` and a
+  network failure or timeout are still retried, at most 3 attempts in total.
+- **`Retry-After` is honoured as sent.** The header (delta-seconds) is the server's real wait and
+  is used as given, capped at 60 s, so an implausible value can never stall a call for longer.
+  Without it, retries use full-jitter exponential backoff (uniform up to 0.1 s, 0.2 s, ...,
+  capped at 2 s). The SDKs no longer read `Retry-After` as an HTTP date or from the problem
+  body's `retry_after_seconds`/`retry_after`; the API always sends the header with the body.
+- **Every POST carries one `Idempotency-Key` for all its retries.** When you pass none, the SDK
+  generates one per call and reuses it on every retry, so a retry after a timeout whose first
+  attempt did complete is recognised by the API and not charged again. Operations that require a
+  key still require yours; pass your own to make a call safe to repeat across process restarts.
+- **TypeScript: a 30 s per-attempt timeout by default**, the same as Python. Set it with the
+  new fifth constructor argument `timeoutMs`; a caller's `AbortSignal` still cancels at once and
+  is not retried.
+
 ## [4.3.0] - Unreleased
 
 - Additive: a safety-check finding's `evidence` can carry an optional `documents` array, each `{type, id, title, section, url}`: the regulator labels (`spl_set_id`, `ema_product_information`, `emc_smpc`, `cima_nregistro`, `ansm_rcp`, `hpra_smpc`) or literature (`pmid`, `pmcid`) the finding's rule cites. `section` and `url` are `null` when the source has none. Meal-timing findings carry it. It is absent, never empty or null, when the rule cites none, for other domains, and in checks stored before this release.

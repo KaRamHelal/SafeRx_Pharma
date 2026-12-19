@@ -85,7 +85,7 @@ public sealed class SafeRxProblemDetailsException : Exception
 
 public sealed class SafeRxClient
 {
-    public const string SdkVersion = "4.3.0";
+    public const string SdkVersion = "4.4.0";
     public static readonly IReadOnlyDictionary<string, EnterpriseOperation> Operations = new Dictionary<string, EnterpriseOperation>
     {
         ["enterprise_allergy_families"] = new EnterpriseOperation("enterprise_allergy_families", HttpMethod.Get, "/allergies/families", false),
@@ -114,6 +114,9 @@ public sealed class SafeRxClient
     };
     private static readonly HashSet<string> SseOperations = new(StringComparer.Ordinal) { "enterprise_ocr_prescription_events" };
     private static readonly HashSet<string> NonIdempotentOperations = new(StringComparer.Ordinal) { "enterprise_ocr_prescription_review" };
+    // Problem codes a retry cannot fix: a spent quota stays spent until its window resets, and a
+    // disabled capability stays disabled.
+    private static readonly HashSet<string> FinalProblemCodes = new(StringComparer.Ordinal) { "quota.exceeded", "capability_unavailable" };
     private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private const int MaxAttempts = 3;
     private const double RetryBackoffBaseSeconds = 0.1;
@@ -122,44 +125,16 @@ public sealed class SafeRxClient
     private readonly HttpClient _http; private readonly Uri _baseUrl; private readonly string _apiKey; private readonly string _clientName;
     public SafeRxClient(HttpClient http, Uri baseUrl, string apiKey, string clientName = "SafeRx") { _http = http; _baseUrl = baseUrl; _apiKey = apiKey; _clientName = clientName; }
 
-    private static bool TryParseProblemRetryAfter(JsonElement problem, out double seconds)
+    /// <summary>
+    /// Seconds to wait before retry <paramref name="attempt"/> + 1. The server's Retry-After
+    /// (delta-seconds) is the honest wait and is used as given, clamped to
+    /// [0, RetryAfterMaxSeconds] so an epoch-looking value cannot stall the caller past the cap.
+    /// Without it: full-jitter exponential backoff, uniform in [0, min(max, base * 2^attempt)].
+    /// </summary>
+    private static double RetryDelaySeconds(RetryConditionHeaderValue? retryAfter, int attempt)
     {
-        seconds = 0;
-        if (problem.ValueKind != JsonValueKind.Object) return false;
-        foreach (var field in new[] { "retry_after_seconds", "retry_after" })
-        {
-            if (!problem.TryGetProperty(field, out var prop)) continue;
-            if (prop.ValueKind == JsonValueKind.Number && prop.TryGetDouble(out var numeric) && double.IsFinite(numeric))
-            {
-                seconds = numeric;
-                return true;
-            }
-            if (prop.ValueKind == JsonValueKind.String)
-            {
-                var text = prop.GetString()?.Trim();
-                if (string.IsNullOrEmpty(text)) continue;
-                if (double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var parsed) && double.IsFinite(parsed))
-                {
-                    seconds = parsed;
-                    return true;
-                }
-                if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsedDate))
-                {
-                    seconds = (parsedDate - DateTimeOffset.UtcNow).TotalSeconds;
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private static double RetryDelaySeconds(RetryConditionHeaderValue? retryAfter, int attempt, JsonElement? problem = null)
-    {
-        var backoff = Math.Min(RetryBackoffMaxSeconds, RetryBackoffBaseSeconds * Math.Pow(2, attempt));
-        if (retryAfter?.Delta is TimeSpan delta) return Math.Min(RetryAfterMaxSeconds, Math.Max(backoff, delta.TotalSeconds));
-        if (retryAfter?.Date is DateTimeOffset date) return Math.Min(RetryAfterMaxSeconds, Math.Max(backoff, (date - DateTimeOffset.UtcNow).TotalSeconds));
-        if (problem is JsonElement el && TryParseProblemRetryAfter(el, out var bodySeconds)) return Math.Min(RetryAfterMaxSeconds, Math.Max(backoff, bodySeconds));
-        return backoff;
+        if (retryAfter?.Delta is TimeSpan delta) return Math.Min(RetryAfterMaxSeconds, Math.Max(0, delta.TotalSeconds));
+        return Random.Shared.NextDouble() * Math.Min(RetryBackoffMaxSeconds, RetryBackoffBaseSeconds * Math.Pow(2, attempt));
     }
 
     private static JsonElement ParseProblem(HttpStatusCode statusCode, string raw)
@@ -194,16 +169,19 @@ public sealed class SafeRxClient
         });
     }
 
-    private static bool IsRetryableStatus(int statusCode) => statusCode is 429 or 502 or 503 or 504;
-
+    /// <summary>
+    /// True only for a transient failure (429 rate limits, 502/503/504). quota.exceeded and
+    /// capability_unavailable are final, as is safe_to_retry: false, and a non-idempotent
+    /// operation is not retried after a 502/504 because its first attempt may have taken effect.
+    /// </summary>
     private static bool IsRetryableHttpError(int statusCode, JsonElement problem, bool nonIdempotent)
     {
-        if (!IsRetryableStatus(statusCode)) return false;
+        if (statusCode is not (429 or 502 or 503 or 504)) return false;
         if (nonIdempotent && statusCode is 502 or 504) return false;
         if (problem.ValueKind == JsonValueKind.Object)
         {
             if (problem.TryGetProperty("safe_to_retry", out var safeToRetry) && safeToRetry.ValueKind == JsonValueKind.False) return false;
-            if (statusCode == 503 && problem.TryGetProperty("code", out var codeProp) && codeProp.ValueKind == JsonValueKind.String && string.Equals(codeProp.GetString(), "capability_unavailable", StringComparison.Ordinal)) return false;
+            if (problem.TryGetProperty("code", out var codeProp) && codeProp.ValueKind == JsonValueKind.String && FinalProblemCodes.Contains(codeProp.GetString()!)) return false;
         }
         return true;
     }
@@ -249,6 +227,9 @@ public sealed class SafeRxClient
         var isNonIdempotent = NonIdempotentOperations.Contains(operationId);
         var path = operation.Path; foreach (var pair in pathParams ?? new Dictionary<string, string>()) path = path.Replace("{" + pair.Key + "}", Uri.EscapeDataString(pair.Value), StringComparison.Ordinal);
         if (operation.IdempotencyRequired && string.IsNullOrWhiteSpace(idempotencyKey)) throw new ArgumentException("Operation requires idempotencyKey", nameof(idempotencyKey));
+        // One key per logical call, reused by every retry below, so a retry after a timeout whose
+        // first attempt did complete is de-duplicated (and not charged again) by the server.
+        if (operation.Method != HttpMethod.Get && string.IsNullOrWhiteSpace(idempotencyKey)) idempotencyKey = Guid.NewGuid().ToString();
         byte[] bytes; string json = ""; string? contentType = null;
         if (multipart is not null) { (bytes, contentType) = MultipartEncoder.Encode(multipart); }
         else if (body is not null) { json = JsonSerializer.Serialize(body, SerializerOptions); bytes = Encoding.UTF8.GetBytes(json); contentType = "application/json"; }
@@ -289,21 +270,19 @@ public sealed class SafeRxClient
                     var isEventStream = isSse || string.Equals(mediaType, "text/event-stream", StringComparison.OrdinalIgnoreCase);
                     return (raw, isEventStream);
                 }
-                var statusCodeInt = (int)response.StatusCode;
-                var statusRetryable = IsRetryableStatus(statusCodeInt);
                 var problem = ParseProblem(response.StatusCode, raw);
-                if (!statusRetryable || !IsRetryableHttpError(statusCodeInt, problem, isNonIdempotent) || attempt + 1 >= MaxAttempts)
+                if (!IsRetryableHttpError((int)response.StatusCode, problem, isNonIdempotent) || attempt + 1 >= MaxAttempts)
                 {
                     throw new SafeRxProblemDetailsException(response.StatusCode, problem);
                 }
-                await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(response.Headers.RetryAfter, attempt, problem)), cancellationToken);
+                await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(response.Headers.RetryAfter, attempt)), cancellationToken);
             }
             catch (SafeRxProblemDetailsException) { throw; }
             catch (HttpRequestException) when (!isNonIdempotent && attempt + 1 < MaxAttempts) {
-                await Task.Delay(TimeSpan.FromSeconds(Math.Min(RetryBackoffMaxSeconds, RetryBackoffBaseSeconds * Math.Pow(2, attempt))), cancellationToken);
+                await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(null, attempt)), cancellationToken);
             }
             catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested && !isNonIdempotent && attempt + 1 < MaxAttempts) {
-                await Task.Delay(TimeSpan.FromSeconds(Math.Min(RetryBackoffMaxSeconds, RetryBackoffBaseSeconds * Math.Pow(2, attempt))), cancellationToken);
+                await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(null, attempt)), cancellationToken);
             }
         }
         throw new InvalidOperationException("retry loop exhausted");

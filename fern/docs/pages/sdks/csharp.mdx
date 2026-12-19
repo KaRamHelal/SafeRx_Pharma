@@ -69,7 +69,8 @@ Task<JsonElement> RequestAsync(
   `enterprise_safety_check`, `enterprise_erx_safety_check`,
   `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
   Generate a new key for each logical request (`Guid.NewGuid()`); a retry of the *same*
-  request must reuse its key.
+  request must reuse its key. On any other POST the client generates one per call when
+  you pass none, so its own retries are never charged twice.
 - `cancellationToken`: cancels in-flight HTTP calls and retry waits.
 
 ```csharp

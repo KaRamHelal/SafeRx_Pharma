@@ -1205,12 +1205,11 @@ def test_python_sdk_resilience_sse_multipart_and_retry_safety() -> None:
     assert 'filename="rx.jpg\\"Content-Type: text/html\\\\"' in decoded
     assert "Content-Type: image/jpegX-Bad: 1\r\n" in decoded
 
-    # 2. HTTP-date and problem-body Retry-After (PH-10)
+    # 2. Retry-After is delta-seconds only (the gateway sends nothing else; S3b 2026-12-19):
+    #    an HTTP-date or a body-only value falls back to bounded full-jitter backoff.
     future_http_date = format_datetime(datetime.now(UTC) + timedelta(seconds=5), usegmt=True)
-    delay_from_date = client_module._retry_delay(future_http_date, 0)
-    assert 2.0 <= delay_from_date <= 6.0
-    assert client_module._retry_delay(None, 0, {"retry_after_seconds": 3}) == 3.0
-    assert client_module._retry_delay(None, 0, {"retry_after": "4"}) == 4.0
+    assert 0.0 <= client_module._retry_delay(future_http_date, 0) <= client_module.RETRY_BACKOFF_BASE_SECONDS
+    assert client_module._retry_delay("3", 0) == 3.0
 
     # 3. HTML 502 retries cleanly on idempotent op + SSE returns raw string (PH-01)
     class _HeadersResponse:
@@ -1556,6 +1555,305 @@ sealed class DelegateHandler : HttpMessageHandler
             capture_output=True, text=True,
         )
         assert cs_run.returncode == 0, f"C# resilience test failed:\n{cs_run.stdout}\n{cs_run.stderr}"
+
+
+def test_python_sdk_retry_discipline() -> None:
+    """Retry discipline, identical in all three SDKs (S3b, 2026-12-19).
+
+    (a) A ``quota.exceeded`` 429 is final: retrying cannot succeed before the quota
+        window resets, so the SDK must not spend more attempts on it. A ``rate_limited``
+        429 is transient and is retried.
+    (b) Every attempt of one logical POST carries the same ``Idempotency-Key`` (generated
+        once when the caller supplies none), so a retry after a timeout whose first attempt
+        actually completed is de-duplicated by the server and never charged twice. A new
+        call gets a new key; a caller-supplied key is sent verbatim; a GET carries none.
+    (c) ``Retry-After`` (delta-seconds) is honoured exactly and clamped to the 60 s cap,
+        so an epoch-looking value cannot produce a multi-year sleep.
+    TypeScript also applies a default per-attempt timeout (signal present without one).
+    """
+    import io
+    import json
+    from urllib.error import HTTPError
+
+    import pytest
+    import saferx_pharma.client as client_module
+
+    class _Response:
+        def __init__(self, payload: bytes) -> None:
+            self._payload = payload
+            self.headers = {"Content-Type": "application/json"}
+
+        def read(self) -> bytes:
+            return self._payload
+
+        def __enter__(self) -> "_Response":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    def http_error(request, status: int, body: dict, headers: dict[str, str] | None = None) -> HTTPError:  # noqa: ANN001
+        return HTTPError(request.full_url, status, "err", headers or {}, io.BytesIO(json.dumps(body).encode()))
+
+    keys: list[str | None] = []
+    sleeps: list[float] = []
+
+    def make_client():
+        return client_module.SafeRxClient(base_url="https://saferx.online/api/enterprise/v1", api_key="k")
+
+    original_urlopen, original_sleep = client_module.urlopen, client_module.time.sleep
+    client_module.time.sleep = lambda seconds: sleeps.append(seconds)
+    try:
+        # (a) quota.exceeded is final; rate_limited is retried.
+        attempts = {"n": 0}
+
+        def quota_exceeded(request, timeout=None):  # noqa: ANN001
+            attempts["n"] += 1
+            raise http_error(request, 429, {"status": 429, "code": "quota.exceeded"}, {"Retry-After": "1"})
+
+        client_module.urlopen = quota_exceeded
+        with pytest.raises(client_module.SafeRxProblemDetailsError) as quota_error:
+            make_client().enterprise_status()
+        assert quota_error.value.problem["code"] == "quota.exceeded"
+        assert attempts["n"] == 1, "quota.exceeded must not be retried"
+
+        attempts["n"] = 0
+
+        def rate_limited_once(request, timeout=None):  # noqa: ANN001
+            attempts["n"] += 1
+            if attempts["n"] == 1:
+                raise http_error(request, 429, {"status": 429, "code": "rate_limited"}, {"Retry-After": "0"})
+            return _Response(b'{"ok":true}')
+
+        client_module.urlopen = rate_limited_once
+        assert make_client().enterprise_status() == {"ok": True}
+        assert attempts["n"] == 2
+
+        # (b) one key per logical POST, reused across a timeout and a 503 retry.
+        def flaky_then_ok(request, timeout=None):  # noqa: ANN001
+            keys.append(request.get_header("Idempotency-key"))
+            if len(keys) % 3 == 1:
+                raise TimeoutError("timed out")
+            if len(keys) % 3 == 2:
+                raise http_error(request, 503, {"status": 503}, {"Retry-After": "0"})
+            return _Response(b'{"ok":true}')
+
+        client_module.urlopen = flaky_then_ok
+        resolve_body = {"medications": [{"input_text": "Augmentin 1g"}]}
+        make_client().enterprise_registry_resolve(body=resolve_body)
+        make_client().enterprise_registry_resolve(body=resolve_body)
+        first, second = keys[:3], keys[3:6]
+        assert first[0] and len(set(first)) == 1, f"retries of one call must reuse its key: {first}"
+        assert second[0] and len(set(second)) == 1
+        assert first[0] != second[0], "two logical calls must not share a key"
+        keys.clear()
+        make_client().enterprise_registry_resolve(body=resolve_body, idempotency_key="caller-key-0001")
+        assert keys == ["caller-key-0001"] * 3
+
+        keys.clear()
+
+        def record_get(request, timeout=None):  # noqa: ANN001
+            keys.append(request.get_header("Idempotency-key"))
+            return _Response(b'{"ok":true}')
+
+        client_module.urlopen = record_get
+        make_client().enterprise_status()
+        assert keys == [None], "a GET carries no Idempotency-Key"
+
+        # (c) Retry-After honoured exactly, clamped to the cap.
+        for header, expected in (("2", 2.0), ("1766000000", 60.0)):
+            sleeps.clear()
+            attempts["n"] = 0
+
+            def limited_then_ok(request, timeout=None, _h=header):  # noqa: ANN001
+                attempts["n"] += 1
+                if attempts["n"] == 1:
+                    raise http_error(request, 429, {"status": 429, "code": "rate_limited"}, {"Retry-After": _h})
+                return _Response(b'{"ok":true}')
+
+            client_module.urlopen = limited_then_ok
+            make_client().enterprise_status()
+            assert sleeps == [expected], f"Retry-After {header}: slept {sleeps}"
+    finally:
+        client_module.urlopen, client_module.time.sleep = original_urlopen, original_sleep
+
+
+def test_typescript_sdk_retry_discipline() -> None:
+    """The TypeScript half of the retry discipline above, plus the default timeout."""
+    import json
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="saferx-sdk-retry-") as tmp:
+        tmp_dir = Path(tmp)
+        ts_client_url = (ROOT / "packages/typescript/src/client.ts").resolve().as_uri()
+        ts_test = tmp_dir / "ts_retry.mjs"
+        ts_test.write_text(
+            f"""import assert from "node:assert/strict";
+import {{ SafeRxClient, SafeRxProblemDetailsError }} from {json.dumps(ts_client_url)};
+
+// Record retry sleeps without waiting: the SDK's sleep() uses the global setTimeout.
+const delays = [];
+globalThis.setTimeout = (fn, ms) => {{ delays.push(ms); queueMicrotask(fn); return 0; }};
+const base = "https://saferx.online/api/enterprise/v1";
+const json = (status, body, headers = {{}}) => new Response(JSON.stringify(body), {{ status, headers: {{ "Content-Type": "application/json", ...headers }} }});
+
+// (a)
+let n = 0;
+const quota = new SafeRxClient(base, "k", "t", async () => {{ n++; return json(429, {{ status: 429, code: "quota.exceeded" }}, {{ "Retry-After": "1" }}); }});
+await assert.rejects(() => quota.request("enterprise_status"), (err) => err instanceof SafeRxProblemDetailsError && err.problem.code === "quota.exceeded");
+assert.equal(n, 1, "quota.exceeded must not be retried");
+n = 0;
+const rate = new SafeRxClient(base, "k", "t", async () => (++n === 1 ? json(429, {{ status: 429, code: "rate_limited" }}, {{ "Retry-After": "0" }}) : json(200, {{ ok: true }})));
+assert.deepEqual(await rate.request("enterprise_status"), {{ ok: true }});
+assert.equal(n, 2);
+
+// (b)
+const keys = [];
+const flaky = new SafeRxClient(base, "k", "t", async (_url, init) => {{
+  keys.push(init.headers["Idempotency-Key"]);
+  if (keys.length % 3 === 1) throw new TypeError("fetch failed");
+  if (keys.length % 3 === 2) return json(503, {{ status: 503 }}, {{ "Retry-After": "0" }});
+  return json(200, {{ ok: true }});
+}});
+const body = {{ medications: [{{ input_text: "Augmentin 1g" }}] }};
+await flaky.request("enterprise_registry_resolve", {{ body }});
+await flaky.request("enterprise_registry_resolve", {{ body }});
+const first = keys.slice(0, 3), second = keys.slice(3, 6);
+assert.ok(first[0] && new Set(first).size === 1, `retries must reuse one key: ${{first}}`);
+assert.ok(second[0] && new Set(second).size === 1);
+assert.notEqual(first[0], second[0]);
+keys.length = 0;
+await flaky.request("enterprise_registry_resolve", {{ body, idempotencyKey: "caller-key-0001" }});
+assert.deepEqual(keys, ["caller-key-0001", "caller-key-0001", "caller-key-0001"]);
+let getKey = "unset", getSignal;
+const getter = new SafeRxClient(base, "k", "t", async (_url, init) => {{ getKey = init.headers["Idempotency-Key"]; getSignal = init.signal; return json(200, {{ ok: true }}); }});
+await getter.request("enterprise_status");
+assert.equal(getKey, undefined, "a GET carries no Idempotency-Key");
+assert.ok(getSignal instanceof AbortSignal, "a default per-attempt timeout applies without a caller signal");
+
+// (c)
+for (const [header, expectedMs] of [["2", 2000], ["1766000000", 60000]]) {{
+  delays.length = 0; n = 0;
+  const c = new SafeRxClient(base, "k", "t", async () => (++n === 1 ? json(429, {{ status: 429, code: "rate_limited" }}, {{ "Retry-After": header }}) : json(200, {{ ok: true }})));
+  await c.request("enterprise_status");
+  assert.deepEqual(delays, [expectedMs], `Retry-After ${{header}}: slept ${{delays}}`);
+}}
+""",
+            encoding="utf-8",
+        )
+        ts_run = subprocess.run(["node", str(ts_test)], capture_output=True, text=True)
+        if ts_run.returncode != 0:
+            ts_run = subprocess.run(["node", "--experimental-transform-types", str(ts_test)], capture_output=True, text=True)
+        assert ts_run.returncode == 0, f"TypeScript retry discipline failed:\n{ts_run.stdout}\n{ts_run.stderr}"
+
+
+def test_csharp_sdk_retry_discipline() -> None:
+    """The C# half of the retry discipline above."""
+    import subprocess
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="saferx-sdk-retry-") as tmp:
+        tmp_dir = Path(tmp)
+        cs_dir = tmp_dir / "cs_retry"
+        cs_dir.mkdir()
+        cs_client_path = str((ROOT / "packages/csharp/SafeRxClient.cs").resolve())
+        (cs_dir / "RetryHarness.csproj").write_text(
+            f"""<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="{cs_client_path}" Link="SafeRxClient.cs" />
+  </ItemGroup>
+</Project>
+""",
+            encoding="utf-8",
+        )
+        (cs_dir / "Program.cs").write_text(
+            r"""using System.Net;
+using System.Net.Http.Headers;
+using System.Reflection;
+using System.Text;
+using SafeRx;
+
+static HttpResponseMessage Json(HttpStatusCode status, string body, string? retryAfter = null)
+{
+    var response = new HttpResponseMessage(status) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+    if (retryAfter is not null) response.Headers.TryAddWithoutValidation("Retry-After", retryAfter);
+    return response;
+}
+var baseUri = new Uri("https://saferx.online/api/enterprise/v1");
+
+// (a) quota.exceeded is final.
+var quotaCalls = 0;
+using (var http = new HttpClient(new DelegateHandler(_ => { quotaCalls++; return Task.FromResult(Json(HttpStatusCode.TooManyRequests, "{\"status\":429,\"code\":\"quota.exceeded\"}", "1")); })))
+{
+    try { await new SafeRxClient(http, baseUri, "k").RequestAsync("enterprise_status"); throw new Exception("expected quota error"); }
+    catch (SafeRxProblemDetailsException) { }
+    if (quotaCalls != 1) throw new Exception($"quota.exceeded retried: {quotaCalls} calls");
+}
+
+// (b) one key per logical POST, reused across a network failure and a 503.
+var keys = new List<string?>();
+using (var http = new HttpClient(new DelegateHandler(request =>
+{
+    keys.Add(request.Headers.TryGetValues("Idempotency-Key", out var values) ? values.Single() : null);
+    if (keys.Count % 3 == 1) throw new HttpRequestException("connection reset");
+    if (keys.Count % 3 == 2) return Task.FromResult(Json(HttpStatusCode.ServiceUnavailable, "{\"status\":503}", "0"));
+    return Task.FromResult(Json(HttpStatusCode.OK, "{\"ok\":true}"));
+})))
+{
+    var client = new SafeRxClient(http, baseUri, "k");
+    var body = new { medications = new[] { new { input_text = "Augmentin 1g" } } };
+    await client.RequestAsync("enterprise_registry_resolve", body);
+    await client.RequestAsync("enterprise_registry_resolve", body);
+    var first = keys.Take(3).ToList();
+    var second = keys.Skip(3).Take(3).ToList();
+    if (first[0] is null || first.Distinct().Count() != 1) throw new Exception("retries of one call must reuse its key: " + string.Join(",", first));
+    if (second[0] is null || second.Distinct().Count() != 1) throw new Exception("second call keys differ across retries");
+    if (first[0] == second[0]) throw new Exception("two logical calls share a key");
+    keys.Clear();
+    await client.RequestAsync("enterprise_registry_resolve", body, idempotencyKey: "caller-key-0001");
+    if (keys.Count != 3 || keys.Any(k => k != "caller-key-0001")) throw new Exception("caller key not sent verbatim: " + string.Join(",", keys));
+}
+string? getKey = "unset";
+using (var http = new HttpClient(new DelegateHandler(request =>
+{
+    getKey = request.Headers.TryGetValues("Idempotency-Key", out var values) ? values.Single() : null;
+    return Task.FromResult(Json(HttpStatusCode.OK, "{\"ok\":true}"));
+})))
+{
+    await new SafeRxClient(http, baseUri, "k").RequestAsync("enterprise_status");
+    if (getKey is not null) throw new Exception("a GET carries no Idempotency-Key");
+}
+
+// (c) Retry-After honoured exactly and clamped to the 60 s cap.
+var delay = typeof(SafeRxClient).GetMethod("RetryDelaySeconds", BindingFlags.NonPublic | BindingFlags.Static)!;
+foreach (var (header, expected) in new[] { ("2", 2.0), ("1766000000", 60.0) })
+{
+    var seconds = (double)delay.Invoke(null, new object?[] { RetryConditionHeaderValue.Parse(header), 0 })!;
+    if (seconds != expected) throw new Exception($"Retry-After {header}: delay {seconds}, expected {expected}");
+}
+
+sealed class DelegateHandler : HttpMessageHandler
+{
+    private readonly Func<HttpRequestMessage, Task<HttpResponseMessage>> _fn;
+    public DelegateHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> fn) => _fn = fn;
+    protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) => _fn(request);
+}
+""",
+            encoding="utf-8",
+        )
+        cs_run = subprocess.run(
+            ["dotnet", "run", "--project", str(cs_dir / "RetryHarness.csproj")],
+            capture_output=True, text=True,
+        )
+        assert cs_run.returncode == 0, f"C# retry discipline failed:\n{cs_run.stdout}\n{cs_run.stderr}"
 
 
 def test_supply_chain_allergy_schemas_postman_and_ci_hardening() -> None:

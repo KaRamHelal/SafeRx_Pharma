@@ -60,7 +60,7 @@ flowchart TB
 
 ## Official SDKs (Zero Runtime Dependencies)
 
-All three official clients are deterministically generated from [`openapi/enterprise-v1.yaml`](openapi/enterprise-v1.yaml), sign every request and retry attempt with fresh timestamps and nonces, support `multipart/form-data` OCR uploads, and honor `Retry-After` on `429`/`5xx`.
+All three official clients are deterministically generated from [`openapi/enterprise-v1.yaml`](openapi/enterprise-v1.yaml), sign every request and retry attempt with fresh timestamps and nonces, support `multipart/form-data` OCR uploads, honor `Retry-After` on `429`/`5xx` (never retrying `quota.exceeded`), and send one `Idempotency-Key` on every retry of a POST so a retry is never charged twice.
 
 | Language | Package | Install | Registry |
 |---|---|---|---|
