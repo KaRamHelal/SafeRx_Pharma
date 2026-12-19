@@ -12,6 +12,19 @@ sys.path.insert(0, str(ROOT / "packages/python/src"))
 
 from saferx_pharma.client import canonical_request, sign_request  # noqa: E402
 
+# Every non-transient code SafeRx-MIS emits on a retryable status (contracts/error-codes.yaml):
+# a retry cannot succeed, so all SDKs (and eRx) must return it on the first attempt.
+FINAL_PROBLEM_CODES = {
+    "quota.exceeded": 429,
+    "quota_exceeded": 429,
+    "quota_reservation_required": 429,
+    "kill_switch_active": 503,
+    "quota.kill_switch_active": 503,
+    "quota_mode_unsupported": 503,
+    "config_invalid": 503,
+    "capability_unavailable": 503,
+}
+
 
 EXPECTED_OPERATIONS = {
     "enterprise_status",
@@ -1617,6 +1630,18 @@ def test_python_sdk_retry_discipline() -> None:
         assert quota_error.value.problem["code"] == "quota.exceeded"
         assert attempts["n"] == 1, "quota.exceeded must not be retried"
 
+        for code, status in FINAL_PROBLEM_CODES.items():
+            attempts["n"] = 0
+
+            def final_code(request, timeout=None, _c=code, _s=status):  # noqa: ANN001
+                attempts["n"] += 1
+                raise http_error(request, _s, {"status": _s, "code": _c}, {"Retry-After": "0"})
+
+            client_module.urlopen = final_code
+            with pytest.raises(client_module.SafeRxProblemDetailsError):
+                make_client().enterprise_status()
+            assert attempts["n"] == 1, f"{code} must not be retried"
+
         attempts["n"] = 0
 
         def rate_limited_once(request, timeout=None):  # noqa: ANN001
@@ -1692,6 +1717,24 @@ def test_typescript_sdk_retry_discipline() -> None:
             f"""import assert from "node:assert/strict";
 import {{ SafeRxClient, SafeRxProblemDetailsError }} from {json.dumps(ts_client_url)};
 
+// SSE: the per-attempt timeout covers only the wait for headers. A fetch that honours its
+// signal (like the real one) streams for 150 ms against a 50 ms timeout and must complete.
+let sseCalls = 0;
+const sse = new SafeRxClient("https://saferx.online/api/enterprise/v1", "k", "t", async (_url, init) => {{
+  sseCalls++;
+  const chunks = ["event: status\\ndata: 1\\n\\n", "event: status\\ndata: 2\\n\\n"];
+  const stream = new ReadableStream({{
+    start(controller) {{
+      init.signal.addEventListener("abort", () => controller.error(init.signal.reason), {{ once: true }});
+      controller.enqueue(new TextEncoder().encode(chunks[0]));
+      setTimeout(() => {{ if (!init.signal.aborted) {{ controller.enqueue(new TextEncoder().encode(chunks[1])); controller.close(); }} }}, 150);
+    }},
+  }});
+  return new Response(stream, {{ status: 200, headers: {{ "Content-Type": "text/event-stream" }} }});
+}}, 50);
+assert.equal(await sse.request("enterprise_ocr_prescription_events", {{ pathParams: {{ prescription_id: "rx-1" }} }}), "event: status\\ndata: 1\\n\\nevent: status\\ndata: 2\\n\\n");
+assert.equal(sseCalls, 1, "an SSE stream longer than the timeout must not be aborted and retried");
+
 // Record retry sleeps without waiting: the SDK's sleep() uses the global setTimeout.
 const delays = [];
 globalThis.setTimeout = (fn, ms) => {{ delays.push(ms); queueMicrotask(fn); return 0; }};
@@ -1703,6 +1746,15 @@ let n = 0;
 const quota = new SafeRxClient(base, "k", "t", async () => {{ n++; return json(429, {{ status: 429, code: "quota.exceeded" }}, {{ "Retry-After": "1" }}); }});
 await assert.rejects(() => quota.request("enterprise_status"), (err) => err instanceof SafeRxProblemDetailsError && err.problem.code === "quota.exceeded");
 assert.equal(n, 1, "quota.exceeded must not be retried");
+for (const [code, status] of Object.entries({json.dumps(FINAL_PROBLEM_CODES)})) {{
+  n = 0;
+  const c = new SafeRxClient(base, "k", "t", async () => {{ n++; return json(status, {{ status, code }}, {{ "Retry-After": "0" }}); }});
+  await assert.rejects(() => c.request("enterprise_status"), SafeRxProblemDetailsError);
+  assert.equal(n, 1, `${{code}} must not be retried`);
+}}
+
+// timeoutMs must be a positive finite number.
+for (const bad of [0, -1, NaN, Infinity]) assert.throws(() => new SafeRxClient(base, "k", "t", fetch, bad), RangeError);
 n = 0;
 const rate = new SafeRxClient(base, "k", "t", async () => (++n === 1 ? json(429, {{ status: 429, code: "rate_limited" }}, {{ "Retry-After": "0" }}) : json(200, {{ ok: true }})));
 assert.deepEqual(await rate.request("enterprise_status"), {{ ok: true }});
@@ -1796,6 +1848,31 @@ using (var http = new HttpClient(new DelegateHandler(_ => { quotaCalls++; return
     try { await new SafeRxClient(http, baseUri, "k").RequestAsync("enterprise_status"); throw new Exception("expected quota error"); }
     catch (SafeRxProblemDetailsException) { }
     if (quotaCalls != 1) throw new Exception($"quota.exceeded retried: {quotaCalls} calls");
+}
+
+foreach (var (code, status) in new[] { ("quota.exceeded", 429), ("quota_exceeded", 429), ("quota_reservation_required", 429), ("kill_switch_active", 503), ("quota.kill_switch_active", 503), ("quota_mode_unsupported", 503), ("config_invalid", 503), ("capability_unavailable", 503) })
+{
+    var calls = 0;
+    using var http = new HttpClient(new DelegateHandler(_ => { calls++; return Task.FromResult(Json((HttpStatusCode)status, $"{{\"status\":{status},\"code\":\"{code}\"}}", "0")); }));
+    try { await new SafeRxClient(http, baseUri, "k").RequestAsync("enterprise_status"); throw new Exception($"expected {code} error"); }
+    catch (SafeRxProblemDetailsException) { }
+    if (calls != 1) throw new Exception($"{code} retried: {calls} calls");
+}
+
+// A timeout on the last attempt surfaces as the 503 problem (as in Python/TypeScript);
+// the caller's own cancellation still propagates as cancellation.
+var timeoutCalls = 0;
+using (var http = new HttpClient(new DelegateHandler(_ => { timeoutCalls++; throw new TaskCanceledException("HttpClient timeout"); })))
+{
+    try { await new SafeRxClient(http, baseUri, "k").RequestAsync("enterprise_status"); throw new Exception("expected timeout problem"); }
+    catch (SafeRxProblemDetailsException problem) when ((int)problem.StatusCode == 503) { }
+    if (timeoutCalls != 3) throw new Exception($"timeout attempts: {timeoutCalls}");
+}
+using (var cts = new CancellationTokenSource())
+using (var http = new HttpClient(new DelegateHandler(_ => { cts.Cancel(); throw new TaskCanceledException("caller cancelled"); })))
+{
+    try { await new SafeRxClient(http, baseUri, "k").RequestAsync("enterprise_status", cancellationToken: cts.Token); throw new Exception("expected cancellation"); }
+    catch (OperationCanceledException) { }
 }
 
 // (b) one key per logical POST, reused across a network failure and a 503.

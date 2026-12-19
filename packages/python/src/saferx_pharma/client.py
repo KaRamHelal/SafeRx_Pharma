@@ -35,9 +35,9 @@ SDK_VERSION = "4.4.0"
 _SSE_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_events"})
 _NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_review"})
 _RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({429, 502, 503, 504})
-# Problem codes that a retry cannot fix: a spent quota stays spent until its window resets,
-# and a disabled capability stays disabled. Retrying them only burns attempts and load.
-_FINAL_PROBLEM_CODES: frozenset[str] = frozenset({"quota.exceeded", "capability_unavailable"})
+# Problem codes a retry cannot fix (a spent quota or allowance, a kill switch, a disabled
+# capability, invalid service configuration): returned on the first attempt, never retried.
+_FINAL_PROBLEM_CODES: frozenset[str] = frozenset({"quota.exceeded", "quota_exceeded", "quota_reservation_required", "kill_switch_active", "quota.kill_switch_active", "quota_mode_unsupported", "config_invalid", "capability_unavailable"})
 
 
 @dataclass(frozen=True)
@@ -201,8 +201,7 @@ def _retry_delay(retry_after: str | None, attempt: int) -> float:
 def _is_retryable_http_error(status: int, problem: dict[str, Any], non_idempotent: bool) -> bool:
     """True only for a transient failure: 429 rate limits and 502/503/504.
 
-    ``quota.exceeded`` and ``capability_unavailable`` are final whatever their status, a
-    problem marked ``safe_to_retry: false`` is final, and a non-idempotent operation is
+    A code in ``_FINAL_PROBLEM_CODES`` is final whatever its status, a problem marked ``safe_to_retry: false`` is final, and a non-idempotent operation is
     not retried after a 502/504 because its first attempt may have taken effect.
     """
     if status not in _RETRYABLE_STATUS_CODES:

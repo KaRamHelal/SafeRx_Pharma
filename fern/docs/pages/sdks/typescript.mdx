@@ -63,7 +63,9 @@ attempt (including bounded retries). Supported `RequestOptions` properties:
   when you pass none, so its own retries are never charged twice.
 - `signal`: optional `AbortSignal` that cancels the call, including retry waits; it is
   never retried. Each attempt also has its own timeout, 30 s by default (the client's
-  fifth constructor argument, `timeoutMs`); an attempt that times out is retried.
+  fifth constructor argument, `timeoutMs`, a positive finite number); an attempt that times
+  out is retried. For `enterprise_ocr_prescription_events` the timeout covers only the wait
+  for response headers, so a long event stream is not cut off.
 
 ```typescript
 // Query parameters & AbortSignal

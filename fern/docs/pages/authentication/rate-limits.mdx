@@ -123,7 +123,10 @@ retry with `Retry-After`. `RateLimit-Reset` is delta-seconds, like `Retry-After`
 
 All three SDKs (4.4.0 and later) apply this for you:
 
-- `quota.exceeded` is final and is never retried: wait for `quota.reset_at`.
+- `quota.exceeded` is final and is never retried: wait for `quota.reset_at`. So are the other
+  codes a retry cannot fix: `quota_exceeded`, `quota_reservation_required`,
+  `kill_switch_active`, `quota.kill_switch_active`, `quota_mode_unsupported`,
+  `config_invalid` and `capability_unavailable`.
 - A rate-limit `429`, `502`, `503`, `504`, a network failure and a timeout are retried, at
   most 3 attempts in total. `Retry-After` is used as sent, capped at 60 seconds; without
   it, full-jitter exponential backoff.

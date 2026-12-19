@@ -61,6 +61,23 @@ def operations() -> list[dict[str, Any]]:
     return sorted(result, key=lambda value: value["operation_id"])
 
 
+# Problem codes SafeRx-MIS emits on a retryable status (429/503) that a retry cannot fix
+# (contracts/error-codes.yaml): a spent quota or allowance, a missing gateway reservation, an
+# active kill switch, an unsupported quota mode, invalid service configuration, a disabled
+# capability. Every SDK returns them on the first attempt.
+FINAL_PROBLEM_CODES = (
+    "quota.exceeded",
+    "quota_exceeded",
+    "quota_reservation_required",
+    "kill_switch_active",
+    "quota.kill_switch_active",
+    "quota_mode_unsupported",
+    "config_invalid",
+    "capability_unavailable",
+)
+FINAL_CODES_LIST = ", ".join(f'"{code}"' for code in FINAL_PROBLEM_CODES)
+
+
 def contract_values() -> tuple[int, float, float, str, str, str, str]:
     return (3, 0.1, 2.0, "X-SafeRx-API-Key", "X-SafeRx-Timestamp", "X-SafeRx-Nonce", "X-SafeRx-Signature")
 
@@ -122,9 +139,9 @@ SDK_VERSION = "{SDK_VERSION}"
 _SSE_OPERATIONS: frozenset[str] = frozenset({{"enterprise_ocr_prescription_events"}})
 _NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({{"enterprise_ocr_prescription_review"}})
 _RETRYABLE_STATUS_CODES: frozenset[int] = frozenset({{429, 502, 503, 504}})
-# Problem codes that a retry cannot fix: a spent quota stays spent until its window resets,
-# and a disabled capability stays disabled. Retrying them only burns attempts and load.
-_FINAL_PROBLEM_CODES: frozenset[str] = frozenset({{"quota.exceeded", "capability_unavailable"}})
+# Problem codes a retry cannot fix (a spent quota or allowance, a kill switch, a disabled
+# capability, invalid service configuration): returned on the first attempt, never retried.
+_FINAL_PROBLEM_CODES: frozenset[str] = frozenset({{{FINAL_CODES_LIST}}})
 
 
 @dataclass(frozen=True)
@@ -266,8 +283,7 @@ def _retry_delay(retry_after: str | None, attempt: int) -> float:
 def _is_retryable_http_error(status: int, problem: dict[str, Any], non_idempotent: bool) -> bool:
     """True only for a transient failure: 429 rate limits and 502/503/504.
 
-    ``quota.exceeded`` and ``capability_unavailable`` are final whatever their status, a
-    problem marked ``safe_to_retry: false`` is final, and a non-idempotent operation is
+    A code in ``_FINAL_PROBLEM_CODES`` is final whatever its status, a problem marked ``safe_to_retry: false`` is final, and a non-idempotent operation is
     not retried after a 502/504 because its first attempt may have taken effect.
     """
     if status not in _RETRYABLE_STATUS_CODES:
@@ -426,9 +442,9 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {{
 const _SSE_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_events"]);
 const _NON_IDEMPOTENT_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_review"]);
 const _RETRYABLE_STATUS_CODES: ReadonlySet<number> = new Set([429, 502, 503, 504]);
-// Problem codes a retry cannot fix: a spent quota stays spent until its window resets, and a
-// disabled capability stays disabled.
-const _FINAL_PROBLEM_CODES: ReadonlySet<string> = new Set(["quota.exceeded", "capability_unavailable"]);
+// Problem codes a retry cannot fix (a spent quota or allowance, a kill switch, a disabled
+// capability, invalid service configuration): returned on the first attempt, never retried.
+const _FINAL_PROBLEM_CODES: ReadonlySet<string> = new Set([{FINAL_CODES_LIST}]);
 
 export type MultipartFile = {{ filename: string; content: Uint8Array; contentType?: string }};
 export type RequestOptions = {{ query?: Record<string, string | number | boolean | (string | number | boolean)[]>; body?: unknown; multipart?: Record<string, string | MultipartFile>; pathParams?: Record<string, string | number>; idempotencyKey?: string; signal?: AbortSignal; }};
@@ -519,8 +535,8 @@ function retryDelaySeconds(retryAfter: string | null, attempt: number): number {
 }}
 
 /**
- * True only for a transient failure (429 rate limits, 502/503/504). quota.exceeded and
- * capability_unavailable are final, as is safe_to_retry: false, and a non-idempotent operation
+ * True only for a transient failure (429 rate limits, 502/503/504). A code in
+ * _FINAL_PROBLEM_CODES is final, as is safe_to_retry: false, and a non-idempotent operation
  * is not retried after a 502/504 because its first attempt may have taken effect.
  */
 function isRetryableHttpError(status: number, problem: JsonObject, nonIdempotent: boolean): boolean {{
@@ -588,8 +604,12 @@ export class SafeRxClient {{
   private readonly clientName: string;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
-  /** `timeoutMs` bounds each attempt (connect, headers and body); retries get their own. */
+  /**
+   * `timeoutMs` (a positive finite number) bounds each attempt -- connect, headers and body;
+   * for the SSE event stream only the wait for headers. Retries get their own.
+   */
   constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch, timeoutMs = DEFAULT_TIMEOUT_MS) {{
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number");
     this.baseUrl = baseUrl;
     this.apiKey = apiKey;
     this.clientName = clientName;
@@ -629,11 +649,17 @@ export class SafeRxClient {{
       const headers: Record<string, string> = {{ Accept: acceptHeader, "{key_header}": this.apiKey, "{timestamp_header}": timestamp, "{nonce_header}": nonce, "{signature_header}": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION }};
       if (contentType !== undefined) headers["Content-Type"] = contentType; if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
       // The attempt's signal fires on the caller's abort or on the per-attempt timeout; only the
-      // former is final (the timeout surfaces as a TimeoutError and is retried below).
+      // former is final (the timeout surfaces as a TimeoutError and is retried below). For the
+      // SSE event stream the timeout is detached once headers arrive: the stream may
+      // legitimately stay open longer than one request timeout.
+      const attemptAbort = new AbortController();
       const timeout = AbortSignal.timeout(this.timeoutMs);
-      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+      const onTimeout = (): void => attemptAbort.abort(timeout.reason);
+      timeout.addEventListener("abort", onTimeout, {{ once: true }});
+      const signal = options.signal ? AbortSignal.any([options.signal, attemptAbort.signal]) : attemptAbort.signal;
       try {{
         const response = await this.fetchImpl(target, {{ method: operation.method, headers, body: sendBody as BodyInit | undefined, signal }});
+        if (isSse) timeout.removeEventListener("abort", onTimeout);
         const raw = await response.text();
         if (response.ok) {{
           if (!raw) return undefined;
@@ -766,9 +792,9 @@ public sealed class SafeRxClient
     }};
     private static readonly HashSet<string> SseOperations = new(StringComparer.Ordinal) {{ "enterprise_ocr_prescription_events" }};
     private static readonly HashSet<string> NonIdempotentOperations = new(StringComparer.Ordinal) {{ "enterprise_ocr_prescription_review" }};
-    // Problem codes a retry cannot fix: a spent quota stays spent until its window resets, and a
-    // disabled capability stays disabled.
-    private static readonly HashSet<string> FinalProblemCodes = new(StringComparer.Ordinal) {{ "quota.exceeded", "capability_unavailable" }};
+    // Problem codes a retry cannot fix (a spent quota or allowance, a kill switch, a disabled
+    // capability, invalid service configuration): returned on the first attempt, never retried.
+    private static readonly HashSet<string> FinalProblemCodes = new(StringComparer.Ordinal) {{ {FINAL_CODES_LIST} }};
     private static readonly JsonSerializerOptions SerializerOptions = new() {{ PropertyNamingPolicy = JsonNamingPolicy.CamelCase }};
     private const int MaxAttempts = {max_attempts};
     private const double RetryBackoffBaseSeconds = {backoff};
@@ -822,8 +848,8 @@ public sealed class SafeRxClient
     }}
 
     /// <summary>
-    /// True only for a transient failure (429 rate limits, 502/503/504). quota.exceeded and
-    /// capability_unavailable are final, as is safe_to_retry: false, and a non-idempotent
+    /// True only for a transient failure (429 rate limits, 502/503/504). A code in
+    /// FinalProblemCodes is final, as is safe_to_retry: false, and a non-idempotent
     /// operation is not retried after a 502/504 because its first attempt may have taken effect.
     /// </summary>
     private static bool IsRetryableHttpError(int statusCode, JsonElement problem, bool nonIdempotent)
@@ -930,10 +956,19 @@ public sealed class SafeRxClient
                 await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(response.Headers.RetryAfter, attempt)), cancellationToken);
             }}
             catch (SafeRxProblemDetailsException) {{ throw; }}
-            catch (HttpRequestException) when (!isNonIdempotent && attempt + 1 < MaxAttempts) {{
-                await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(null, attempt)), cancellationToken);
-            }}
-            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested && !isNonIdempotent && attempt + 1 < MaxAttempts) {{
+            // A network failure, or a timeout that is not the caller's own cancellation, is retried;
+            // on the last attempt (or for a non-idempotent operation) it surfaces as the same 503
+            // problem the Python and TypeScript SDKs raise. Caller cancellation propagates as is.
+            catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)) {{
+                if (isNonIdempotent || attempt + 1 >= MaxAttempts)
+                {{
+                    throw new SafeRxProblemDetailsException(HttpStatusCode.ServiceUnavailable, JsonSerializer.SerializeToElement(new Dictionary<string, object>
+                    {{
+                        ["status"] = 503,
+                        ["title"] = "UPSTREAM_UNAVAILABLE",
+                        ["safe_to_retry"] = !isNonIdempotent,
+                    }}));
+                }}
                 await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(null, attempt)), cancellationToken);
             }}
         }}

@@ -17,7 +17,10 @@ SDK retry discipline, the same in the Python, TypeScript and C# SDKs. No operati
 change.
 
 - **`quota.exceeded` is never retried.** A spent quota stays spent until its window resets, so
-  the SDK raises the `429` at once instead of spending its remaining attempts. A rate-limit
+  the SDK raises the `429` at once instead of spending its remaining attempts. The same holds for
+  every code a retry cannot fix: `quota_exceeded`, `quota_reservation_required`,
+  `kill_switch_active`, `quota.kill_switch_active`, `quota_mode_unsupported`, `config_invalid`
+  and `capability_unavailable`. A rate-limit
   `429` (`rate_limited`, `abuse_rate_limited`, `edge_rate_limited`), `502`, `503`, `504` and a
   network failure or timeout are still retried, at most 3 attempts in total.
 - **`Retry-After` is honoured as sent.** The header (delta-seconds) is the server's real wait and
@@ -30,8 +33,13 @@ change.
   attempt did complete is recognised by the API and not charged again. Operations that require a
   key still require yours; pass your own to make a call safe to repeat across process restarts.
 - **TypeScript: a 30 s per-attempt timeout by default**, the same as Python. Set it with the
-  new fifth constructor argument `timeoutMs`; a caller's `AbortSignal` still cancels at once and
-  is not retried.
+  new fifth constructor argument `timeoutMs` (a positive finite number; anything else throws
+  `RangeError`). For the OCR event stream it bounds only the wait for headers, so a long stream
+  is not cut off. A caller's `AbortSignal` still cancels at once and is not retried.
+- **C#: a network failure or timeout on the last attempt** raises `SafeRxProblemDetailsException`
+  with the same `503 UPSTREAM_UNAVAILABLE` problem as Python and TypeScript, instead of the raw
+  `HttpRequestException` or `TaskCanceledException`. Cancelling your own token still throws
+  `OperationCanceledException`.
 
 ## [4.3.0] - Unreleased
 

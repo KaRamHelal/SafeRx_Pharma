@@ -41,9 +41,9 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {
 const _SSE_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_events"]);
 const _NON_IDEMPOTENT_OPERATIONS: ReadonlySet<string> = new Set(["enterprise_ocr_prescription_review"]);
 const _RETRYABLE_STATUS_CODES: ReadonlySet<number> = new Set([429, 502, 503, 504]);
-// Problem codes a retry cannot fix: a spent quota stays spent until its window resets, and a
-// disabled capability stays disabled.
-const _FINAL_PROBLEM_CODES: ReadonlySet<string> = new Set(["quota.exceeded", "capability_unavailable"]);
+// Problem codes a retry cannot fix (a spent quota or allowance, a kill switch, a disabled
+// capability, invalid service configuration): returned on the first attempt, never retried.
+const _FINAL_PROBLEM_CODES: ReadonlySet<string> = new Set(["quota.exceeded", "quota_exceeded", "quota_reservation_required", "kill_switch_active", "quota.kill_switch_active", "quota_mode_unsupported", "config_invalid", "capability_unavailable"]);
 
 export type MultipartFile = { filename: string; content: Uint8Array; contentType?: string };
 export type RequestOptions = { query?: Record<string, string | number | boolean | (string | number | boolean)[]>; body?: unknown; multipart?: Record<string, string | MultipartFile>; pathParams?: Record<string, string | number>; idempotencyKey?: string; signal?: AbortSignal; };
@@ -134,8 +134,8 @@ function retryDelaySeconds(retryAfter: string | null, attempt: number): number {
 }
 
 /**
- * True only for a transient failure (429 rate limits, 502/503/504). quota.exceeded and
- * capability_unavailable are final, as is safe_to_retry: false, and a non-idempotent operation
+ * True only for a transient failure (429 rate limits, 502/503/504). A code in
+ * _FINAL_PROBLEM_CODES is final, as is safe_to_retry: false, and a non-idempotent operation
  * is not retried after a 502/504 because its first attempt may have taken effect.
  */
 function isRetryableHttpError(status: number, problem: JsonObject, nonIdempotent: boolean): boolean {
@@ -203,8 +203,12 @@ export class SafeRxClient {
   private readonly clientName: string;
   private readonly fetchImpl: typeof fetch;
   private readonly timeoutMs: number;
-  /** `timeoutMs` bounds each attempt (connect, headers and body); retries get their own. */
+  /**
+   * `timeoutMs` (a positive finite number) bounds each attempt -- connect, headers and body;
+   * for the SSE event stream only the wait for headers. Retries get their own.
+   */
   constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch, timeoutMs = DEFAULT_TIMEOUT_MS) {
+    if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number");
     this.baseUrl = baseUrl;
     this.apiKey = apiKey;
     this.clientName = clientName;
@@ -244,11 +248,17 @@ export class SafeRxClient {
       const headers: Record<string, string> = { Accept: acceptHeader, "X-SafeRx-API-Key": this.apiKey, "X-SafeRx-Timestamp": timestamp, "X-SafeRx-Nonce": nonce, "X-SafeRx-Signature": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION };
       if (contentType !== undefined) headers["Content-Type"] = contentType; if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
       // The attempt's signal fires on the caller's abort or on the per-attempt timeout; only the
-      // former is final (the timeout surfaces as a TimeoutError and is retried below).
+      // former is final (the timeout surfaces as a TimeoutError and is retried below). For the
+      // SSE event stream the timeout is detached once headers arrive: the stream may
+      // legitimately stay open longer than one request timeout.
+      const attemptAbort = new AbortController();
       const timeout = AbortSignal.timeout(this.timeoutMs);
-      const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
+      const onTimeout = (): void => attemptAbort.abort(timeout.reason);
+      timeout.addEventListener("abort", onTimeout, { once: true });
+      const signal = options.signal ? AbortSignal.any([options.signal, attemptAbort.signal]) : attemptAbort.signal;
       try {
         const response = await this.fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, signal });
+        if (isSse) timeout.removeEventListener("abort", onTimeout);
         const raw = await response.text();
         if (response.ok) {
           if (!raw) return undefined;

@@ -114,9 +114,9 @@ public sealed class SafeRxClient
     };
     private static readonly HashSet<string> SseOperations = new(StringComparer.Ordinal) { "enterprise_ocr_prescription_events" };
     private static readonly HashSet<string> NonIdempotentOperations = new(StringComparer.Ordinal) { "enterprise_ocr_prescription_review" };
-    // Problem codes a retry cannot fix: a spent quota stays spent until its window resets, and a
-    // disabled capability stays disabled.
-    private static readonly HashSet<string> FinalProblemCodes = new(StringComparer.Ordinal) { "quota.exceeded", "capability_unavailable" };
+    // Problem codes a retry cannot fix (a spent quota or allowance, a kill switch, a disabled
+    // capability, invalid service configuration): returned on the first attempt, never retried.
+    private static readonly HashSet<string> FinalProblemCodes = new(StringComparer.Ordinal) { "quota.exceeded", "quota_exceeded", "quota_reservation_required", "kill_switch_active", "quota.kill_switch_active", "quota_mode_unsupported", "config_invalid", "capability_unavailable" };
     private static readonly JsonSerializerOptions SerializerOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     private const int MaxAttempts = 3;
     private const double RetryBackoffBaseSeconds = 0.1;
@@ -170,8 +170,8 @@ public sealed class SafeRxClient
     }
 
     /// <summary>
-    /// True only for a transient failure (429 rate limits, 502/503/504). quota.exceeded and
-    /// capability_unavailable are final, as is safe_to_retry: false, and a non-idempotent
+    /// True only for a transient failure (429 rate limits, 502/503/504). A code in
+    /// FinalProblemCodes is final, as is safe_to_retry: false, and a non-idempotent
     /// operation is not retried after a 502/504 because its first attempt may have taken effect.
     /// </summary>
     private static bool IsRetryableHttpError(int statusCode, JsonElement problem, bool nonIdempotent)
@@ -278,10 +278,19 @@ public sealed class SafeRxClient
                 await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(response.Headers.RetryAfter, attempt)), cancellationToken);
             }
             catch (SafeRxProblemDetailsException) { throw; }
-            catch (HttpRequestException) when (!isNonIdempotent && attempt + 1 < MaxAttempts) {
-                await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(null, attempt)), cancellationToken);
-            }
-            catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested && !isNonIdempotent && attempt + 1 < MaxAttempts) {
+            // A network failure, or a timeout that is not the caller's own cancellation, is retried;
+            // on the last attempt (or for a non-idempotent operation) it surfaces as the same 503
+            // problem the Python and TypeScript SDKs raise. Caller cancellation propagates as is.
+            catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested)) {
+                if (isNonIdempotent || attempt + 1 >= MaxAttempts)
+                {
+                    throw new SafeRxProblemDetailsException(HttpStatusCode.ServiceUnavailable, JsonSerializer.SerializeToElement(new Dictionary<string, object>
+                    {
+                        ["status"] = 503,
+                        ["title"] = "UPSTREAM_UNAVAILABLE",
+                        ["safe_to_retry"] = !isNonIdempotent,
+                    }));
+                }
                 await Task.Delay(TimeSpan.FromSeconds(RetryDelaySeconds(null, attempt)), cancellationToken);
             }
         }
