@@ -155,6 +155,68 @@
       }
     },
     {
+      "name": "Generic equivalents",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/registry/products/SRX-010-000058/generic-equivalents?limit=10",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "registry",
+            "products",
+            "SRX-010-000058",
+            "generic-equivalents"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "enterprise_registry_generic_equivalents -- T0 (same strength) and T1 (different strength) generic equivalents, deduplicated per (brand, strength, dosage_form, generic) (drug_lookups quota class)."
+      }
+    },
+    {
+      "name": "Therapeutic peers",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/registry/products/SRX-010-000058/therapeutic-peers?limit=10",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "registry",
+            "products",
+            "SRX-010-000058",
+            "therapeutic-peers"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "10"
+            }
+          ]
+        },
+        "description": "enterprise_registry_therapeutic_peers -- T2 (same subgroup) and T3 (same wider class) therapeutic peers, never equivalent, fails closed with status=identity_incomplete (drug_lookups quota class)."
+      }
+    },
+    {
       "name": "Safety capabilities",
       "request": {
         "method": "GET",

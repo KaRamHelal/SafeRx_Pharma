@@ -50,6 +50,7 @@
           "ar": "إبيكوسيللين 500",
           "en": "EPICOCILLIN 500"
         },
+        "product_tier": "pharma",
         "route": {
           "ar": "فموي",
           "en": "Oral"
@@ -78,6 +79,7 @@
           "ar": "اوسبين 1.0 مليون وحدة دولية",
           "en": "OSPEN 1.0 MIU"
         },
+        "product_tier": "pharma",
         "route": {
           "ar": "فموي",
           "en": "Oral"

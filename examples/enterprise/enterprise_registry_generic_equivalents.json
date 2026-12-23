@@ -55,6 +55,7 @@
           "ar": "إيموكس 500",
           "en": "E-MOX 500"
         },
+        "product_tier": "pharma",
         "route": {
           "ar": "فموي",
           "en": "Oral"
@@ -87,6 +88,7 @@
           "ar": "إيموكس 250",
           "en": "E-MOX 250"
         },
+        "product_tier": "pharma",
         "route": {
           "ar": "فموي",
           "en": "Oral"

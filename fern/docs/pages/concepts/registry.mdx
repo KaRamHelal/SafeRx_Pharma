@@ -27,10 +27,13 @@ search budget is why the two are billed as separate quota classes (see
 
 ## Field names
 
-Registry response items use `tradename` and `generic` for the localized
-product/generic name — not `display_name`/`generic_name`. This is
-consistent across `enterprise_registry_search`,
-`enterprise_registry_autocomplete`, and `enterprise_registry_product_detail`.
+Registry response items use `name_strength`, `tradename`, `generic`, and `dosage_form`
+for localized product identity — not `display_name`/`generic_name`. This is consistent
+across `enterprise_registry_search`, `enterprise_registry_autocomplete`,
+`enterprise_registry_product_detail`, `enterprise_registry_generic_equivalents`, and
+`enterprise_registry_therapeutic_peers`. For user-facing cards on `pharma` and `semi`
+products, display `name_strength` paired with `generic` and `dosage_form` in the reader's
+language rather than raw `tradename` (which may include pack counts or registration text).
 
 ## Suggest and search response shape
 

@@ -745,7 +745,7 @@ def build() -> dict[str, dict[str, Any]]:
         item = {
             "sfrx_id": sfrx_id, "tradename": tradename, "name_strength": name_strength, "generic": generic,
             "strength": strength, "dosage_form": form, "route": LOCALIZED_ORAL, "manufacturer": None,
-            "in_stock": in_stock, "tier": tier,
+            "in_stock": in_stock, "product_tier": "pharma", "tier": tier,
             "match_reason": "same_generic_component" if tier in ("T0", "T1") else "same_therapeutic_class",
         }
         if tier in ("T0", "T1"):

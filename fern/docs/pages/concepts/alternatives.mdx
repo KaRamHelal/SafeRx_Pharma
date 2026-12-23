@@ -13,6 +13,9 @@ They answer different questions, and they are never merged.
 
 Both are read-only registry operations, cost one `drug_lookups` unit per call, and accept
 an optional `limit` (1–50, default 10) that caps **each tier separately**.
+Before capping each tier, SafeRx deduplicates pack sizes and re-registrations to **one
+representative product per `(brand, strength, dosage_form, generic)`** — preserving every
+distinct strength and dosage form without flooding the list with duplicate packs.
 `pagination.has_more` is `true` when a tier was cut. A product with no generic equivalents or
 therapeutic peers returns an empty `items` list, not an error.
 
@@ -58,11 +61,61 @@ Use separate item types. Only a generic equivalent can carry a rationale.
 | Field | Meaning |
 |---|---|
 | `sfrx_id` | The alternative product. Pass it to `enterprise_registry_product_detail` or a safety check |
-| `tradename`, `name_strength`, `generic`, `strength`, `dosage_form`, `route`, `manufacturer` | Product identity, bilingual `{en, ar}` where localized |
+| `name_strength` | Clean product name and strength (bilingual `{en, ar}`) — **preferred primary display label** on `pharma` and `semi` products |
+| `tradename`, `generic`, `strength`, `dosage_form`, `route`, `manufacturer` | Product identity, bilingual `{en, ar}` where localized (`tradename` may embed pack counts or registration text) |
+| `product_tier` | Registry product tier (`pharma`, `semi`, or `non_pharma`) |
 | `in_stock` | Registry stock flag. Reference only, not live inventory |
 | `tier` | `T0`, `T1` (equivalents) or `T2`, `T3` (same class) |
 | `match_reason` | `same_generic_component` (T0/T1) or `same_therapeutic_class` (T2/T3) |
 | `equivalence_rationale` | T0/T1 only: the bilingual shared-component and dosage-form wording |
+
+### Recommended UI display
+
+For `pharma` and `semi` items, render `name_strength` as the primary title paired with
+`generic` and `dosage_form` (for the active language) rather than raw `tradename`, which
+frequently embeds pack counts or registration suffixes (for example `E-MOX 500` + `Amoxicillin • Capsule` instead of `E-MOX 500 MG 16 CAPS.`). Fall back to `tradename` only when `name_strength` is absent or for `non_pharma` items.
+
+### SDK examples
+
+```python title="Python"
+import os
+from saferx_pharma import SafeRxClient
+
+client = SafeRxClient(
+    base_url="https://saferx.online/api/enterprise/v1",
+    api_key=os.environ["SAFERX_API_KEY"],
+)
+equivalents = client.enterprise_registry_generic_equivalents(
+    path_params={"sfrx_id": "SRX-010-000058"},
+    query={"limit": 10},
+)
+peers = client.enterprise_registry_therapeutic_peers(
+    path_params={"sfrx_id": "SRX-010-000058"},
+    query={"limit": 10},
+)
+if peers["status"] == "available":
+    for item in peers["items"]:
+        use_clean = item.get("product_tier") != "non_pharma" and item.get("name_strength")
+        title = (item["name_strength"] if use_clean else item["tradename"])["en"]
+        print(f"[{item['tier']}] {title} — {item['generic']['en']} ({item['dosage_form']['en']})")
+```
+
+```typescript title="TypeScript"
+import { SafeRxClient } from 'saferx-pharma-sdk';
+
+const client = new SafeRxClient(
+  'https://saferx.online/api/enterprise/v1',
+  process.env.SAFERX_API_KEY!,
+);
+const equivalents = await client.request('enterprise_registry_generic_equivalents', {
+  pathParams: { sfrx_id: 'SRX-010-000058' },
+  query: { limit: 10 },
+});
+const peers = await client.request('enterprise_registry_therapeutic_peers', {
+  pathParams: { sfrx_id: 'SRX-010-000058' },
+  query: { limit: 10 },
+});
+```
 
 The response envelope is the same as other registry reads: `educational_context`,
 `source_provenance`, `display_obligations` and a source specific to the list.
