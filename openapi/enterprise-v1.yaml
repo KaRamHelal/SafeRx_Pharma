@@ -855,6 +855,7 @@ paths:
     post:
       operationId: enterprise_safety_pregnancy_lactation_peers
       x-status: available
+      x-idempotency-required: true
       summary: Find pregnancy and lactation therapeutic peers
       description: Returns curated, trimester- and lactation-aware lower-risk therapeutic
         peer options for one resolved Egyptian product, hydrated with registered Egyptian

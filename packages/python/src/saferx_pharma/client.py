@@ -71,7 +71,7 @@ OPERATIONS = {
     'enterprise_safety_check': Operation('enterprise_safety_check', 'POST', '/safety/checks', True),
     'enterprise_safety_check_batch': Operation('enterprise_safety_check_batch', 'POST', '/safety/check-batches', True),
     'enterprise_safety_check_read': Operation('enterprise_safety_check_read', 'GET', '/safety/checks/{check_id}', False),
-    'enterprise_safety_pregnancy_lactation_peers': Operation('enterprise_safety_pregnancy_lactation_peers', 'POST', '/safety/pregnancy-lactation/peers', False),
+    'enterprise_safety_pregnancy_lactation_peers': Operation('enterprise_safety_pregnancy_lactation_peers', 'POST', '/safety/pregnancy-lactation/peers', True),
     'enterprise_status': Operation('enterprise_status', 'GET', '/status', False),
 }
 

@@ -35,7 +35,7 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {
   enterprise_safety_check: { operationId: 'enterprise_safety_check', method: 'POST', path: '/safety/checks', idempotencyRequired: true },
   enterprise_safety_check_batch: { operationId: 'enterprise_safety_check_batch', method: 'POST', path: '/safety/check-batches', idempotencyRequired: true },
   enterprise_safety_check_read: { operationId: 'enterprise_safety_check_read', method: 'GET', path: '/safety/checks/{check_id}', idempotencyRequired: false },
-  enterprise_safety_pregnancy_lactation_peers: { operationId: 'enterprise_safety_pregnancy_lactation_peers', method: 'POST', path: '/safety/pregnancy-lactation/peers', idempotencyRequired: false },
+  enterprise_safety_pregnancy_lactation_peers: { operationId: 'enterprise_safety_pregnancy_lactation_peers', method: 'POST', path: '/safety/pregnancy-lactation/peers', idempotencyRequired: true },
   enterprise_status: { operationId: 'enterprise_status', method: 'GET', path: '/status', idempotencyRequired: false },
 };
 
