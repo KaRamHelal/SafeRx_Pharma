@@ -13,7 +13,7 @@ names the class in `quota.metric`.
 |---|---|---|
 | `drug_lookups` | `enterprise_registry_search`, `enterprise_registry_product_detail`, `enterprise_registry_generic_equivalents`, `enterprise_registry_therapeutic_peers`, `enterprise_registry_resolve`, `enterprise_registry_ingredients`, `enterprise_allergy_substances` | 1 |
 | `autocomplete` | `enterprise_registry_autocomplete` (separate, so typing never eats into your lookup budget) | 1 |
-| `safety_boards` | `enterprise_safety_check`, `enterprise_erx_safety_check` (sharing one pool) and `enterprise_allergy_resolve`; `enterprise_safety_check_batch` is 1 **per evaluated item** (nothing for a failed item); reading a stored check (`enterprise_safety_check_read`) is 0 | 1 / 0 |
+| `safety_boards` | `enterprise_safety_check`, `enterprise_erx_safety_check`, `enterprise_safety_pregnancy_lactation_peers` (sharing one pool) and `enterprise_allergy_resolve`; `enterprise_safety_check_batch` is 1 **per evaluated item** (nothing for a failed item); reading a stored check (`enterprise_safety_check_read`) is 0 | 1 / 0 |
 | `ocr_prescriptions` | `enterprise_ocr_prescription_create`; the read, events, resolve, review and safety calls that follow one upload draw 0 | 1 / 0 |
 | `mcp_calls` | Every hosted MCP tool call (see [MCP Server](/guides/ai-integration/mcp-server)); `initialize`, `tools/list` and other protocol requests draw 0 | 1 / 0 |
 
@@ -148,7 +148,7 @@ outcome — that creates a second logical operation.
 
 ## Idempotency
 
-`enterprise_safety_check`, `enterprise_safety_check_batch`,
+`enterprise_safety_check`, `enterprise_safety_pregnancy_lactation_peers`, `enterprise_safety_check_batch`,
 `enterprise_erx_safety_check`, and `enterprise_ocr_prescription_create`
 require `Idempotency-Key`. The key identifies the request together with its body:
 

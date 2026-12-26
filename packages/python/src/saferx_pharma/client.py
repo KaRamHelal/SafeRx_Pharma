@@ -30,7 +30,7 @@ RETRY_BACKOFF_BASE_SECONDS = 0.1
 RETRY_BACKOFF_MAX_SECONDS = 2.0
 CLIENT_KIND = "python_sdk"
 SDK_LANGUAGE = "python"
-SDK_VERSION = "4.4.0"
+SDK_VERSION = "4.5.0"
 
 _SSE_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_events"})
 _NON_IDEMPOTENT_OPERATIONS: frozenset[str] = frozenset({"enterprise_ocr_prescription_review"})
@@ -71,6 +71,7 @@ OPERATIONS = {
     'enterprise_safety_check': Operation('enterprise_safety_check', 'POST', '/safety/checks', True),
     'enterprise_safety_check_batch': Operation('enterprise_safety_check_batch', 'POST', '/safety/check-batches', True),
     'enterprise_safety_check_read': Operation('enterprise_safety_check_read', 'GET', '/safety/checks/{check_id}', False),
+    'enterprise_safety_pregnancy_lactation_peers': Operation('enterprise_safety_pregnancy_lactation_peers', 'POST', '/safety/pregnancy-lactation/peers', False),
     'enterprise_status': Operation('enterprise_status', 'GET', '/status', False),
 }
 

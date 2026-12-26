@@ -11,6 +11,21 @@ Releases tracking. For the complete published version history, see
 and [NuGet (SafeRx)](https://www.nuget.org/packages/SafeRx#versions-body-tab).
 Entries below are not a backfilled reconstruction of that history.
 
+## [4.5.0] - 2026-12-26
+
+Additive: pregnancy and lactation therapeutic peer options (`operation_count` 23 → 24).
+
+- **`POST /safety/pregnancy-lactation/peers`** (`enterprise_safety_pregnancy_lactation_peers`):
+  accepts `{sfrx_id, patient_context?, locale?}` with a required `Idempotency-Key` header and
+  returns `MaternalPeersResponse` containing `disposition` (`options_available`,
+  `guidance_only`, `first_line_keep`, `no_rule_match`, `unavailable`, `none`), active windows
+  (`T1`, `T2`, `T3`, `LACT`), curated lower-risk options hydrated with registered Egyptian brand
+  cards (no prices, no proprietary classification codes, no cancelled brands), and bilingual
+  `display_obligations` (`rx_prescriber_review_required`, `do_not_abruptly_stop`,
+  `educational_boundary`, `attribution`).
+- **Hosted MCP adds `find_pregnancy_lactation_peers`** (requires `safety_standard` entitlement)
+  exposing the same contract. The hosted endpoint remains the only MCP surface.
+
 ## [4.4.0] - Unreleased
 
 SDK retry discipline, the same in the Python, TypeScript and C# SDKs. No operation or schema

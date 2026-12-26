@@ -136,7 +136,10 @@ and repeated calls are metered like any other registry read (see
 - The same medicine classes drive the `duplicate_therapy` section of a safety check: see
   [Safety results](/api-reference/core-concepts/safety-results#duplicate-therapy).
 - Hosted MCP exposes both lists as `find_generic_equivalents` and
-  `find_therapeutic_peers` (see the [MCP server guide](/guides/ai-integration/mcp-server)).
+  `find_therapeutic_peers`, plus trimester- and lactation-aware options via
+  `find_pregnancy_lactation_peers` (`POST /safety/pregnancy-lactation/peers`,
+  `enterprise_safety_pregnancy_lactation_peers`; see the
+  [MCP server guide](/guides/ai-integration/mcp-server)).
 
 ## Migrate from 3.x to 4.0.0
 

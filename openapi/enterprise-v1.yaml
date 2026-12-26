@@ -1,80 +1,83 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise API
-  version: "4.4.0"
+  version: 4.5.0
   x-changelog:
-  - version: "4.4.0"
-    date: "2026-12-19"
+  - version: 4.5.0
+    date: '2026-12-26'
     breaking: false
-    summary: >-
-      SDK retry discipline: a quota.exceeded 429 is never retried; Retry-After is honoured as
-      sent (capped at 60 s) and other retries use full-jitter backoff; every POST carries one
-      Idempotency-Key for all its retries, so a retried call is never charged twice; the
-      TypeScript SDK applies a 30 s per-attempt timeout. No operation or schema change.
-  - version: "4.3.0"
-    date: "2026-12-17"
+    summary: 'Additive: POST /safety/pregnancy-lactation/peers (enterprise_safety_pregnancy_lactation_peers)
+      returns curated trimester- and lactation-aware lower-risk therapeutic peer options
+      hydrated with registered Egyptian brand cards (no prices, no proprietary classification
+      codes, no cancelled brands). Hosted MCP adds find_pregnancy_lactation_peers.'
+  - version: 4.4.0
+    date: '2026-12-19'
     breaking: false
-    summary: >-
-      A finding's evidence can name the documents its rule cites (optional evidence.documents:
-      regulator labels or PubMed/PMC studies). Meal-timing evidence grades follow those
-      documents: primary_label only with a regulator label.
-  - version: "4.2.0"
-    date: "2026-12-16"
+    summary: 'SDK retry discipline: a quota.exceeded 429 is never retried; Retry-After
+      is honoured as sent (capped at 60 s) and other retries use full-jitter backoff;
+      every POST carries one Idempotency-Key for all its retries, so a retried call
+      is never charged twice; the TypeScript SDK applies a 30 s per-attempt timeout.
+      No operation or schema change.'
+  - version: 4.3.0
+    date: '2026-12-17'
     breaking: false
-    summary: Safety-check findings of a combination medication name the component they belong to (optional ingredient), including the interacting component of a drug-drug interaction. A combination's maximum daily dose explanation names the component.
-  - version: "4.1.0"
-    date: "2026-12-15"
+    summary: 'A finding''s evidence can name the documents its rule cites (optional
+      evidence.documents: regulator labels or PubMed/PMC studies). Meal-timing evidence
+      grades follow those documents: primary_label only with a regulator label.'
+  - version: 4.2.0
+    date: '2026-12-16'
     breaking: false
-    summary: Pregnancy findings include all trimester ratings. Resolved allergy inputs and validation errors are documented.
-  - version: "4.0.1"
-    date: "2026-12-15"
+    summary: Safety-check findings of a combination medication name the component
+      they belong to (optional ingredient), including the interacting component of
+      a drug-drug interaction. A combination's maximum daily dose explanation names
+      the component.
+  - version: 4.1.0
+    date: '2026-12-15'
+    breaking: false
+    summary: Pregnancy findings include all trimester ratings. Resolved allergy inputs
+      and validation errors are documented.
+  - version: 4.0.1
+    date: '2026-12-15'
     breaking: true
-    summary: >-
-      POST /allergies/resolve no longer accepts the unkeyed ingredient substance_id values
-      issued before 2026-11-20; they resolve as unresolved, like any id the API never issued.
-      Re-resolve stored allergies by name (send input_text without the old substance_id) and
-      store the substance_id the current API returns.
-  - version: "4.0.0"
-    date: "2026-12-13"
+    summary: POST /allergies/resolve no longer accepts the unkeyed ingredient substance_id
+      values issued before 2026-11-20; they resolve as unresolved, like any id the
+      API never issued. Re-resolve stored allergies by name (send input_text without
+      the old substance_id) and store the substance_id the current API returns.
+  - version: 4.0.0
+    date: '2026-12-13'
     breaking: true
-    summary: >-
-      Separated generic equivalents from therapeutic peers, updated duplicate therapy to two
-      levels, and renamed OCR reading-candidate fields. Replaces
-      GET /registry/products/{sfrx_id}/alternatives with
-      GET /registry/products/{sfrx_id}/generic-equivalents
-      (enterprise_registry_generic_equivalents, RegistryGenericEquivalentList,
-      equivalent_source: registry_generic_component, tiers T0/T1,
-      match_reason: same_generic_component, equivalence_rationale) and replaces
-      GET /registry/products/{sfrx_id}/therapeutic-alternatives with
-      GET /registry/products/{sfrx_id}/therapeutic-peers
-      (enterprise_registry_therapeutic_peers, RegistryTherapeuticPeerList,
-      peer_source: registry_medication_grouping, status: available | identity_incomplete,
-      tiers T2/T3, match_reason: same_therapeutic_class, no equivalence_rationale field).
-      Safety checks (POST /safety/checks, POST /erx/safety-checks, POST /safety/check-batches
-      and items, and GET /safety/checks/{check_id}) accept optional duplicate_scope
-      (generic_duplicates default, include_therapeutic_duplicates opt-in) and return
-      two-level duplicate_therapy findings (generic_duplicate with overlap_scope drug |
-      nutrient, or opt-in therapeutic_duplicate with overlap_scope: null), echoed
-      duplicate_scope, and unevaluated_products across all statuses. Hosted MCP uses
-      find_generic_equivalents and find_therapeutic_peers (10 tools total). Enterprise OCR
-      names candidate items EnterpriseOcrReadingCandidate and renames selection_reason value
-      same_generic_name to same_ingredient_names.
+    summary: 'Separated generic equivalents from therapeutic peers, updated duplicate
+      therapy to two levels, and renamed OCR reading-candidate fields. Replaces GET
+      /registry/products/{sfrx_id}/alternatives with GET /registry/products/{sfrx_id}/generic-equivalents
+      (enterprise_registry_generic_equivalents, RegistryGenericEquivalentList, equivalent_source:
+      registry_generic_component, tiers T0/T1, match_reason: same_generic_component,
+      equivalence_rationale) and replaces GET /registry/products/{sfrx_id}/therapeutic-alternatives
+      with GET /registry/products/{sfrx_id}/therapeutic-peers (enterprise_registry_therapeutic_peers,
+      RegistryTherapeuticPeerList, peer_source: registry_medication_grouping, status:
+      available | identity_incomplete, tiers T2/T3, match_reason: same_therapeutic_class,
+      no equivalence_rationale field). Safety checks (POST /safety/checks, POST /erx/safety-checks,
+      POST /safety/check-batches and items, and GET /safety/checks/{check_id}) accept
+      optional duplicate_scope (generic_duplicates default, include_therapeutic_duplicates
+      opt-in) and return two-level duplicate_therapy findings (generic_duplicate with
+      overlap_scope drug | nutrient, or opt-in therapeutic_duplicate with overlap_scope:
+      null), echoed duplicate_scope, and unevaluated_products across all statuses.
+      Hosted MCP uses find_generic_equivalents and find_therapeutic_peers (10 tools
+      total). Enterprise OCR names candidate items EnterpriseOcrReadingCandidate and
+      renames selection_reason value same_generic_name to same_ingredient_names.'
   summary: Contract-first medication intelligence for enterprise integrations
-  description: >-
-    The current SafeRx Enterprise developer surface for registry lookup and
-    medication safety review, allergy reference, and prescription OCR workflows.
+  description: 'The current SafeRx Enterprise developer surface for registry lookup
+    and medication safety review, allergy reference, and prescription OCR workflows.
     Responses are bilingual, bounded, and closed-schema. Access requires an issued
-    Enterprise API key with the route entitlement for the requested operation.
-    Server-side use only: every request is authenticated with HMAC-SHA256 using
-    your API key as the signing secret — never embed API keys or signing logic in
-    browser, mobile, or client-controlled code.
-    Pharmaceutical reference only: SafeRx Enterprise is not a medical
-    device and does not provide medical advice, diagnosis, treatment, or dispensing
-    authorization; all outputs require qualified professional judgment and callers
-    must enforce `review.required` and `outcome.blocked` states returned by the API.
-    Open-source SDK packages in the developer repository are MIT-licensed, whereas
-    the SafeRx Enterprise API service, reference datasets, and clinical content are
-    governed by proprietary API terms (https://saferx.online/terms).
+    Enterprise API key with the route entitlement for the requested operation. Server-side
+    use only: every request is authenticated with HMAC-SHA256 using your API key as
+    the signing secret — never embed API keys or signing logic in browser, mobile,
+    or client-controlled code. Pharmaceutical reference only: SafeRx Enterprise is
+    not a medical device and does not provide medical advice, diagnosis, treatment,
+    or dispensing authorization; all outputs require qualified professional judgment
+    and callers must enforce `review.required` and `outcome.blocked` states returned
+    by the API. Open-source SDK packages in the developer repository are MIT-licensed,
+    whereas the SafeRx Enterprise API service, reference datasets, and clinical content
+    are governed by proprietary API terms (https://saferx.online/terms).'
   termsOfService: https://saferx.online/terms
   contact:
     name: SafeRx API Support
@@ -116,11 +119,10 @@ paths:
         anything written (strength, dosage form, route, salt, release type) is never
         selected, and a misspelled name is offered, never selected; `review.reason_codes`
         on each item says what was decided and why. At most 50 medications per request
-        (`422 request.collection_too_large`); a malformed `sfrx_id` is
-        `422 request.sfrx_id_invalid`; an entry with neither a readable `input_text` nor
-        an `sfrx_id` (or one that is not an object) is `422 invalid_request` naming
-        `medications[i]`. Each result item echoes the entry's `client_medication_id`
-        (null when none was sent).
+        (`422 request.collection_too_large`); a malformed `sfrx_id` is `422 request.sfrx_id_invalid`;
+        an entry with neither a readable `input_text` nor an `sfrx_id` (or one that
+        is not an object) is `422 invalid_request` naming `medications[i]`. Each result
+        item echoes the entry's `client_medication_id` (null when none was sent).
       responses:
         '200':
           description: Medication resolution results
@@ -144,10 +146,10 @@ paths:
     get:
       operationId: enterprise_capabilities
       summary: List the Enterprise operations and capabilities available to this key
-      description: Account-level capability metadata -- every Enterprise operation with
-        its activation state, the quota classes that apply to the
-        calling key, and dependency health. Makes no clinical claim. Use
-        `enterprise_safety_capabilities` for safety-domain readiness.
+      description: Account-level capability metadata -- every Enterprise operation
+        with its activation state, the quota classes that apply to the calling key,
+        and dependency health. Makes no clinical claim. Use `enterprise_safety_capabilities`
+        for safety-domain readiness.
       responses:
         '200':
           description: Capability metadata for the calling key
@@ -165,16 +167,14 @@ paths:
     post:
       operationId: enterprise_safety_check
       summary: Run a medication safety check
-      description: Evaluates one or more medications, optionally against a
-        request-scoped `patient_context`, across the requested safety domains
-        (interactions, pregnancy/lactation, clinical dose, food/meal, allergy),
-        plus the two-level `duplicate_therapy` section controlled by optional
-        `duplicate_scope` (`generic_duplicates` by default, or opt-in
-        `include_therapeutic_duplicates`). Enterprise never reads a saved
-        profile -- every patient factor considered must be supplied on this
-        request. Requires `Idempotency-Key`; a retried request with the same
-        key and body returns the original result rather than creating a new
-        check.
+      description: Evaluates one or more medications, optionally against a request-scoped
+        `patient_context`, across the requested safety domains (interactions, pregnancy/lactation,
+        clinical dose, food/meal, allergy), plus the two-level `duplicate_therapy`
+        section controlled by optional `duplicate_scope` (`generic_duplicates` by
+        default, or opt-in `include_therapeutic_duplicates`). Enterprise never reads
+        a saved profile -- every patient factor considered must be supplied on this
+        request. Requires `Idempotency-Key`; a retried request with the same key and
+        body returns the original result rather than creating a new check.
       x-idempotency-required: true
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -200,11 +200,10 @@ paths:
     get:
       operationId: enterprise_registry_ingredients
       summary: Search registry ingredients
-      description: Bounded ingredient-name search across active substances,
-        generic components, and therapeutic classes. Returns ingredient identity
-        and the count of linked products, not full product records -- use
-        `enterprise_registry_search` or `enterprise_registry_product_detail` for
-        product-level detail.
+      description: Bounded ingredient-name search across active substances, generic
+        components, and therapeutic classes. Returns ingredient identity and the count
+        of linked products, not full product records -- use `enterprise_registry_search`
+        or `enterprise_registry_product_detail` for product-level detail.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -254,8 +253,8 @@ paths:
     get:
       operationId: enterprise_status
       summary: Current Enterprise service status for this key
-      description: Dependency health and degradation flags for the Enterprise API as seen
-        by the calling key, with the same operation metadata as `enterprise_capabilities`.
+      description: Dependency health and degradation flags for the Enterprise API
+        as seen by the calling key, with the same operation metadata as `enterprise_capabilities`.
         Makes no clinical claim.
       responses:
         '200':
@@ -275,8 +274,8 @@ paths:
       operationId: enterprise_registry_search
       summary: Search registry products
       description: Paginated free-text search over registry products by trade name,
-        generic name, or ingredient. For a known `sfrx_id`, use
-        `enterprise_registry_product_detail` directly instead.
+        generic name, or ingredient. For a known `sfrx_id`, use `enterprise_registry_product_detail`
+        directly instead.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -308,10 +307,10 @@ paths:
     get:
       operationId: enterprise_registry_product_detail
       summary: Get a registry product by SFRX ID
-      description: Full registry product record for a known `sfrx_id`, including
-        display name, generic components, dosage form, route, and domain
-        availability. Use `enterprise_registry_resolve` first if you only have a
-        free-text medication description.
+      description: Full registry product record for a known `sfrx_id`, including display
+        name, generic components, dosage form, route, and domain availability. Use
+        `enterprise_registry_resolve` first if you only have a free-text medication
+        description.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -330,12 +329,11 @@ paths:
     get:
       operationId: enterprise_registry_generic_equivalents
       summary: List generic equivalents of a registry product
-      description: >-
-        Generic equivalents of one product (4.0.0): registry products with the exact same
-        generic ingredient set (salts preserved) and administration route, T0 (same dose)
-        then T1 (another dose or form), closest dose first, then stock level. Therapeutic
-        peers live on the separate /registry/products/{sfrx_id}/therapeutic-peers
-        operation. One drug_lookups unit per call.
+      description: 'Generic equivalents of one product (4.0.0): registry products
+        with the exact same generic ingredient set (salts preserved) and administration
+        route, T0 (same dose) then T1 (another dose or form), closest dose first,
+        then stock level. Therapeutic peers live on the separate /registry/products/{sfrx_id}/therapeutic-peers
+        operation. One drug_lookups unit per call.'
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -363,13 +361,13 @@ paths:
     get:
       operationId: enterprise_registry_therapeutic_peers
       summary: List therapeutic peers (same class) of a registry product
-      description: >-
-        Therapeutic peers of one product (4.0.0): different medicines of the same class,
-        never equivalents, T2 (same pharmacological subgroup) then T3 (same wider class),
-        with the same route and one-to-one active class pairing. Fails closed with
-        status: identity_incomplete and items: [] when the source product lacks complete
-        coded class identity. Generic equivalents are excluded and peer items never carry
-        equivalence_rationale. One drug_lookups unit per call.
+      description: 'Therapeutic peers of one product (4.0.0): different medicines
+        of the same class, never equivalents, T2 (same pharmacological subgroup) then
+        T3 (same wider class), with the same route and one-to-one active class pairing.
+        Fails closed with status: identity_incomplete and items: [] when the source
+        product lacks complete coded class identity. Generic equivalents are excluded
+        and peer items never carry equivalence_rationale. One drug_lookups unit per
+        call.'
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -437,15 +435,13 @@ paths:
     get:
       operationId: enterprise_safety_check_read
       summary: Read a stored safety check
-      description: >-
-        Returns a stored safety check -- the request as submitted (`inputs`) and
-        the exact response returned (`result`) -- for 90 days after it ran. Every
-        `POST /safety/checks`, `POST /erx/safety-checks` and batch item stores one and
-        returns its `check_id`. Any API key of the same organization may read it; an
-        unknown, expired or other-organization `check_id` returns `404
-        enterprise.safety.check_not_found`. A batch item reads `status: pending` until
-        evaluated, then `completed` (with `result`) or `failed` (with `problem`). Reading
-        costs 0 units.
+      description: 'Returns a stored safety check -- the request as submitted (`inputs`)
+        and the exact response returned (`result`) -- for 90 days after it ran. Every
+        `POST /safety/checks`, `POST /erx/safety-checks` and batch item stores one
+        and returns its `check_id`. Any API key of the same organization may read
+        it; an unknown, expired or other-organization `check_id` returns `404 enterprise.safety.check_not_found`.
+        A batch item reads `status: pending` until evaluated, then `completed` (with
+        `result`) or `failed` (with `problem`). Reading costs 0 units.'
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -469,16 +465,15 @@ paths:
     post:
       operationId: enterprise_safety_check_batch
       summary: Submit an asynchronous batch of safety checks
-      description: >-
-        Accepts up to 100 `items`, each evaluated exactly like `POST
-        /safety/checks` (batch-level `locale`, `requested_domains`, `patient_context`
-        and `duplicate_scope` apply unless an item sets its own). Returns `202` with a
-        `batch_id` and one `check_id` per item; poll `GET /safety/checks/{check_id}`
-        for each result. Costs 1 `safety_boards` unit per evaluated item -- held at
-        acceptance, settled when the batch finishes, nothing for a failed item. A batch
-        larger than the remaining allowance (or the plan's hourly `safety_boards`
-        ceiling) is refused whole with `429`; more than 100 items is
-        `422 request.collection_too_large`. Requires `Idempotency-Key`.
+      description: Accepts up to 100 `items`, each evaluated exactly like `POST /safety/checks`
+        (batch-level `locale`, `requested_domains`, `patient_context` and `duplicate_scope`
+        apply unless an item sets its own). Returns `202` with a `batch_id` and one
+        `check_id` per item; poll `GET /safety/checks/{check_id}` for each result.
+        Costs 1 `safety_boards` unit per evaluated item -- held at acceptance, settled
+        when the batch finishes, nothing for a failed item. A batch larger than the
+        remaining allowance (or the plan's hourly `safety_boards` ceiling) is refused
+        whole with `429`; more than 100 items is `422 request.collection_too_large`.
+        Requires `Idempotency-Key`.
       x-idempotency-required: true
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -505,11 +500,10 @@ paths:
       operationId: enterprise_erx_safety_check
       summary: Run a safety check for an eRx workflow
       description: Safety check variant for electronic-prescription integrations.
-        Shares the same six-domain evaluation, optional `duplicate_scope`, and
-        response shape as `enterprise_safety_check`, but takes the prescription
-        as an integration-specific `erx_payload` rather than a free-text
-        medication list. Requires `Idempotency-Key` so retried eRx submissions
-        cannot double-evaluate the same prescription.
+        Shares the same six-domain evaluation, optional `duplicate_scope`, and response
+        shape as `enterprise_safety_check`, but takes the prescription as an integration-specific
+        `erx_payload` rather than a free-text medication list. Requires `Idempotency-Key`
+        so retried eRx submissions cannot double-evaluate the same prescription.
       x-idempotency-required: true
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -535,14 +529,13 @@ paths:
     post:
       operationId: enterprise_allergy_resolve
       summary: Resolve allergies to allergy families
-      description: >-
-        Resolves up to 50 declared allergies -- each by `input_text`,
-        `family_id`, `sfrx_id`, or a `substance_id` from `GET /allergies/substances` --
-        against the active allergy release. Text matches exactly after normalization
-        (case, Arabic letter variants and diacritics); use the substances search for
-        partial names. Each `normalized` result carries a `patient_context_entry` to pass
-        unchanged as one `patient_context.allergies[]` entry of a safety check, where it
-        resolves to the same families. Costs 1 `safety_boards` unit.
+      description: Resolves up to 50 declared allergies -- each by `input_text`, `family_id`,
+        `sfrx_id`, or a `substance_id` from `GET /allergies/substances` -- against
+        the active allergy release. Text matches exactly after normalization (case,
+        Arabic letter variants and diacritics); use the substances search for partial
+        names. Each `normalized` result carries a `patient_context_entry` to pass
+        unchanged as one `patient_context.allergies[]` entry of a safety check, where
+        it resolves to the same families. Costs 1 `safety_boards` unit.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -569,10 +562,9 @@ paths:
     get:
       operationId: enterprise_allergy_families
       summary: List allergy families
-      description: >-
-        Every allergy family in the active allergy release, with English and
-        Arabic names, clinical significance, reviewed aliases and cross-reactive families
-        (severity 1-5). Costs 0 units.
+      description: Every allergy family in the active allergy release, with English
+        and Arabic names, clinical significance, reviewed aliases and cross-reactive
+        families (severity 1-5). Costs 0 units.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -595,13 +587,12 @@ paths:
     get:
       operationId: enterprise_allergy_substances
       summary: Search allergy substances
-      description: >-
-        Prefix search, in English and Arabic, over allergy families,
-        single-component ingredients and products that carry allergy data, each with its
-        allergen families. `q` must be 2-80 characters; `limit` is at most 20 and `cursor`
-        stops 100 results deep (there is no empty-query browse). Ingredients are named by
-        an opaque `substance_id`, which `POST /allergies/resolve` accepts. Costs 1
-        `drug_lookups` unit.
+      description: Prefix search, in English and Arabic, over allergy families, single-component
+        ingredients and products that carry allergy data, each with its allergen families.
+        `q` must be 2-80 characters; `limit` is at most 20 and `cursor` stops 100
+        results deep (there is no empty-query browse). Ingredients are named by an
+        opaque `substance_id`, which `POST /allergies/resolve` accepts. Costs 1 `drug_lookups`
+        unit.
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
       - $ref: ./components.yaml#/components/parameters/signedNonce
@@ -653,12 +644,11 @@ paths:
     post:
       operationId: enterprise_ocr_prescription_create
       summary: Upload a prescription image to start an OCR workflow
-      description: Starts an asynchronous prescription-intake workflow from an
-        uploaded image (`multipart/form-data`). Returns `202` with a
-        `prescription_id` immediately; poll `enterprise_ocr_prescription_read` or
-        stream `enterprise_ocr_prescription_events` for workflow progress, then
-        call resolve/safety/review in sequence. Requires an OCR-entitled key and
-        `Idempotency-Key`.
+      description: Starts an asynchronous prescription-intake workflow from an uploaded
+        image (`multipart/form-data`). Returns `202` with a `prescription_id` immediately;
+        poll `enterprise_ocr_prescription_read` or stream `enterprise_ocr_prescription_events`
+        for workflow progress, then call resolve/safety/review in sequence. Requires
+        an OCR-entitled key and `Idempotency-Key`.
       x-entitlement-required: ocr_prescription
       x-idempotency-required: true
       parameters:
@@ -685,11 +675,10 @@ paths:
     get:
       operationId: enterprise_ocr_prescription_read
       summary: Get the current state of an OCR prescription workflow
-      description: Returns the current workflow status, transition history, and
-        candidate medications for a prescription created via
-        `enterprise_ocr_prescription_create`. Poll this or subscribe to
-        `enterprise_ocr_prescription_events` rather than assuming a fixed
-        processing time.
+      description: Returns the current workflow status, transition history, and candidate
+        medications for a prescription created via `enterprise_ocr_prescription_create`.
+        Poll this or subscribe to `enterprise_ocr_prescription_events` rather than
+        assuming a fixed processing time.
       x-entitlement-required: ocr_prescription
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -715,9 +704,8 @@ paths:
     get:
       operationId: enterprise_ocr_prescription_events
       summary: Stream OCR prescription workflow events
-      description: Server-sent-events stream of workflow transitions for a
-        prescription, as an alternative to polling
-        `enterprise_ocr_prescription_read`.
+      description: Server-sent-events stream of workflow transitions for a prescription,
+        as an alternative to polling `enterprise_ocr_prescription_read`.
       x-entitlement-required: ocr_prescription
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -743,12 +731,11 @@ paths:
     post:
       operationId: enterprise_ocr_prescription_resolve
       summary: Read the medication resolution of an OCR prescription
-      description: Returns the prescription with each recognized line's registry
-        resolution (`candidate_medications[]`). Resolution runs automatically
-        inside the workflow once OCR has read the image; this call reports it and
-        does not run it again. Every line is resolved under the same rules as
-        `enterprise_registry_resolve`, with each independent reading of the line
-        as evidence.
+      description: Returns the prescription with each recognized line's registry resolution
+        (`candidate_medications[]`). Resolution runs automatically inside the workflow
+        once OCR has read the image; this call reports it and does not run it again.
+        Every line is resolved under the same rules as `enterprise_registry_resolve`,
+        with each independent reading of the line as evidence.
       x-entitlement-required: ocr_prescription
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -781,11 +768,10 @@ paths:
     post:
       operationId: enterprise_ocr_prescription_safety
       summary: Read the safety-check state of an OCR prescription
-      description: Returns the prescription workflow state for its safety step.
-        The safety check runs automatically inside the workflow -- right after
-        resolution when no line needs a person, or when the review completes
-        (`enterprise_ocr_prescription_review`). This call reports the state and
-        does not start a new check.
+      description: Returns the prescription workflow state for its safety step. The
+        safety check runs automatically inside the workflow -- right after resolution
+        when no line needs a person, or when the review completes (`enterprise_ocr_prescription_review`).
+        This call reports the state and does not start a new check.
       x-entitlement-required: ocr_prescription
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -818,30 +804,26 @@ paths:
     post:
       operationId: enterprise_ocr_prescription_review
       summary: Apply reviewer decisions to an OCR prescription awaiting review
-      description: |
-        Apply reviewer decisions to a prescription in `awaiting_review` (or
-        `safety_incomplete`): choose one of a line's candidates
-        (`select_candidate`), enter any registry product (`enter_sfrx_id`), or mark a
-        line not a medicine (`not_a_medicine`). When no line still needs a person, or
-        `complete` is true, the review completes: the safety check runs over the
-        resolved and reviewed lines and the prescription becomes `completed`
-        (`reason_code` `review_incomplete` when lines were left unresolved). Decisions
-        that leave lines undecided are saved and the prescription stays
-        `awaiting_review`. An empty body returns the current state.
-
-        Errors (`code` in the problem body):
-        - `409 prescription_review_not_open`: the prescription is not awaiting review.
-        - `409 prescription_review_conflict`: another request changed it; read it and retry.
-        - `422 invalid_request`: the body does not match `PrescriptionReviewRequest`.
-        - `422 review.line_unknown`: no such `line_id` on this prescription.
-        - `422 review.line_duplicated`: more than one decision for a line.
-        - `422 request.sfrx_id_invalid`: `sfrx_id` missing or not `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$`.
-        - `422 review.candidate_not_offered`: `select_candidate` names a product the line
-          did not offer; use `enter_sfrx_id`.
-        - `422 review.sfrx_id_unknown`: `enter_sfrx_id` names no active registry product.
-        - `503 dependency_unavailable` (with `Retry-After`): the product could not be
-          verified, or the safety check could not run (the decisions are saved). Post again.
-        - `404 NOT_FOUND`: no such prescription for this organization.
+      description: "Apply reviewer decisions to a prescription in `awaiting_review`\
+        \ (or\n`safety_incomplete`): choose one of a line's candidates\n(`select_candidate`),\
+        \ enter any registry product (`enter_sfrx_id`), or mark a\nline not a medicine\
+        \ (`not_a_medicine`). When no line still needs a person, or\n`complete` is\
+        \ true, the review completes: the safety check runs over the\nresolved and\
+        \ reviewed lines and the prescription becomes `completed`\n(`reason_code`\
+        \ `review_incomplete` when lines were left unresolved). Decisions\nthat leave\
+        \ lines undecided are saved and the prescription stays\n`awaiting_review`.\
+        \ An empty body returns the current state.\n\nErrors (`code` in the problem\
+        \ body):\n- `409 prescription_review_not_open`: the prescription is not awaiting\
+        \ review.\n- `409 prescription_review_conflict`: another request changed it;\
+        \ read it and retry.\n- `422 invalid_request`: the body does not match `PrescriptionReviewRequest`.\n\
+        - `422 review.line_unknown`: no such `line_id` on this prescription.\n- `422\
+        \ review.line_duplicated`: more than one decision for a line.\n- `422 request.sfrx_id_invalid`:\
+        \ `sfrx_id` missing or not `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$`.\n- `422 review.candidate_not_offered`:\
+        \ `select_candidate` names a product the line\n  did not offer; use `enter_sfrx_id`.\n\
+        - `422 review.sfrx_id_unknown`: `enter_sfrx_id` names no active registry product.\n\
+        - `503 dependency_unavailable` (with `Retry-After`): the product could not\
+        \ be\n  verified, or the safety check could not run (the decisions are saved).\
+        \ Post again.\n- `404 NOT_FOUND`: no such prescription for this organization.\n"
       x-entitlement-required: ocr_prescription
       parameters:
       - $ref: ./components.yaml#/components/parameters/signedSignature
@@ -867,5 +849,36 @@ paths:
             application/json:
               schema:
                 $ref: ./components.yaml#/components/schemas/PrescriptionResult
+        default:
+          $ref: '#/components/responses/Problem'
+  /safety/pregnancy-lactation/peers:
+    post:
+      operationId: enterprise_safety_pregnancy_lactation_peers
+      x-status: available
+      summary: Find pregnancy and lactation therapeutic peers
+      description: Returns curated, trimester- and lactation-aware lower-risk therapeutic
+        peer options for one resolved Egyptian product, hydrated with registered Egyptian
+        brand cards. Educational reference only; requires prescriber review before
+        any medication change. Never returns prices, proprietary classification codes,
+        or cancelled brands.
+      parameters:
+      - $ref: ./components.yaml#/components/parameters/signedSignature
+      - $ref: ./components.yaml#/components/parameters/signedNonce
+      - $ref: ./components.yaml#/components/parameters/signedTimestamp
+      - $ref: ./components.yaml#/components/parameters/idempotencyKey
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./components.yaml#/components/schemas/EnterpriseMaternalPeersRequest
+      responses:
+        '200':
+          description: Pregnancy and lactation therapeutic peer options for one resolved
+            product
+          content:
+            application/json:
+              schema:
+                $ref: ./components.yaml#/components/schemas/MaternalPeersResponse
         default:
           $ref: '#/components/responses/Problem'

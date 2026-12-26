@@ -36,6 +36,7 @@ EXPECTED_AVAILABLE_OPERATION_IDS = {
     "enterprise_registry_ingredients",
     "enterprise_safety_capabilities",
     "enterprise_safety_check",
+    "enterprise_safety_pregnancy_lactation_peers",
     "enterprise_erx_safety_check",
     "enterprise_ocr_prescription_create",
     "enterprise_ocr_prescription_read",

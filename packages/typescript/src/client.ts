@@ -4,7 +4,7 @@ export type EnterpriseOperation = {
   operationId: string; method: string; path: string; idempotencyRequired: boolean;
 };
 
-export const SDK_VERSION = "4.4.0";
+export const SDK_VERSION = "4.5.0";
 export const CLIENT_KIND = "typescript_sdk";
 export const SDK_LANGUAGE = "typescript";
 export const MAX_ATTEMPTS = 3;
@@ -35,6 +35,7 @@ export const OPERATIONS: Record<string, EnterpriseOperation> = {
   enterprise_safety_check: { operationId: 'enterprise_safety_check', method: 'POST', path: '/safety/checks', idempotencyRequired: true },
   enterprise_safety_check_batch: { operationId: 'enterprise_safety_check_batch', method: 'POST', path: '/safety/check-batches', idempotencyRequired: true },
   enterprise_safety_check_read: { operationId: 'enterprise_safety_check_read', method: 'GET', path: '/safety/checks/{check_id}', idempotencyRequired: false },
+  enterprise_safety_pregnancy_lactation_peers: { operationId: 'enterprise_safety_pregnancy_lactation_peers', method: 'POST', path: '/safety/pregnancy-lactation/peers', idempotencyRequired: false },
   enterprise_status: { operationId: 'enterprise_status', method: 'GET', path: '/status', idempotencyRequired: false },
 };
 

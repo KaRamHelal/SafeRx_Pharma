@@ -1,7 +1,7 @@
 openapi: 3.1.1
 info:
   title: SafeRx Enterprise Public Components
-  version: "4.1.0"
+  version: 4.1.0
 paths: {}
 components:
   securitySchemes:
@@ -41,7 +41,7 @@ components:
       required: true
       schema:
         type: string
-        pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+        pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
     signedNonce:
       name: X-SafeRx-Nonce
       in: header
@@ -66,8 +66,8 @@ components:
         format: date-time
   schemas:
     ClientSafetyCheckRequest:
-      description: Enterprise safety-check input is request-scoped only. There is no
-        server-held saved profile for this surface -- every patient factor considered
+      description: Enterprise safety-check input is request-scoped only. There is
+        no server-held saved profile for this surface -- every patient factor considered
         for a check must be supplied explicitly on the request.
       type: object
       required:
@@ -84,17 +84,16 @@ components:
           - en
           - mixed
         medications:
-          description: Medications to evaluate. Give free-text input_text, a
-            registry sfrx_id, or both; input_text may be omitted when sfrx_id is
-            given. A bare name that matches one medicine in several strengths or
-            forms is evaluated as its default systemic variant and the response
-            review carries default_variant_selected; add dose_text, route or
-            dosage_form, or pass sfrx_id, to pin the exact product. A product that
-            contradicts anything written (strength, dosage form, route -- including
-            "im", "injection" or "syrup" written in the text -- salt, release type) is
-            never selected, and a misspelled name is offered, never selected; such a
-            medication is reported ambiguous with candidates. More than 50 is 422
-            request.collection_too_large.
+          description: Medications to evaluate. Give free-text input_text, a registry
+            sfrx_id, or both; input_text may be omitted when sfrx_id is given. A bare
+            name that matches one medicine in several strengths or forms is evaluated
+            as its default systemic variant and the response review carries default_variant_selected;
+            add dose_text, route or dosage_form, or pass sfrx_id, to pin the exact
+            product. A product that contradicts anything written (strength, dosage
+            form, route -- including "im", "injection" or "syrup" written in the text
+            -- salt, release type) is never selected, and a misspelled name is offered,
+            never selected; such a medication is reported ambiguous with candidates.
+            More than 50 is 422 request.collection_too_large.
           type: array
           minItems: 1
           maxItems: 50
@@ -108,54 +107,51 @@ components:
               - sfrx_id
             properties:
               client_medication_id:
-                description: Caller-supplied identifier echoed back for
-                  correlating this entry with its evaluation (it is the
-                  entry's `ref` in the response `medications[]`), not
-                  interpreted by the API.
+                description: Caller-supplied identifier echoed back for correlating
+                  this entry with its evaluation (it is the entry's `ref` in the response
+                  `medications[]`), not interpreted by the API.
                 type:
                 - string
                 - 'null'
               input_text:
                 description: Free-text medication description, e.g. as written on
-                  a prescription. Strength, form and route written inline
-                  ("Warfarin 5 mg tablet") are parsed. Optional when sfrx_id is given.
+                  a prescription. Strength, form and route written inline ("Warfarin
+                  5 mg tablet") are parsed. Optional when sfrx_id is given.
                 type:
                 - string
                 - 'null'
                 minLength: 1
               sfrx_id:
                 description: Registry identifier, when already known from a prior
-                  resolve/search call. Authoritative when supplied; an unknown
-                  id is reported as sfrx_id_unknown and is never replaced by a
-                  text match.
+                  resolve/search call. Authoritative when supplied; an unknown id
+                  is reported as sfrx_id_unknown and is never replaced by a text match.
                 type:
                 - string
                 - 'null'
-                pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+                pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
               dose_text:
-                description: Strength as written ("5 mg", "1 g"). Used only to
-                  select the registry product; the safety evaluation does not
-                  read it.
+                description: Strength as written ("5 mg", "1 g"). Used only to select
+                  the registry product; the safety evaluation does not read it.
                 type:
                 - string
                 - 'null'
               route:
-                description: Administration route ("oral", "IV"). Used only to
-                  select the registry product.
+                description: Administration route ("oral", "IV"). Used only to select
+                  the registry product.
                 type:
                 - string
                 - 'null'
               dosage_form:
-                description: Dosage form ("tablet", "syrup"). Used only to
-                  select the registry product.
+                description: Dosage form ("tablet", "syrup"). Used only to select
+                  the registry product.
                 type:
                 - string
                 - 'null'
               role:
                 description: Which medication role this entry plays in the check.
                   target_medication is the medication under review; current_medication
-                  marks a concurrently taken medication supplied for interaction
-                  checking. Defaults to target_medication.
+                  marks a concurrently taken medication supplied for interaction checking.
+                  Defaults to target_medication.
                 type: string
                 enum:
                 - target_medication
@@ -164,9 +160,9 @@ components:
         patient_context:
           $ref: '#/components/schemas/PatientSafetyContext'
         requested_domains:
-          description: Which of the six safety domains to evaluate. Domains not
-            requested are simply not evaluated -- they will not appear in
-            unavailable_domains either.
+          description: Which of the six safety domains to evaluate. Domains not requested
+            are simply not evaluated -- they will not appear in unavailable_domains
+            either.
           type: array
           items:
             type: string
@@ -181,21 +177,21 @@ components:
         duplicate_scope:
           $ref: '#/components/schemas/DuplicateScope'
         idempotency_key:
-          description: Client-supplied idempotency key. A retried request with
-            the same key and body returns the original result rather than
-            creating a new check. Required on this operation.
+          description: Client-supplied idempotency key. A retried request with the
+            same key and body returns the original result rather than creating a new
+            check. Required on this operation.
           type:
           - string
           - 'null'
       additionalProperties: false
     ErxSafetyCheckRequest:
-      description: >-
-        One electronic prescription to safety-check (2.0.5). lines are the medications being
-        prescribed; current_medications are what the patient already takes and are checked
-        against the lines. Each is identified like a safety-check medication: input_text,
-        sfrx_id, or both, with dose_text, route and dosage_form selecting the registry
-        product. frequency_text and duration_text are echoed in the response's erx object
-        and are not evaluated. The response is an EnterpriseSafetyCheckResult with an erx echo.
+      description: 'One electronic prescription to safety-check (2.0.5). lines are
+        the medications being prescribed; current_medications are what the patient
+        already takes and are checked against the lines. Each is identified like a
+        safety-check medication: input_text, sfrx_id, or both, with dose_text, route
+        and dosage_form selecting the registry product. frequency_text and duration_text
+        are echoed in the response''s erx object and are not evaluated. The response
+        is an EnterpriseSafetyCheckResult with an erx echo.'
       type: object
       additionalProperties: false
       required:
@@ -228,14 +224,14 @@ components:
           $ref: '#/components/schemas/DuplicateScope'
         idempotency_key:
           description: Client-supplied idempotency key; must equal the Idempotency-Key
-            header when both are sent. A retry with the same key and body returns the
-            original result.
+            header when both are sent. A retry with the same key and body returns
+            the original result.
           type:
           - string
           - 'null'
         erx_payload:
-          description: The prescription. lines and current_medications together hold at
-            most 50 medications, and every line_ref and medication_ref is unique.
+          description: The prescription. lines and current_medications together hold
+            at most 50 medications, and every line_ref and medication_ref is unique.
           type: object
           additionalProperties: false
           required:
@@ -258,8 +254,10 @@ components:
                 required:
                 - line_ref
                 anyOf:
-                - required: [input_text]
-                - required: [sfrx_id]
+                - required:
+                  - input_text
+                - required:
+                  - sfrx_id
                 properties:
                   line_ref:
                     description: Your identifier for the line; echoed in the response.
@@ -268,40 +266,61 @@ components:
                     maxLength: 64
                     pattern: ^[A-Za-z0-9._:-]+$
                   input_text:
-                    description: The medication as written. Optional when sfrx_id is given.
-                    type: ['string', 'null']
+                    description: The medication as written. Optional when sfrx_id
+                      is given.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                   sfrx_id:
                     description: Registry identifier; authoritative when supplied.
-                    type: ['string', 'null']
-                    pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+                    type:
+                    - string
+                    - 'null'
+                    pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
                   dose_text:
-                    description: Strength as written ("5 mg"). Selects the registry product only.
-                    type: ['string', 'null']
+                    description: Strength as written ("5 mg"). Selects the registry
+                      product only.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
                   route:
-                    description: Administration route ("oral"). Selects the registry product only.
-                    type: ['string', 'null']
+                    description: Administration route ("oral"). Selects the registry
+                      product only.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
                   dosage_form:
-                    description: Dosage form ("tablet"). Selects the registry product only.
-                    type: ['string', 'null']
+                    description: Dosage form ("tablet"). Selects the registry product
+                      only.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
                   frequency_text:
-                    description: Frequency as written ("once daily"). Echoed only; not evaluated.
-                    type: ['string', 'null']
+                    description: Frequency as written ("once daily"). Echoed only;
+                      not evaluated.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 120
                   duration_text:
-                    description: Duration as written ("30 days"). Echoed only; not evaluated.
-                    type: ['string', 'null']
+                    description: Duration as written ("30 days"). Echoed only; not
+                      evaluated.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
             current_medications:
-              description: Medications the patient already takes, checked against the lines.
+              description: Medications the patient already takes, checked against
+                the lines.
               type: array
               maxItems: 49
               default: []
@@ -311,36 +330,53 @@ components:
                 required:
                 - medication_ref
                 anyOf:
-                - required: [input_text]
-                - required: [sfrx_id]
+                - required:
+                  - input_text
+                - required:
+                  - sfrx_id
                 properties:
                   medication_ref:
-                    description: Your identifier for the medication; echoed in the result's medications[] and erx lines.
+                    description: Your identifier for the medication; echoed in the
+                      result's medications[] and erx lines.
                     type: string
                     minLength: 1
                     maxLength: 64
                     pattern: ^[A-Za-z0-9._:-]+$
                   input_text:
-                    description: The medication as written. Optional when sfrx_id is given.
-                    type: ['string', 'null']
+                    description: The medication as written. Optional when sfrx_id
+                      is given.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                   sfrx_id:
                     description: Registry identifier; authoritative when supplied.
-                    type: ['string', 'null']
-                    pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+                    type:
+                    - string
+                    - 'null'
+                    pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
                   dose_text:
-                    description: Strength as written ("5 mg"). Selects the registry product only.
-                    type: ['string', 'null']
+                    description: Strength as written ("5 mg"). Selects the registry
+                      product only.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
                   route:
-                    description: Administration route ("oral"). Selects the registry product only.
-                    type: ['string', 'null']
+                    description: Administration route ("oral"). Selects the registry
+                      product only.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
                   dosage_form:
-                    description: Dosage form ("tablet"). Selects the registry product only.
-                    type: ['string', 'null']
+                    description: Dosage form ("tablet"). Selects the registry product
+                      only.
+                    type:
+                    - string
+                    - 'null'
                     minLength: 1
                     maxLength: 80
             patient_context:
@@ -354,8 +390,8 @@ components:
       properties:
         age_years:
           description: Current age in years. Prefer date_of_birth when available;
-            supply this only with age_reference_date if you have a snapshot age
-            rather than a birth date.
+            supply this only with age_reference_date if you have a snapshot age rather
+            than a birth date.
           type:
           - number
           - 'null'
@@ -363,24 +399,23 @@ components:
           maximum: 150
         date_of_birth:
           description: Preferred age anchor. The current age is derived from this
-            at evaluation time, so age-dependent guidance stays correct on later
-            requests without resending an updated age_years.
+            at evaluation time, so age-dependent guidance stays correct on later requests
+            without resending an updated age_years.
           type:
           - string
           - 'null'
           format: date
         age_reference_date:
-          description: Date on which the supplied age_years was true. Required
-            alongside age_years when date_of_birth is not available, so age can
-            still be advanced correctly over time.
+          description: Date on which the supplied age_years was true. Required alongside
+            age_years when date_of_birth is not available, so age can still be advanced
+            correctly over time.
           type:
           - string
           - 'null'
           format: date
         sex:
-          description: Biological sex, used for domains where it affects
-            evaluation (e.g. dosing). Use unknown rather than omitting the field
-            when truly unknown.
+          description: Biological sex, used for domains where it affects evaluation
+            (e.g. dosing). Use unknown rather than omitting the field when truly unknown.
           type:
           - string
           - 'null'
@@ -398,9 +433,9 @@ components:
           - 'null'
           minimum: 0
         pregnancy_status:
-          description: Current pregnancy status. not_applicable is distinct from
-            unknown -- use it when pregnancy status genuinely does not apply
-            (e.g. sex is male).
+          description: Current pregnancy status. not_applicable is distinct from unknown
+            -- use it when pregnancy status genuinely does not apply (e.g. sex is
+            male).
           type:
           - string
           - 'null'
@@ -411,8 +446,8 @@ components:
           - not_applicable
           - null
         lactation_status:
-          description: Current lactation status. not_applicable is distinct from
-            unknown -- use it when lactation status genuinely does not apply.
+          description: Current lactation status. not_applicable is distinct from unknown
+            -- use it when lactation status genuinely does not apply.
           type:
           - string
           - 'null'
@@ -424,23 +459,22 @@ components:
           - null
         pregnancy_context:
           description: Stage-aware pregnancy detail. Gestational age and trimester
-            are derived server-side from these fields at evaluation time; do not
-            compute trimester locally and send only the derived value.
+            are derived server-side from these fields at evaluation time; do not compute
+            trimester locally and send only the derived value.
           type: object
           additionalProperties: false
           properties:
             lmp_date:
-              description: Last menstrual period date. Preferred source for
-                deriving current gestational age when available.
+              description: Last menstrual period date. Preferred source for deriving
+                current gestational age when available.
               type:
               - string
               - 'null'
               format: date
             gestational_age_reference_date:
-              description: Date on which the supplied gestational_age_weeks or
-                gestational_age_months_approx was true. Required alongside those
-                fields when lmp_date is not available, so gestational age can
-                still be advanced correctly over time.
+              description: Date on which the supplied gestational_age_weeks or gestational_age_months_approx
+                was true. Required alongside those fields when lmp_date is not available,
+                so gestational age can still be advanced correctly over time.
               type:
               - string
               - 'null'
@@ -454,24 +488,23 @@ components:
               minimum: 0
               maximum: 45
             gestational_age_months_approx:
-              description: Approximate gestational age in months as of
-                gestational_age_reference_date, when a more precise weeks value
-                is not available.
+              description: Approximate gestational age in months as of gestational_age_reference_date,
+                when a more precise weeks value is not available.
               type:
               - number
               - 'null'
               minimum: 0
               maximum: 11
         lactation_context:
-          description: Infant-age detail used for lactation-specific guidance.
-            Infant age is advanced server-side from these fields at evaluation
-            time when an exact date of birth is not available.
+          description: Infant-age detail used for lactation-specific guidance. Infant
+            age is advanced server-side from these fields at evaluation time when
+            an exact date of birth is not available.
           type: object
           additionalProperties: false
           properties:
             infant_age_reference_date:
-              description: Date on which the supplied infant_age_days or
-                infant_age_months_approx was true.
+              description: Date on which the supplied infant_age_days or infant_age_months_approx
+                was true.
               type:
               - string
               - 'null'
@@ -484,17 +517,16 @@ components:
               minimum: 0
               maximum: 3650
             infant_age_months_approx:
-              description: Approximate infant age in months as of
-                infant_age_reference_date, when an exact day count is not
-                available.
+              description: Approximate infant age in months as of infant_age_reference_date,
+                when an exact day count is not available.
               type:
               - number
               - 'null'
               minimum: 0
               maximum: 120
         renal:
-          description: Renal function context used for dose and interaction
-            guidance in renally-cleared medications.
+          description: Renal function context used for dose and interaction guidance
+            in renally-cleared medications.
           type: object
           additionalProperties: false
           properties:
@@ -505,15 +537,15 @@ components:
               - 'null'
               minimum: 0
             egfr_ml_min_1_73m2:
-              description: Estimated glomerular filtration rate (mL/min/1.73m²),
-                when known directly.
+              description: Estimated glomerular filtration rate (mL/min/1.73m²), when
+                known directly.
               type:
               - number
               - 'null'
               minimum: 0
             status:
-              description: Categorical renal function status. Supply this when a
-                numeric crcl_ml_min/egfr_ml_min_1_73m2 value is not available.
+              description: Categorical renal function status. Supply this when a numeric
+                crcl_ml_min/egfr_ml_min_1_73m2 value is not available.
               type:
               - string
               - 'null'
@@ -527,8 +559,8 @@ components:
               - unknown
               - null
         hepatic:
-          description: Hepatic function context used for dose and interaction
-            guidance in hepatically-cleared medications.
+          description: Hepatic function context used for dose and interaction guidance
+            in hepatically-cleared medications.
           type: object
           additionalProperties: false
           properties:
@@ -544,8 +576,8 @@ components:
               - unknown
               - null
             status:
-              description: Categorical hepatic function status. Supply this when
-                a Child-Pugh class is not available.
+              description: Categorical hepatic function status. Supply this when a
+                Child-Pugh class is not available.
               type:
               - string
               - 'null'
@@ -590,8 +622,8 @@ components:
           - has_entries
           - null
         allergies:
-          description: Individual allergy entries. Only meaningful alongside
-            allergy_state == has_entries.
+          description: Individual allergy entries. Only meaningful alongside allergy_state
+            == has_entries.
           type: array
           maxItems: 50
           items:
@@ -605,8 +637,7 @@ components:
                 type: string
               entry_type:
                 description: How input_text should be interpreted for matching --
-                  a free-text description, a known allergy family, or a specific
-                  product.
+                  a free-text description, a known allergy family, or a specific product.
                 type:
                 - string
                 - 'null'
@@ -665,16 +696,15 @@ components:
                 - unknown
                 - null
         diet_profile:
-          description: Diet, supplement, and fasting context used for
-            food-interaction and meal-timing guidance.
+          description: Diet, supplement, and fasting context used for food-interaction
+            and meal-timing guidance.
           type: object
           additionalProperties: false
           properties:
             diet_patterns:
               description: Active diet patterns. Currently source-backed patterns
-                are vegan, keto_low_carb, high_protein_fitness, mediterranean,
-                intermittent_fasting, and ramadan_fasting; other values are
-                accepted as non-signaling context.
+                are vegan, keto_low_carb, high_protein_fitness, mediterranean, intermittent_fasting,
+                and ramadan_fasting; other values are accepted as non-signaling context.
               type: array
               uniqueItems: true
               maxItems: 20
@@ -700,8 +730,8 @@ components:
                 - intermittent_fasting
                 - other
             fasting_pattern:
-              description: Active fasting pattern, relevant to meal-timing
-                guidance for medications with food/timing constraints.
+              description: Active fasting pattern, relevant to meal-timing guidance
+                for medications with food/timing constraints.
               type:
               - string
               - 'null'
@@ -713,9 +743,8 @@ components:
               - unknown
               - null
             food_exposures:
-              description: Confirmed or reported dietary/food exposures relevant
-                to food-interaction guidance (e.g. grapefruit, tyramine-rich
-                foods).
+              description: Confirmed or reported dietary/food exposures relevant to
+                food-interaction guidance (e.g. grapefruit, tyramine-rich foods).
               type: array
               maxItems: 50
               items:
@@ -746,8 +775,8 @@ components:
                     - fava_beans
                     - other
                   confirmation_state:
-                    description: How confidently this exposure applies to the
-                      patient right now.
+                    description: How confidently this exposure applies to the patient
+                      right now.
                     type: string
                     enum:
                     - confirmed_current
@@ -756,8 +785,8 @@ components:
                     - avoids
                     - unknown
             supplement_exposures:
-              description: Confirmed or reported supplement use relevant to
-                interaction guidance.
+              description: Confirmed or reported supplement use relevant to interaction
+                guidance.
               type: array
               maxItems: 50
               items:
@@ -781,8 +810,8 @@ components:
                     - herbal_supplement
                     - other
                   confirmation_state:
-                    description: How confidently this supplement use applies to
-                      the patient right now.
+                    description: How confidently this supplement use applies to the
+                      patient right now.
                     type: string
                     enum:
                     - confirmed_current
@@ -848,19 +877,17 @@ components:
               display_name:
                 $ref: '#/components/schemas/LocalizedString'
               linked_product_count:
-                description: Number of registry products containing this
-                  ingredient.
+                description: Number of registry products containing this ingredient.
                 type: integer
                 minimum: 0
               linked_sfrx_ids:
-                description: Registry identifiers of products containing this
-                  ingredient.
+                description: Registry identifiers of products containing this ingredient.
                 type: array
                 items:
                   type: string
               correction_anchors:
-                description: Opaque anchors for reporting a correction against
-                  this entry.
+                description: Opaque anchors for reporting a correction against this
+                  entry.
                 type: array
                 items:
                   $ref: '#/components/schemas/CorrectionAnchor'
@@ -900,8 +927,8 @@ components:
         display_obligations:
           $ref: '#/components/schemas/DisplayObligations'
         items:
-          description: One resolution result per requested medication, in
-            request order.
+          description: One resolution result per requested medication, in request
+            order.
           type: array
           items:
             $ref: '#/components/schemas/MedicationResolution'
@@ -909,62 +936,107 @@ components:
     MedicationMatch:
       type: object
       additionalProperties: false
-      required: [basis, evidence]
-      description: >-
-        How the selection was made, and how the selected product relates to what was
-        written. `basis`: `by_id` (your `sfrx_id`), `exact_product` (the text pins one
-        product), `exact_medicine_default_variant` (the medicine is certain; strength, salt,
-        release type or variant was chosen by the published preference -- review required),
-        `equivalent_product` (one of several brands of one clinical identity -- review
-        required), `offered_only` (candidates offered, nothing selected), `none` (nothing
-        found). `evidence` is present only for a selection; per axis: `matched` (written
-        and agrees), `inferred` (not written; the selected product supplies it),
-        `unverified` (written, but the registry records nothing to check it against),
-        `conflict` (written and contradicted; only through a supplied `sfrx_id`), `absent`
-        (neither written nor recorded). A candidate's `confidence` is an ordering score,
-        not a probability; the measured precision of each basis is published in the
-        medication identity guide.
+      required:
+      - basis
+      - evidence
+      description: 'How the selection was made, and how the selected product relates
+        to what was written. `basis`: `by_id` (your `sfrx_id`), `exact_product` (the
+        text pins one product), `exact_medicine_default_variant` (the medicine is
+        certain; strength, salt, release type or variant was chosen by the published
+        preference -- review required), `equivalent_product` (one of several brands
+        of one clinical identity -- review required), `offered_only` (candidates offered,
+        nothing selected), `none` (nothing found). `evidence` is present only for
+        a selection; per axis: `matched` (written and agrees), `inferred` (not written;
+        the selected product supplies it), `unverified` (written, but the registry
+        records nothing to check it against), `conflict` (written and contradicted;
+        only through a supplied `sfrx_id`), `absent` (neither written nor recorded).
+        A candidate''s `confidence` is an ordering score, not a probability; the measured
+        precision of each basis is published in the medication identity guide.'
       properties:
         basis:
           type: string
-          enum: [by_id, exact_product, exact_medicine_default_variant, equivalent_product, offered_only, none]
+          enum:
+          - by_id
+          - exact_product
+          - exact_medicine_default_variant
+          - equivalent_product
+          - offered_only
+          - none
         evidence:
           oneOf:
           - type: 'null'
           - type: object
             additionalProperties: false
-            required: [name, strength, form, route, salt, release]
+            required:
+            - name
+            - strength
+            - form
+            - route
+            - salt
+            - release
             properties:
               name:
                 type: string
-                enum: [exact, variant, partial, approximate, absent]
+                enum:
+                - exact
+                - variant
+                - partial
+                - approximate
+                - absent
               strength:
                 type: string
-                enum: [matched, inferred, unverified, conflict, absent]
+                enum:
+                - matched
+                - inferred
+                - unverified
+                - conflict
+                - absent
               strength_unit_inferred:
                 description: The unit assumed for a strength written without one.
-                type: [string, 'null']
+                type:
+                - string
+                - 'null'
               form:
                 type: string
-                enum: [matched, inferred, unverified, conflict, absent]
+                enum:
+                - matched
+                - inferred
+                - unverified
+                - conflict
+                - absent
               route:
                 type: string
-                enum: [matched, inferred, unverified, conflict, absent]
+                enum:
+                - matched
+                - inferred
+                - unverified
+                - conflict
+                - absent
               salt:
                 type: string
-                enum: [matched, inferred, unverified, conflict, absent]
+                enum:
+                - matched
+                - inferred
+                - unverified
+                - conflict
+                - absent
               release:
                 type: string
-                enum: [matched, inferred, unverified, conflict, absent]
+                enum:
+                - matched
+                - inferred
+                - unverified
+                - conflict
+                - absent
     MedicationResolutionRequest:
-      description: >-
-        Request body for medication resolution: a locale and 1 to 50 medications. More
-        than 50 medications is `422 request.collection_too_large`; an `sfrx_id` that does
-        not match `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`. An
-        entry with neither a readable (non-blank) `input_text` nor an `sfrx_id`, or one that
-        is not an object, is `422 invalid_request` naming `medications[i]`; it is never
-        dropped silently. A well-formed `sfrx_id` that no product carries is not an error:
-        the item reports `sfrx_id_unknown`, and its text never rescues it.
+      description: 'Request body for medication resolution: a locale and 1 to 50 medications.
+        More than 50 medications is `422 request.collection_too_large`; an `sfrx_id`
+        that does not match `^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$` is `422 request.sfrx_id_invalid`.
+        An entry with neither a readable (non-blank) `input_text` nor an `sfrx_id`,
+        or one that is not an object, is `422 invalid_request` naming `medications[i]`;
+        it is never dropped silently. A well-formed `sfrx_id` that no product carries
+        is not an error: the item reports `sfrx_id_unknown`, and its text never rescues
+        it.'
       type: object
       required:
       - locale
@@ -979,9 +1051,9 @@ components:
           - en
           - mixed
         medications:
-          description: Medications to resolve, at most 50 (more is 422
-            request.collection_too_large). Give input_text, sfrx_id, or both; an entry
-            with neither is 422 invalid_request naming medications[i].
+          description: Medications to resolve, at most 50 (more is 422 request.collection_too_large).
+            Give input_text, sfrx_id, or both; an entry with neither is 422 invalid_request
+            naming medications[i].
           type: array
           minItems: 1
           maxItems: 50
@@ -1002,14 +1074,13 @@ components:
                 - string
                 - 'null'
               input_text:
-                description: Free-text medication description to resolve.
-                  Strength (with or without a unit, decimal comma accepted,
-                  combination strengths such as 875/125), dosage form, route
-                  ("im", "injection", "syrup"), salt and release type
-                  (XR/ER/SR/MR...) written inline are parsed. A product that
-                  contradicts anything written is never selected; a misspelled
-                  name is offered as candidates, never selected. Optional when
-                  sfrx_id is given.
+                description: Free-text medication description to resolve. Strength
+                  (with or without a unit, decimal comma accepted, combination strengths
+                  such as 875/125), dosage form, route ("im", "injection", "syrup"),
+                  salt and release type (XR/ER/SR/MR...) written inline are parsed.
+                  A product that contradicts anything written is never selected; a
+                  misspelled name is offered as candidates, never selected. Optional
+                  when sfrx_id is given.
                 type:
                 - string
                 - 'null'
@@ -1017,12 +1088,12 @@ components:
               sfrx_id:
                 description: Registry identifier, when already known. Authoritative
                   when supplied; the product is fetched directly and an unknown id
-                  is reported as sfrx_id_unknown rather than matched by text. A
-                  malformed value is 422 request.sfrx_id_invalid.
+                  is reported as sfrx_id_unknown rather than matched by text. A malformed
+                  value is 422 request.sfrx_id_invalid.
                 type:
                 - string
                 - 'null'
-                pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+                pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
               dose_text:
                 description: Strength as written ("5 mg", "1 g"), used to pick the
                   candidate strength (1 g and 1000 mg are equivalent).
@@ -1036,8 +1107,8 @@ components:
                 - string
                 - 'null'
               dosage_form:
-                description: Dosage form ("tablet", "syrup"), used to pick the
-                  candidate form.
+                description: Dosage form ("tablet", "syrup"), used to pick the candidate
+                  form.
                 type:
                 - string
                 - 'null'
@@ -1067,42 +1138,57 @@ components:
           minimum: 400
           maximum: 599
         detail:
-          description: Human-readable detail specific to this occurrence. Not
-            stable -- do not pattern-match on this text; use code instead.
+          description: Human-readable detail specific to this occurrence. Not stable
+            -- do not pattern-match on this text; use code instead.
           type: string
         instance:
           description: URI identifying this specific occurrence, when available.
           type: string
         operation_id:
-          description: Which operation this error occurred on, when available.
-            Matches the operationId values used throughout this documentation.
+          description: Which operation this error occurred on, when available. Matches
+            the operationId values used throughout this documentation.
           type: string
         path:
           description: Request path this error occurred on, when available.
           type: string
         request_id:
-          description: Request identifier for this occurrence. Include it when
-            contacting support about a specific failure.
+          description: Request identifier for this occurrence. Include it when contacting
+            support about a specific failure.
           type: string
         code:
-          description: |-
-            Stable machine-readable error code. Safe to switch on. Signed-request
+          description: 'Stable machine-readable error code. Safe to switch on. Signed-request
+
             failures use these codes:
 
+
             - `API_KEY_REQUIRED` (401): no `X-SafeRx-API-Key` header.
-            - `API_KEY_SIGNATURE_REQUIRED` (401): timestamp, nonce, or signature header missing.
+
+            - `API_KEY_SIGNATURE_REQUIRED` (401): timestamp, nonce, or signature header
+            missing.
+
             - `API_KEY_INVALID` (401): the key is not recognized.
-            - `API_KEY_SIGNATURE_INVALID` (401): the signature does not match the canonical request.
-            - `API_KEY_TIMESTAMP_INVALID` (401): timestamp unparseable, offset-less, or outside the clock-skew window.
-            - `API_KEY_NONCE_REJECTED` (401): nonce reused or malformed -- sign every attempt, including retries, with a fresh nonce.
-            - `API_KEY_NOT_ENTITLED` (403): the key's plan does not include this operation.
+
+            - `API_KEY_SIGNATURE_INVALID` (401): the signature does not match the
+            canonical request.
+
+            - `API_KEY_TIMESTAMP_INVALID` (401): timestamp unparseable, offset-less,
+            or outside the clock-skew window.
+
+            - `API_KEY_NONCE_REJECTED` (401): nonce reused or malformed -- sign every
+            attempt, including retries, with a fresh nonce.
+
+            - `API_KEY_NOT_ENTITLED` (403): the key''s plan does not include this
+            operation.
+
             - `API_KEY_EXPIRED` (403): the key has passed its expiry.
-            - `API_KEY_DENIED` (403): the key or its organization is suspended, revoked, or otherwise not authorized.
+
+            - `API_KEY_DENIED` (403): the key or its organization is suspended, revoked,
+            or otherwise not authorized.'
           type: string
         retry_after_seconds:
-          description: Seconds to wait before retrying, when applicable (e.g.
-            429, some 503s). Prefer this or the Retry-After header over a fixed
-            client-side backoff.
+          description: Seconds to wait before retrying, when applicable (e.g. 429,
+            some 503s). Prefer this or the Retry-After header over a fixed client-side
+            backoff.
           type:
           - integer
           - 'null'
@@ -1120,8 +1206,7 @@ components:
           - string
           - 'null'
         rate_limit:
-          description: Current rate-limit window state, present on rate-limit
-            errors.
+          description: Current rate-limit window state, present on rate-limit errors.
           type:
           - object
           - 'null'
@@ -1182,8 +1267,8 @@ components:
               - 'null'
               minimum: 0
             window:
-              description: Present as "hour" when the self-serve short-term ceiling was
-                exceeded (window_seconds 3600); absent for the daily quota.
+              description: Present as "hour" when the self-serve short-term ceiling
+                was exceeded (window_seconds 3600); absent for the daily quota.
               type:
               - string
               - 'null'
@@ -1191,16 +1276,14 @@ components:
               - hour
               - null
         safe_to_retry:
-          description: Whether this exact request is safe to retry as-is (e.g.
-            after a transient 503) without risk of duplicating a side-effecting
-            operation.
+          description: Whether this exact request is safe to retry as-is (e.g. after
+            a transient 503) without risk of duplicating a side-effecting operation.
           type: boolean
       additionalProperties: false
     RegistryEnterpriseProductDetail:
-      description: Full curated registry product record for a known sfrx_id. It
-        lists only the fields the API returns; commerce and inventory fields
-        (such as price and stock status) are not part of this curated
-        pharmaceutical reference.
+      description: Full curated registry product record for a known sfrx_id. It lists
+        only the fields the API returns; commerce and inventory fields (such as price
+        and stock status) are not part of this curated pharmaceutical reference.
       type: object
       required:
       - request_id
@@ -1241,12 +1324,11 @@ components:
           description: Stable SafeRx registry identifier for this product.
           type: string
         parent_sfrx_id:
-          description: >-
-            Family identifier: `P-` followed by the sfrx_id of the family's anchor
-            product (for example `P-SRX-001-000123`; a product that is its own family
-            points at itself). Groups related registry entries for display only. It is
-            not an ingredient-equivalence or substitution signal: never treat products
-            sharing a parent_sfrx_id as interchangeable.
+          description: 'Family identifier: `P-` followed by the sfrx_id of the family''s
+            anchor product (for example `P-SRX-001-000123`; a product that is its
+            own family points at itself). Groups related registry entries for display
+            only. It is not an ingredient-equivalence or substitution signal: never
+            treat products sharing a parent_sfrx_id as interchangeable.'
           type:
           - string
           - 'null'
@@ -1270,8 +1352,7 @@ components:
           - $ref: '#/components/schemas/LocalizedString'
           - type: 'null'
         strength:
-          description: Strength as printed on the product (e.g. "500mg"), not
-            structured.
+          description: Strength as printed on the product (e.g. "500mg"), not structured.
           type:
           - string
           - 'null'
@@ -1300,8 +1381,8 @@ components:
           - string
           - 'null'
         category_trail:
-          description: Registry category hierarchy this product belongs to, from
-            broadest to most specific.
+          description: Registry category hierarchy this product belongs to, from broadest
+            to most specific.
           type: array
           items:
             type: object
@@ -1342,14 +1423,14 @@ components:
               - string
               - 'null'
             summary:
-              description: Pipe-delimited pharmacological class summary (for
-                example `Penicillins|Monocomponent`), when available.
+              description: Pipe-delimited pharmacological class summary (for example
+                `Penicillins|Monocomponent`), when available.
               type:
               - string
               - 'null'
         prose_details:
-          description: Additional free-form educational detail about this
-            product, when available.
+          description: Additional free-form educational detail about this product,
+            when available.
           type: object
           additionalProperties: false
           properties:
@@ -1369,8 +1450,8 @@ components:
               - $ref: '#/components/schemas/LocalizedString'
               - type: 'null'
             directions_en:
-              description: English directions-for-use text as carried by the
-                registry source, when available. Not yet localized.
+              description: English directions-for-use text as carried by the registry
+                source, when available. Not yet localized.
               type:
               - string
               - 'null'
@@ -1380,18 +1461,18 @@ components:
           additionalProperties: false
           properties:
             requires_professional_review:
-              description: Whether this product's warnings require professional
-                review before relying on them.
+              description: Whether this product's warnings require professional review
+                before relying on them.
               type: boolean
             warnings_en:
-              description: English warnings text as carried by the registry
-                source, when available. Not yet localized.
+              description: English warnings text as carried by the registry source,
+                when available. Not yet localized.
               type:
               - string
               - 'null'
         domain_availability:
-          description: Per-safety-domain availability for this product, keyed by
-            domain id.
+          description: Per-safety-domain availability for this product, keyed by domain
+            id.
           type: object
           additionalProperties:
             type: string
@@ -1404,10 +1485,9 @@ components:
     RegistryGenericEquivalentItem:
       type: object
       additionalProperties: false
-      description: >-
-        Generic equivalent product (T0 same dose, T1 another dose or form): same active
-        generic ingredient set (preserving salts) and same administration route as the
-        source product.
+      description: 'Generic equivalent product (T0 same dose, T1 another dose or form):
+        same active generic ingredient set (preserving salts) and same administration
+        route as the source product.'
       required:
       - sfrx_id
       - tradename
@@ -1452,9 +1532,8 @@ components:
           enum:
           - T0
           - T1
-          description: >-
-            T0: same dose and route; T1: same generic ingredients and route at another
-            dose or dosage form.
+          description: 'T0: same dose and route; T1: same generic ingredients and
+            route at another dose or dosage form.'
         match_reason:
           type: string
           enum:
@@ -1467,13 +1546,13 @@ components:
     RegistryGenericEquivalentList:
       type: object
       additionalProperties: false
-      description: >-
-        Generic equivalents (4.0.0): registry products sharing the exact generic ingredient
-        set (salts preserved) and the same route. Ordered T0 (same dose) then T1 (another
-        dose or form), closest dose first, then registry stock level (4 highest), then
-        dosage-form tier, then name. Stock only orders the list. The request limit caps each
-        tier separately; pagination.has_more is true when a tier was cut. Therapeutic peers
-        live on the separate RegistryTherapeuticPeerList operation.
+      description: 'Generic equivalents (4.0.0): registry products sharing the exact
+        generic ingredient set (salts preserved) and the same route. Ordered T0 (same
+        dose) then T1 (another dose or form), closest dose first, then registry stock
+        level (4 highest), then dosage-form tier, then name. Stock only orders the
+        list. The request limit caps each tier separately; pagination.has_more is
+        true when a tier was cut. Therapeutic peers live on the separate RegistryTherapeuticPeerList
+        operation.'
       required:
       - request_id
       - schema_version
@@ -1511,11 +1590,10 @@ components:
     RegistryTherapeuticPeerItem:
       type: object
       additionalProperties: false
-      description: >-
-        Therapeutic peer product (T2 same pharmacological subgroup, T3 same wider class):
-        a different medicine with the same administration route and one-to-one active class
-        pairing. Never clinically equivalent to the source product; carries no
-        equivalence_rationale field.
+      description: 'Therapeutic peer product (T2 same pharmacological subgroup, T3
+        same wider class): a different medicine with the same administration route
+        and one-to-one active class pairing. Never clinically equivalent to the source
+        product; carries no equivalence_rationale field.'
       required:
       - sfrx_id
       - tradename
@@ -1560,9 +1638,8 @@ components:
           enum:
           - T2
           - T3
-          description: >-
-            T2: same pharmacological subgroup; T3: same wider therapeutic class; never
-            equivalent.
+          description: 'T2: same pharmacological subgroup; T3: same wider therapeutic
+            class; never equivalent.'
         match_reason:
           type: string
           enum:
@@ -1570,13 +1647,12 @@ components:
     RegistryTherapeuticPeerList:
       type: object
       additionalProperties: false
-      description: >-
-        Therapeutic peers (4.0.0): different medicines of the same therapeutic class, never
-        equivalents, T2 (same subgroup) then T3 (same wider class). Fails closed with
-        status: identity_incomplete and items: [] when the source product lacks complete
-        coded class identity. Same route and one-to-one active class pairing; generic
-        equivalents are excluded. Within a tier: stock level (4 highest), then dosage-form
-        tier, then name; the request limit caps each tier separately.
+      description: 'Therapeutic peers (4.0.0): different medicines of the same therapeutic
+        class, never equivalents, T2 (same subgroup) then T3 (same wider class). Fails
+        closed with status: identity_incomplete and items: [] when the source product
+        lacks complete coded class identity. Same route and one-to-one active class
+        pairing; generic equivalents are excluded. Within a tier: stock level (4 highest),
+        then dosage-form tier, then name; the request limit caps each tier separately.'
       required:
       - request_id
       - schema_version
@@ -1689,8 +1765,8 @@ components:
                 - semi
                 - non_pharma
               name_strength:
-                description: Display-composed name and strength, when distinct
-                  from tradename.
+                description: Display-composed name and strength, when distinct from
+                  tradename.
                 $ref: '#/components/schemas/LocalizedString'
               primary_name:
                 description: The registry's brand name, without strength or pack.
@@ -1704,12 +1780,11 @@ components:
                 - $ref: '#/components/schemas/LocalizedString'
                 - type: 'null'
               match_reason:
-                description: Human-readable reason this product matched the
-                  query.
+                description: Human-readable reason this product matched the query.
                 $ref: '#/components/schemas/LocalizedString'
               score:
-                description: Relevance score for this match. Not comparable
-                  across different queries.
+                description: Relevance score for this match. Not comparable across
+                  different queries.
                 type: number
             additionalProperties: false
         pagination:
@@ -1783,14 +1858,12 @@ components:
                 - $ref: '#/components/schemas/LocalizedString'
                 - type: 'null'
               supplier:
-                description: Supplier name, when known and distinct from
-                  manufacturer.
+                description: Supplier name, when known and distinct from manufacturer.
                 oneOf:
                 - $ref: '#/components/schemas/LocalizedString'
                 - type: 'null'
               pharma_uses:
-                description: Educational summary of pharmaceutical uses, when
-                  available.
+                description: Educational summary of pharmaceutical uses, when available.
                 oneOf:
                 - $ref: '#/components/schemas/LocalizedString'
                 - type: 'null'
@@ -1802,8 +1875,8 @@ components:
                 - semi
                 - non_pharma
               name_strength:
-                description: Display-composed name and strength, when distinct
-                  from tradename.
+                description: Display-composed name and strength, when distinct from
+                  tradename.
                 $ref: '#/components/schemas/LocalizedString'
               primary_name:
                 description: The registry's brand name, without strength or pack.
@@ -1819,8 +1892,7 @@ components:
               match_reason:
                 $ref: '#/components/schemas/LocalizedString'
               match:
-                description: Structured match classification backing
-                  match_reason.
+                description: Structured match classification backing match_reason.
                 type: object
                 additionalProperties: false
                 required:
@@ -1838,8 +1910,8 @@ components:
                     - typo
                     - similar
               score:
-                description: Relevance score for this suggestion. Not comparable
-                  across different queries.
+                description: Relevance score for this suggestion. Not comparable across
+                  different queries.
                 type: number
             additionalProperties: false
         display_obligations:
@@ -1866,8 +1938,8 @@ components:
           description: Semantic version of this response's schema shape.
           type: string
         domains:
-          description: Per-safety-domain readiness, keyed by domain id (ddi,
-            pllr, food_interactions, meal_timing, allergy, clinical_dose).
+          description: Per-safety-domain readiness, keyed by domain id (ddi, pllr,
+            food_interactions, meal_timing, allergy, clinical_dose).
           type: object
           additionalProperties:
             type: object
@@ -2088,8 +2160,9 @@ components:
     AllergyReferenceEnvelope:
       type: object
       additionalProperties: false
-      description: Shared envelope of the three Enterprise allergy reference operations (2026-10-25). Every
-        value is release vocabulary from the active allergy release, never patient data.
+      description: Shared envelope of the three Enterprise allergy reference operations
+        (2026-10-25). Every value is release vocabulary from the active allergy release,
+        never patient data.
       required:
       - request_id
       - schema_version
@@ -2176,8 +2249,8 @@ components:
     AllergyPatientContextEntry:
       type: object
       additionalProperties: false
-      description: Ready to pass as one patient_context.allergies[] entry of a safety check; it resolves to
-        the same families there.
+      description: Ready to pass as one patient_context.allergies[] entry of a safety
+        check; it resolves to the same families there.
       required:
       - input_text
       properties:
@@ -2240,8 +2313,8 @@ components:
     AllergyFamilyList:
       type: object
       additionalProperties: false
-      description: Paginated list of allergy families from the active allergy release. Every value is release
-        vocabulary, never patient data.
+      description: Paginated list of allergy families from the active allergy release.
+        Every value is release vocabulary, never patient data.
       required:
       - request_id
       - schema_version
@@ -2290,7 +2363,8 @@ components:
     AllergyResolutionItem:
       type: object
       additionalProperties: false
-      description: One allergy to resolve. Identifiers win over text; text matches exactly after normalisation.
+      description: One allergy to resolve. Identifiers win over text; text matches
+        exactly after normalisation.
       properties:
         client_allergy_id:
           type: string
@@ -2303,11 +2377,12 @@ components:
           type: string
         sfrx_id:
           type: string
-          pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+          pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
         substance_id:
           type: string
           pattern: ^(family|ingredient|product):[A-Za-z0-9_-]{1,80}$
-          description: A substance_id returned by GET /allergies/substances. Only ids returned by the current API are valid.
+          description: A substance_id returned by GET /allergies/substances. Only
+            ids returned by the current API are valid.
       anyOf:
       - required:
         - input_text
@@ -2405,8 +2480,8 @@ components:
     AllergyResolutionResponse:
       type: object
       additionalProperties: false
-      description: Resolution results mapping allergy inputs to active allergy release families. Every value
-        is release vocabulary, never patient data.
+      description: Resolution results mapping allergy inputs to active allergy release
+        families. Every value is release vocabulary, never patient data.
       required:
       - request_id
       - schema_version
@@ -2466,7 +2541,8 @@ components:
       properties:
         substance_id:
           type: string
-          description: Opaque kind-prefixed identifier (family:, ingredient:, product:); pass it to POST /allergies/resolve.
+          description: Opaque kind-prefixed identifier (family:, ingredient:, product:);
+            pass it to POST /allergies/resolve.
         kind:
           type: string
           enum:
@@ -2496,8 +2572,9 @@ components:
     AllergySubstanceList:
       type: object
       additionalProperties: false
-      description: Paginated prefix-search results over allergy families, ingredients, and products from the
-        active allergy release. Every value is release vocabulary, never patient data.
+      description: Paginated prefix-search results over allergy families, ingredients,
+        and products from the active allergy release. Every value is release vocabulary,
+        never patient data.
       required:
       - request_id
       - schema_version
@@ -2549,8 +2626,9 @@ components:
     SafetyCheckRecord:
       type: object
       additionalProperties: false
-      description: 'A stored Enterprise safety check (2026-10-25): what was submitted and what was returned.
-        Kept 90 days and readable by any key of the owning organization; every other caller gets 404 enterprise.safety.check_not_found.'
+      description: 'A stored Enterprise safety check (2026-10-25): what was submitted
+        and what was returned. Kept 90 days and readable by any key of the owning
+        organization; every other caller gets 404 enterprise.safety.check_not_found.'
       required:
       - request_id
       - check_id
@@ -2596,7 +2674,8 @@ components:
           type: string
           format: date-time
         inputs:
-          description: The request as submitted (a safety check, an eRx check, or one batch item evaluated as a safety check).
+          description: The request as submitted (a safety check, an eRx check, or
+            one batch item evaluated as a safety check).
           oneOf:
           - $ref: '#/components/schemas/ClientSafetyCheckRequest'
           - $ref: '#/components/schemas/ErxSafetyCheckRequest'
@@ -2607,14 +2686,13 @@ components:
         problem:
           description: For a failed batch item, the RFC 9457 problem it produced.
           $ref: '#/components/schemas/ProblemDetails'
-
     SafetyCheckBatchRequest:
       type: object
       additionalProperties: false
-      description: An asynchronous batch of Enterprise safety checks. Each item is evaluated
-        exactly like POST /safety/checks (batch-level locale, requested_domains, patient_context
-        and duplicate_scope apply unless the item sets its own). Charged one safety_boards unit
-        per evaluated item; at most 100 items.
+      description: An asynchronous batch of Enterprise safety checks. Each item is
+        evaluated exactly like POST /safety/checks (batch-level locale, requested_domains,
+        patient_context and duplicate_scope apply unless the item sets its own). Charged
+        one safety_boards unit per evaluated item; at most 100 items.
       required:
       - requested_domains
       - items
@@ -2694,9 +2772,10 @@ components:
     SafetyCheckBatchReceipt:
       type: object
       additionalProperties: false
-      description: 'Returned with 202 when a batch is accepted. Every item already has its check_id; read
-        results with GET /safety/checks/{check_id} (status pending until evaluated, then completed or failed).
-        Units are settled when the batch finishes: one per evaluated item, nothing for a failed item.'
+      description: 'Returned with 202 when a batch is accepted. Every item already
+        has its check_id; read results with GET /safety/checks/{check_id} (status
+        pending until evaluated, then completed or failed). Units are settled when
+        the batch finishes: one per evaluated item, nothing for a failed item.'
       required:
       - request_id
       - batch_id
@@ -2737,7 +2816,8 @@ components:
         result_retrieval:
           type: string
     EvidenceReference:
-      description: 'One evidence reference: its citation, evidence grade and the snapshot it was read from.'
+      description: 'One evidence reference: its citation, evidence grade and the snapshot
+        it was read from.'
       type: object
       additionalProperties: false
       required:
@@ -2785,146 +2865,220 @@ components:
     PrescriptionUploadRequest:
       type: object
       additionalProperties: false
-      required: [file]
+      required:
+      - file
       properties:
         file:
           description: Prescription image to process.
           type: string
           format: binary
         pipeline_profile:
-          description: Which OCR pipeline to use. Active pipelines are `auto`
-            (default, routes to `v71_smart`), `v71_smart`, `v70_smart`, and
-            `v50_fast`. `v5_fast` and `v7_smart` are deprecated
-            backward-compatibility aliases. Any other value returns
-            `422 request.pipeline_profile_invalid`.
+          description: Which OCR pipeline to use. Active pipelines are `auto` (default,
+            routes to `v71_smart`), `v71_smart`, `v70_smart`, and `v50_fast`. `v5_fast`
+            and `v7_smart` are deprecated backward-compatibility aliases. Any other
+            value returns `422 request.pipeline_profile_invalid`.
           type: string
-          enum: [auto, v50_fast, v70_smart, v71_smart, v5_fast, v7_smart]
+          enum:
+          - auto
+          - v50_fast
+          - v70_smart
+          - v71_smart
+          - v5_fast
+          - v7_smart
           default: auto
         source:
-          description: Caller-declared source label for this upload, used for
-            operational attribution only.
+          description: Caller-declared source label for this upload, used for operational
+            attribution only.
           type: string
           default: web
         device_id:
-          description: Opaque caller-declared device identifier, used for
-            operational attribution only.
+          description: Opaque caller-declared device identifier, used for operational
+            attribution only.
           type: string
         include_ddi:
-          description: Whether to include drug-drug interaction checking once
-            this prescription reaches the safety-check step.
+          description: Whether to include drug-drug interaction checking once this
+            prescription reaches the safety-check step.
           type: boolean
           default: true
         include_allergy:
-          description: Whether to include allergy checking once this
-            prescription reaches the safety-check step.
+          description: Whether to include allergy checking once this prescription
+            reaches the safety-check step.
           type: boolean
           default: true
         include_food:
-          description: Whether to include food-interaction checking once this
-            prescription reaches the safety-check step.
+          description: Whether to include food-interaction checking once this prescription
+            reaches the safety-check step.
           type: boolean
           default: false
         include_meal:
-          description: Whether to include meal-timing checking once this
-            prescription reaches the safety-check step.
+          description: Whether to include meal-timing checking once this prescription
+            reaches the safety-check step.
           type: boolean
           default: false
         include_dose:
-          description: Whether to include clinical-dose checking once this
-            prescription reaches the safety-check step.
+          description: Whether to include clinical-dose checking once this prescription
+            reaches the safety-check step.
           type: boolean
           default: false
         include_clinical:
-          description: Whether to include general clinical checks once this
-            prescription reaches the safety-check step.
+          description: Whether to include general clinical checks once this prescription
+            reaches the safety-check step.
           type: boolean
           default: false
         include_pllr:
-          description: Whether to include pregnancy/lactation checking once this
-            prescription reaches the safety-check step.
+          description: Whether to include pregnancy/lactation checking once this prescription
+            reaches the safety-check step.
           type: boolean
           default: false
     PrescriptionCreated:
       type: object
       additionalProperties: false
-      required: [request_id, prescription_id, status, educational_context, source_provenance, review]
+      required:
+      - request_id
+      - prescription_id
+      - status
+      - educational_context
+      - source_provenance
+      - review
       properties:
-        request_id: {description: 'Echo of the request identifier for correlation.', type: string}
-        prescription_id: {description: 'Identifier for the created prescription workflow. Use this with every subsequent lifecycle call.', type: string}
-        status: {description: 'Initial workflow status immediately after upload.', type: string, enum: [accepted, processing]}
-        educational_context: {$ref: '#/components/schemas/EducationalContext'}
-        source_provenance: {$ref: '#/components/schemas/SourceProvenance'}
-        review: {$ref: '#/components/schemas/ReviewState'}
+        request_id:
+          description: Echo of the request identifier for correlation.
+          type: string
+        prescription_id:
+          description: Identifier for the created prescription workflow. Use this
+            with every subsequent lifecycle call.
+          type: string
+        status:
+          description: Initial workflow status immediately after upload.
+          type: string
+          enum:
+          - accepted
+          - processing
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        review:
+          $ref: '#/components/schemas/ReviewState'
     PrescriptionResult:
-      description: Current workflow state, transition history, document context,
-        and candidate medications for an OCR prescription workflow.
+      description: Current workflow state, transition history, document context, and
+        candidate medications for an OCR prescription workflow.
       type: object
       additionalProperties: false
-      required: [request_id, prescription_id, workflow_id, status, created_at, updated_at, transitions, locale, educational_context, source_provenance, review, candidate_medications, document_context, display_obligations]
+      required:
+      - request_id
+      - prescription_id
+      - workflow_id
+      - status
+      - created_at
+      - updated_at
+      - transitions
+      - locale
+      - educational_context
+      - source_provenance
+      - review
+      - candidate_medications
+      - document_context
+      - display_obligations
       properties:
-        request_id: {description: 'Echo of the request identifier for correlation.', type: string}
-        prescription_id: {description: 'Identifier for this prescription workflow.', type: string}
-        workflow_id: {description: 'Identifier for the specific workflow run processing this prescription.', type: string}
-        status:
-          description: |
-            Current workflow status. Poll this or subscribe to the events endpoint rather
-            than assuming a fixed processing time. In progress: `accepted`,
-            `artifact_validating`, `queued`, `processing`, `ocr_running`,
-            `resolving_medications`, `safety_running`. Waiting for a person:
-            `awaiting_review` (submit decisions with `enterprise_ocr_prescription_review`)
-            and `safety_incomplete` (decisions were saved but the safety check after them
-            could not run; post the review again to retry). Terminal: `completed`, `failed`,
-            `cancelled`, `expired`. A terminal status is always explained by `reason_code`
-            when the prescription did not produce medications. New values may be added;
-            treat an unknown value as in progress.
+        request_id:
+          description: Echo of the request identifier for correlation.
           type: string
-        pipeline_profile: {description: 'Which OCR pipeline processed this prescription.', type: [string, 'null']}
+        prescription_id:
+          description: Identifier for this prescription workflow.
+          type: string
+        workflow_id:
+          description: Identifier for the specific workflow run processing this prescription.
+          type: string
+        status:
+          description: 'Current workflow status. Poll this or subscribe to the events
+            endpoint rather
+
+            than assuming a fixed processing time. In progress: `accepted`,
+
+            `artifact_validating`, `queued`, `processing`, `ocr_running`,
+
+            `resolving_medications`, `safety_running`. Waiting for a person:
+
+            `awaiting_review` (submit decisions with `enterprise_ocr_prescription_review`)
+
+            and `safety_incomplete` (decisions were saved but the safety check after
+            them
+
+            could not run; post the review again to retry). Terminal: `completed`,
+            `failed`,
+
+            `cancelled`, `expired`. A terminal status is always explained by `reason_code`
+
+            when the prescription did not produce medications. New values may be added;
+
+            treat an unknown value as in progress.
+
+            '
+          type: string
+        pipeline_profile:
+          description: Which OCR pipeline processed this prescription.
+          type:
+          - string
+          - 'null'
         reason_code:
-          description: |
-            Why the workflow ended the way it did. `null` when medications were read normally.
-            - `ocr_provider_unavailable` (status `failed`): the document could not be read
-              because the OCR provider failed. Nothing was read; this is NOT "no medications".
-              Not billed. Retry later with a new upload.
-            - `not_a_prescription` (status `completed`): the page was read and is not a
-              prescription or medication document (see `document_context`). Not billed.
-            - `no_medications_read` (status `completed`, review required): the page looks like
-              a prescription but no medicine line could be read. A person must check the image.
-              Not billed.
-            - `ocr_capacity_unavailable`, `workflow_processing_failed` (status `failed`): a
-              SafeRx-side failure after retries. Not billed.
-            - `quota_reservation_expired` (status `expired`).
-            - `review_incomplete` (status `completed`, review required): the review was
-              completed with medicine lines nobody resolved. The safety check covered only the
-              resolved and reviewed lines; the unresolved ones remain in
-              `candidate_medications` with `review_required: true`. Never a clean result.
-            New codes may be added; treat an unknown code on `failed` as a failure and on
-            `completed` as requiring review.
-          type: [string, 'null']
-        created_at: {description: 'When this prescription workflow was created.', type: string, format: date-time}
-        updated_at: {description: 'When this prescription workflow last changed state.', type: string, format: date-time}
+          description: "Why the workflow ended the way it did. `null` when medications\
+            \ were read normally.\n- `ocr_provider_unavailable` (status `failed`):\
+            \ the document could not be read\n  because the OCR provider failed. Nothing\
+            \ was read; this is NOT \"no medications\".\n  Not billed. Retry later\
+            \ with a new upload.\n- `not_a_prescription` (status `completed`): the\
+            \ page was read and is not a\n  prescription or medication document (see\
+            \ `document_context`). Not billed.\n- `no_medications_read` (status `completed`,\
+            \ review required): the page looks like\n  a prescription but no medicine\
+            \ line could be read. A person must check the image.\n  Not billed.\n\
+            - `ocr_capacity_unavailable`, `workflow_processing_failed` (status `failed`):\
+            \ a\n  SafeRx-side failure after retries. Not billed.\n- `quota_reservation_expired`\
+            \ (status `expired`).\n- `review_incomplete` (status `completed`, review\
+            \ required): the review was\n  completed with medicine lines nobody resolved.\
+            \ The safety check covered only the\n  resolved and reviewed lines; the\
+            \ unresolved ones remain in\n  `candidate_medications` with `review_required:\
+            \ true`. Never a clean result.\nNew codes may be added; treat an unknown\
+            \ code on `failed` as a failure and on\n`completed` as requiring review.\n"
+          type:
+          - string
+          - 'null'
+        created_at:
+          description: When this prescription workflow was created.
+          type: string
+          format: date-time
+        updated_at:
+          description: When this prescription workflow last changed state.
+          type: string
+          format: date-time
         transitions:
           description: History of workflow state transitions.
           type: array
           items:
             type: object
             additionalProperties: false
-            required: [event_type, payload, occurred_at]
+            required:
+            - event_type
+            - payload
+            - occurred_at
             properties:
               event_type:
                 description: What kind of transition this was.
                 type: string
               from_state:
-                description: Workflow status before this transition, when
-                  applicable.
-                type: [string, 'null']
+                description: Workflow status before this transition, when applicable.
+                type:
+                - string
+                - 'null'
               to_state:
-                description: Workflow status after this transition, when
-                  applicable.
-                type: [string, 'null']
+                description: Workflow status after this transition, when applicable.
+                type:
+                - string
+                - 'null'
               reason_code:
-                description: Machine-readable reason for this transition, when
-                  applicable.
-                type: [string, 'null']
+                description: Machine-readable reason for this transition, when applicable.
+                type:
+                - string
+                - 'null'
               payload:
                 description: Additional detail specific to this event_type. Shape
                   varies by event_type and is not further specified.
@@ -2934,42 +3088,62 @@ components:
                 description: When this transition occurred.
                 type: string
                 format: date-time
-        locale: {description: 'Locale used for localized text in this response.', type: string}
-        educational_context: {$ref: '#/components/schemas/EducationalContext'}
-        source_provenance: {$ref: '#/components/schemas/SourceProvenance'}
-        review: {$ref: '#/components/schemas/ReviewState'}
+        locale:
+          description: Locale used for localized text in this response.
+          type: string
+        educational_context:
+          $ref: '#/components/schemas/EducationalContext'
+        source_provenance:
+          $ref: '#/components/schemas/SourceProvenance'
+        review:
+          $ref: '#/components/schemas/ReviewState'
         document_context:
-          description: Classification of the uploaded document itself, before
-            per-line medication resolution.
+          description: Classification of the uploaded document itself, before per-line
+            medication resolution.
           type: object
           additionalProperties: false
           properties:
             document_type:
               description: What kind of document this was classified as.
-              type: [string, 'null']
+              type:
+              - string
+              - 'null'
             is_prescription:
-              description: Whether the uploaded image was classified as a
-                prescription.
-              type: [boolean, 'null']
+              description: Whether the uploaded image was classified as a prescription.
+              type:
+              - boolean
+              - 'null'
             medications_present:
               description: True only when medicines were read. Otherwise what the
-                document classification reported, or null -- never inferred as
-                false from an empty read (see `reason_code`).
-              type: [boolean, 'null']
+                document classification reported, or null -- never inferred as false
+                from an empty read (see `reason_code`).
+              type:
+              - boolean
+              - 'null'
             medication_section:
-              description: Which part of the document the medication list was
-                found in, when applicable.
-              type: [string, 'null']
+              description: Which part of the document the medication list was found
+                in, when applicable.
+              type:
+              - string
+              - 'null'
         candidate_medications:
-          description: One entry per recognized medication line on the
-            prescription, in document order. Empty until OCR/resolution has run.
-            A line is never dropped -- a line with no registry candidate is kept
-            with `review_state` `unresolved` and its raw text.
+          description: One entry per recognized medication line on the prescription,
+            in document order. Empty until OCR/resolution has run. A line is never
+            dropped -- a line with no registry candidate is kept with `review_state`
+            `unresolved` and its raw text.
           type: array
           items:
             type: object
             additionalProperties: false
-            required: [line_id, position, raw_span, ocr_candidates, alternatives, review_required, review_state, certainty]
+            required:
+            - line_id
+            - position
+            - raw_span
+            - ocr_candidates
+            - alternatives
+            - review_required
+            - review_state
+            - certainty
             properties:
               line_id:
                 description: Identifier for this recognized line.
@@ -2982,45 +3156,52 @@ components:
                 description: Raw OCR text span this line was recognized from.
                 type: string
               winner:
-                description: The selected medication for this line, once
-                  resolution has chosen one.
+                description: The selected medication for this line, once resolution
+                  has chosen one.
                 oneOf:
                 - type: object
                   additionalProperties: false
-                  required: [display_name, review_state]
+                  required:
+                  - display_name
+                  - review_state
                   properties:
                     sfrx_id:
-                      description: Registry identifier, when resolved to a known
-                        product.
-                      type: [string, 'null']
+                      description: Registry identifier, when resolved to a known product.
+                      type:
+                      - string
+                      - 'null'
                     display_name:
                       $ref: '#/components/schemas/LocalizedString'
                     generic:
-                      description: Generic/INN name, when known. A combination
-                        product reads "A + B".
+                      description: Generic/INN name, when known. A combination product
+                        reads "A + B".
                       oneOf:
                       - $ref: '#/components/schemas/LocalizedString'
                       - type: 'null'
                     final_score:
                       description: How well the registry product matches what was
-                        read (the resolution ordering score, 0-1, not calibrated). It
-                        says nothing about whether the line was read correctly; that
-                        is `confidence`.
-                      type: [number, 'null']
+                        read (the resolution ordering score, 0-1, not calibrated).
+                        It says nothing about whether the line was read correctly;
+                        that is `confidence`.
+                      type:
+                      - number
+                      - 'null'
                       minimum: 0
                       maximum: 1
                     confidence:
                       description: Reading certainty, 0-1 -- how sure SafeRx is that
-                        the line was READ as written, from the agreement of two
-                        independent reads of the line per field (name, dose, unit),
-                        the weakest field governing. 1 means both reads agree on every
-                        field; a field only one read saw, or a line read once, is
-                        uncorroborated (0.5); a differing dose or unit is 0. Below 0.9
-                        the line always needs review. It is not the registry match
-                        (`final_score`). The per-field breakdown, and how the product
-                        was chosen, is the line's `certainty` (3.3.0). (Changed meaning
-                        in 3.1.0; before, this carried the match score.)
-                      type: [number, 'null']
+                        the line was READ as written, from the agreement of two independent
+                        reads of the line per field (name, dose, unit), the weakest
+                        field governing. 1 means both reads agree on every field;
+                        a field only one read saw, or a line read once, is uncorroborated
+                        (0.5); a differing dose or unit is 0. Below 0.9 the line always
+                        needs review. It is not the registry match (`final_score`).
+                        The per-field breakdown, and how the product was chosen, is
+                        the line's `certainty` (3.3.0). (Changed meaning in 3.1.0;
+                        before, this carried the match score.)
+                      type:
+                      - number
+                      - 'null'
                       minimum: 0
                       maximum: 1
                     review_state:
@@ -3028,23 +3209,25 @@ components:
                         (same values as the line's `review_state`).
                       type: string
                     product_tier:
-                      description: The chosen product's registry tier. A
-                        non_pharma winner (a cosmetic or other non-medicine product) makes
-                        the line not_a_medicine with review_reason_codes
-                        non_pharma_product, left out of the safety check; a semi
-                        winner (herbal, vitamin or supplement) stays in it. Null in
-                        a result stored before 2026-12-10.
+                      description: The chosen product's registry tier. A non_pharma
+                        winner (a cosmetic or other non-medicine product) makes the
+                        line not_a_medicine with review_reason_codes non_pharma_product,
+                        left out of the safety check; a semi winner (herbal, vitamin
+                        or supplement) stays in it. Null in a result stored before
+                        2026-12-10.
                       $ref: '#/components/schemas/EnterpriseSafetyProductTier'
                 - type: 'null'
               ocr_candidates:
                 description: Every distinct reading of the line, primary read first
-                  (rank 1), then the other independent readings, each as written
-                  (name, dose and unit).
+                  (rank 1), then the other independent readings, each as written (name,
+                  dose and unit).
                 type: array
                 items:
                   type: object
                   additionalProperties: false
-                  required: [rank, recognized_text]
+                  required:
+                  - rank
+                  - recognized_text
                   properties:
                     rank:
                       description: Rank of this reading; 1 is the primary read.
@@ -3054,86 +3237,93 @@ components:
                       description: The reading as written.
                       type: string
                     locale:
-                      description: The script the reading is written in (`en`,
-                        `ar`, or `mixed`); null when it has no letters.
-                      type: [string, 'null']
+                      description: The script the reading is written in (`en`, `ar`,
+                        or `mixed`); null when it has no letters.
+                      type:
+                      - string
+                      - 'null'
                     confidence:
-                      description: The line's reading certainty, 0-1 (see
-                        `winner.confidence`); the same for every reading of the line.
-                        Use `agreeing_reads` to tell readings apart.
-                      type: [number, 'null']
+                      description: The line's reading certainty, 0-1 (see `winner.confidence`);
+                        the same for every reading of the line. Use `agreeing_reads`
+                        to tell readings apart.
+                      type:
+                      - number
+                      - 'null'
                       minimum: 0
                       maximum: 1
                     agreeing_reads:
-                      description: >-
-                        How many of the line's reads produced this reading (name, dose
-                        and unit equal after normalisation), 3.3.0. With two reads, 2
-                        means both agreed on it; 1 means it is one read's version
-                        against the other's. Null for lines stored before 3.3.0.
-                      type: [integer, 'null']
+                      description: How many of the line's reads produced this reading
+                        (name, dose and unit equal after normalisation), 3.3.0. With
+                        two reads, 2 means both agreed on it; 1 means it is one read's
+                        version against the other's. Null for lines stored before
+                        3.3.0.
+                      type:
+                      - integer
+                      - 'null'
                       minimum: 0
               alternatives:
-                description: Ranked OCR reading candidates for this line (same-ingredient brands or other possible readings).
+                description: Ranked OCR reading candidates for this line (same-ingredient
+                  brands or other possible readings).
                 type: array
                 items:
                   $ref: '#/components/schemas/EnterpriseOcrReadingCandidate'
               review_required:
-                description: Whether this specific line requires professional
-                  review. True whenever `review_reason_codes` is not empty, except on a
-                  decided `not_a_medicine` line.
+                description: Whether this specific line requires professional review.
+                  True whenever `review_reason_codes` is not empty, except on a decided
+                  `not_a_medicine` line.
                 type: boolean
               review_state:
-                description: >-
-                  `resolved` (selected and read with certainty), `pending` (a person must
-                  choose among the alternatives), `unresolved` (nothing to offer: no
-                  registry candidate, or nothing legible), `reviewed` (a reviewer chose the
-                  product), `not_a_medicine` (a reviewer excluded the line, or the registry
-                  identifies its product as non-pharmaceutical -- review_reason_codes carries
-                  non_pharma_product and the winner names the product; the line is left out of
-                  the safety check). New values may be added.
+                description: '`resolved` (selected and read with certainty), `pending`
+                  (a person must choose among the alternatives), `unresolved` (nothing
+                  to offer: no registry candidate, or nothing legible), `reviewed`
+                  (a reviewer chose the product), `not_a_medicine` (a reviewer excluded
+                  the line, or the registry identifies its product as non-pharmaceutical
+                  -- review_reason_codes carries non_pharma_product and the winner
+                  names the product; the line is left out of the safety check). New
+                  values may be added.'
                 type: string
               review_reason_codes:
-                description: >-
-                  Why the line needs review. Includes medication-resolution codes
-                  (`ambiguous_candidates`, `ocr_readings_disagree`, `lookalike_risk`,
+                description: Why the line needs review. Includes medication-resolution
+                  codes (`ambiguous_candidates`, `ocr_readings_disagree`, `lookalike_risk`,
                   `strength_not_available`, `form_not_available`, `route_not_available`,
                   `salt_not_available`, `release_not_available`, `approximate_name_match`,
-                  `default_variant_selected`, `unmapped_medication`, ...) and OCR reading
-                  codes such as `ocr_reading_uncertain` (the reads disagree; reading
-                  certainty below 0.9) and `ocr_line_unreadable` (nothing legible was
-                  read), as well as secondary verification conflicts requiring human
-                  confirmation. Empty when no review is needed, except non_pharma_product on a
-                  `not_a_medicine` line (the registry identified a non-pharmaceutical product;
-                  the line is decided). New codes may be added.
+                  `default_variant_selected`, `unmapped_medication`, ...) and OCR
+                  reading codes such as `ocr_reading_uncertain` (the reads disagree;
+                  reading certainty below 0.9) and `ocr_line_unreadable` (nothing
+                  legible was read), as well as secondary verification conflicts requiring
+                  human confirmation. Empty when no review is needed, except non_pharma_product
+                  on a `not_a_medicine` line (the registry identified a non-pharmaceutical
+                  product; the line is decided). New codes may be added.
                 type: array
                 items:
                   type: string
               informational_reason_codes:
-                description: >-
-                  How the product was chosen when that needs no review (3.1.0; renamed
-                  candidate selection_reason in 4.0.0): `equivalent_product_selected` --
-                  the line's medicine, salt, release type, strength, form and route are
-                  certain, and one of several brands of that identity was chosen; the
-                  other brands carry `same_ingredient_names`. Never blocks the safety
-                  check. Pack-size listings of one product are one medicine and carry no
-                  code.
+                description: 'How the product was chosen when that needs no review
+                  (3.1.0; renamed candidate selection_reason in 4.0.0): `equivalent_product_selected`
+                  -- the line''s medicine, salt, release type, strength, form and
+                  route are certain, and one of several brands of that identity was
+                  chosen; the other brands carry `same_ingredient_names`. Never blocks
+                  the safety check. Pack-size listings of one product are one medicine
+                  and carry no code.'
                 type: array
                 items:
                   type: string
               correction_anchor_id:
-                description: Opaque anchor for reporting a correction against
-                  this line.
-                type: [string, 'null']
+                description: Opaque anchor for reporting a correction against this
+                  line.
+                type:
+                - string
+                - 'null'
               certainty:
                 $ref: '#/components/schemas/OcrLineCertainty'
-        display_obligations: {$ref: '#/components/schemas/DisplayObligations'}
+        display_obligations:
+          $ref: '#/components/schemas/DisplayObligations'
     EnterpriseOcrReadingCandidate:
       type: object
       additionalProperties: false
-      description: >-
-        Ranked OCR reading candidate for a prescription line (4.0.0). Either another
-        brand sharing the selected product's ingredients (`same_ingredient_names`) or
-        another possible reading of the handwritten line (`ocr_alternative_match`).
+      description: Ranked OCR reading candidate for a prescription line (4.0.0). Either
+        another brand sharing the selected product's ingredients (`same_ingredient_names`)
+        or another possible reading of the handwritten line (`ocr_alternative_match`).
       required:
       - rank
       - display_name
@@ -3156,37 +3346,37 @@ components:
           - $ref: '#/components/schemas/LocalizedString'
           - type: 'null'
         final_score:
-          description: How well this product matches what was read (ordering score, 0-1,
-            not calibrated).
+          description: How well this product matches what was read (ordering score,
+            0-1, not calibrated).
           type:
           - number
           - 'null'
           minimum: 0
           maximum: 1
         selection_reason:
-          description: >-
-            `same_ingredient_names`: another product of the selected medicine (same
-            ingredients) -- for example another brand of the same clinical identity.
+          description: '`same_ingredient_names`: another product of the selected medicine
+            (same ingredients) -- for example another brand of the same clinical identity.
             `ocr_alternative_match`: another possible reading of the line -- a different
-            medicine whose name is close to what was read. It is never an equivalent of
-            the selected product; never substitute it without a person confirming.
+            medicine whose name is close to what was read. It is never an equivalent
+            of the selected product; never substitute it without a person confirming.'
           type: string
           enum:
           - ocr_alternative_match
           - same_ingredient_names
     OcrLineCertainty:
-      description: >-
-        How sure SafeRx is of an OCR line (3.3.0), answered as two separate questions and
-        never blended into one number. `reading`: was the line READ as written.
-        `match`: how the product was chosen from what was read -- the same
-        `MedicationMatch` medication resolution returns, whose precision per basis is
-        measured and published. A line resolves without review only when the reading is
-        certain AND the basis needs no review; your integration may apply a stricter
-        policy, e.g. accept only `reading.value == 1` with `match.basis == exact_product`.
-        Either part is null for lines stored before it existed.
+      description: 'How sure SafeRx is of an OCR line (3.3.0), answered as two separate
+        questions and never blended into one number. `reading`: was the line READ
+        as written. `match`: how the product was chosen from what was read -- the
+        same `MedicationMatch` medication resolution returns, whose precision per
+        basis is measured and published. A line resolves without review only when
+        the reading is certain AND the basis needs no review; your integration may
+        apply a stricter policy, e.g. accept only `reading.value == 1` with `match.basis
+        == exact_product`. Either part is null for lines stored before it existed.'
       type: object
       additionalProperties: false
-      required: [reading, match]
+      required:
+      - reading
+      - match
       properties:
         reading:
           oneOf:
@@ -3197,43 +3387,60 @@ components:
           - $ref: '#/components/schemas/MedicationMatch'
           - type: 'null'
     OcrReadingCertainty:
-      description: >-
-        Was the line READ as written? The agreement of the line's reads per field; the
-        weakest field governs `value`. Per field: 1 when the reads agree (or both left it
-        empty), 0.5 when only one read saw it, 1 - edit distance / length for a differing
-        name, 0 for a differing dose or unit. A word that is not a unit (a form such as
-        "tab") counts as no unit; a unit only one read wrote, for a dose both agree on, is
-        confirmed (1) when the selected product's recorded strength is exactly that dose
-        and unit (3.3.1). A line read once is 0.5 throughout. Below 0.9 the line always
-        needs review (`ocr_reading_uncertain`). The two reads are two preprocessings of
-        the image read by the same model family: agreement corroborates a reading, it is
-        not independent proof. Measured on 56 labelled handwritten prescriptions: every
-        line resolved without review was the labelled medicine (18 of 18).
+      description: 'Was the line READ as written? The agreement of the line''s reads
+        per field; the weakest field governs `value`. Per field: 1 when the reads
+        agree (or both left it empty), 0.5 when only one read saw it, 1 - edit distance
+        / length for a differing name, 0 for a differing dose or unit. A word that
+        is not a unit (a form such as "tab") counts as no unit; a unit only one read
+        wrote, for a dose both agree on, is confirmed (1) when the selected product''s
+        recorded strength is exactly that dose and unit (3.3.1). A line read once
+        is 0.5 throughout. Below 0.9 the line always needs review (`ocr_reading_uncertain`).
+        The two reads are two preprocessings of the image read by the same model family:
+        agreement corroborates a reading, it is not independent proof. Measured on
+        56 labelled handwritten prescriptions: every line resolved without review
+        was the labelled medicine (18 of 18).'
       type: object
       additionalProperties: false
-      required: [value, fields, reads]
+      required:
+      - value
+      - fields
+      - reads
       properties:
-        value: {type: number, minimum: 0, maximum: 1}
+        value:
+          type: number
+          minimum: 0
+          maximum: 1
         fields:
           type: object
           additionalProperties: false
-          required: [name, dose, unit]
+          required:
+          - name
+          - dose
+          - unit
           properties:
-            name: {type: number, minimum: 0, maximum: 1}
-            dose: {type: number, minimum: 0, maximum: 1}
-            unit: {type: number, minimum: 0, maximum: 1}
+            name:
+              type: number
+              minimum: 0
+              maximum: 1
+            dose:
+              type: number
+              minimum: 0
+              maximum: 1
+            unit:
+              type: number
+              minimum: 0
+              maximum: 1
         reads:
           description: Number of reads compared (1 or 2).
           type: integer
           minimum: 0
     PrescriptionReviewRequest:
-      description: >-
-        Reviewer decisions for a prescription awaiting review (3.1.0). An empty body (or
-        no body) only reads the current state. Decisions are applied; the review
-        completes when no line still needs a person, or when `complete` is true -- lines
-        left undecided are then reported unresolved and the result carries `reason_code`
-        `review_incomplete`. Completing runs the safety check over the resolved and
-        reviewed lines and moves the prescription to `completed`.
+      description: Reviewer decisions for a prescription awaiting review (3.1.0).
+        An empty body (or no body) only reads the current state. Decisions are applied;
+        the review completes when no line still needs a person, or when `complete`
+        is true -- lines left undecided are then reported unresolved and the result
+        carries `reason_code` `review_incomplete`. Completing runs the safety check
+        over the resolved and reviewed lines and moves the prescription to `completed`.
       type: object
       additionalProperties: false
       properties:
@@ -3251,7 +3458,9 @@ components:
       description: A reviewer's decision for one line of a prescription awaiting review.
       type: object
       additionalProperties: false
-      required: [line_id, action]
+      required:
+      - line_id
+      - action
       properties:
         line_id:
           description: The `line_id` of a line in `candidate_medications`.
@@ -3259,18 +3468,22 @@ components:
           minLength: 1
           maxLength: 64
         action:
-          description: >-
-            `select_candidate`: the product is the line's winner or one of its
-            alternatives (`sfrx_id` required). `enter_sfrx_id`: any active registry
-            product (`sfrx_id` required; it is verified against the registry).
-            `not_a_medicine`: the line is excluded from the safety check.
+          description: '`select_candidate`: the product is the line''s winner or one
+            of its alternatives (`sfrx_id` required). `enter_sfrx_id`: any active
+            registry product (`sfrx_id` required; it is verified against the registry).
+            `not_a_medicine`: the line is excluded from the safety check.'
           type: string
-          enum: [select_candidate, enter_sfrx_id, not_a_medicine]
+          enum:
+          - select_candidate
+          - enter_sfrx_id
+          - not_a_medicine
         sfrx_id:
-          description: Required for `select_candidate` and `enter_sfrx_id`; ignored for
-            `not_a_medicine`.
-          type: [string, 'null']
-          pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+          description: Required for `select_candidate` and `enter_sfrx_id`; ignored
+            for `not_a_medicine`.
+          type:
+          - string
+          - 'null'
+          pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
     Locale:
       type: string
       enum:
@@ -3279,8 +3492,8 @@ components:
       - en
       - mixed
     LocalizedString:
-      description: Bilingual display text. Always render according to the
-        caller's chosen locale; do not concatenate en and ar.
+      description: Bilingual display text. Always render according to the caller's
+        chosen locale; do not concatenate en and ar.
       type: object
       additionalProperties: false
       required:
@@ -3288,14 +3501,14 @@ components:
       - ar
       properties:
         en:
-          description: English text. An empty string means no English text
-            exists for this field in the registry (for example the route of a
-            product whose source record only carries Arabic); render the other
-            language or omit the field rather than treating it as an error.
+          description: English text. An empty string means no English text exists
+            for this field in the registry (for example the route of a product whose
+            source record only carries Arabic); render the other language or omit
+            the field rather than treating it as an error.
           type: string
         ar:
-          description: Arabic text. An empty string means no Arabic text exists
-            for this field in the registry; see `en`.
+          description: Arabic text. An empty string means no Arabic text exists for
+            this field in the registry; see `en`.
           type: string
         transliteration:
           description: Latin transliteration of the Arabic text, when available.
@@ -3303,15 +3516,14 @@ components:
           - string
           - 'null'
         direction:
-          description: Text direction hint for rendering, when it differs from
-            the locale default.
+          description: Text direction hint for rendering, when it differs from the
+            locale default.
           type:
           - string
           - 'null'
         ar_normalized:
-          description: Normalized Arabic rendering used for matching and display
-            fallbacks, or null. (Declared 2.0.4; production returns it on safety
-            texts.)
+          description: Normalized Arabic rendering used for matching and display fallbacks,
+            or null. (Declared 2.0.4; production returns it on safety texts.)
           type:
           - string
           - 'null'
@@ -3343,8 +3555,7 @@ components:
           - string
           - 'null'
         next_cursor:
-          description: Cursor to request the next page. Null when has_more is
-            false.
+          description: Cursor to request the next page. Null when has_more is false.
           type:
           - string
           - 'null'
@@ -3363,14 +3574,14 @@ components:
       - claim_catalog_version
       properties:
         registry_snapshot_id:
-          description: Registry data snapshot used, when this response drew on
-            registry data.
+          description: Registry data snapshot used, when this response drew on registry
+            data.
           type:
           - string
           - 'null'
         safety_snapshot_id:
-          description: Safety data snapshot used, when this response drew on
-            safety data.
+          description: Safety data snapshot used, when this response drew on safety
+            data.
           type:
           - string
           - 'null'
@@ -3378,23 +3589,22 @@ components:
           description: Policy version applied to this response.
           type: string
         claim_catalog_version:
-          description: Claim catalog version applied to this response, when
-            applicable.
+          description: Claim catalog version applied to this response, when applicable.
           type:
           - string
           - 'null'
         arabic_content_snapshot_id:
-          description: Arabic content snapshot used for the Arabic text in this
-            response, when the response carries registry content.
+          description: Arabic content snapshot used for the Arabic text in this response,
+            when the response carries registry content.
           type:
           - string
           - 'null'
     CorrectionAnchor:
       description: Opaque handle identifying one element of a response (a signal,
-        a recommendation, an evidence reference, a provenance block, a resolved
-        candidate) for a future correction-reporting workflow. Treat it as opaque;
-        only `correction_anchor_id` and the `target_*` fields are stable. (Declared
-        2.0.4; production returns these on every safety signal.)
+        a recommendation, an evidence reference, a provenance block, a resolved candidate)
+        for a future correction-reporting workflow. Treat it as opaque; only `correction_anchor_id`
+        and the `target_*` fields are stable. (Declared 2.0.4; production returns
+        these on every safety signal.)
       type: object
       additionalProperties: false
       required:
@@ -3427,8 +3637,8 @@ components:
         safety_release_id:
           type: string
     DisplayObligations:
-      description: Display requirements the caller must honor when presenting
-        this response to an end user.
+      description: Display requirements the caller must honor when presenting this
+        response to an end user.
       type: object
       additionalProperties: false
       required:
@@ -3439,45 +3649,44 @@ components:
       - may_not_describe_as_medical_advice
       properties:
         must_show_educational_boundary:
-          description: Always true. The educational-content boundary must be
-            shown alongside this response wherever it's displayed.
+          description: Always true. The educational-content boundary must be shown
+            alongside this response wherever it's displayed.
           type: boolean
           const: true
         must_show_professional_review_language:
-          description: Whether professional-review language must be shown
-            alongside this response.
+          description: Whether professional-review language must be shown alongside
+            this response.
           type: boolean
         must_show_source_snapshot:
-          description: Always true. The source snapshot/version must be
-            attributable in the display.
+          description: Always true. The source snapshot/version must be attributable
+            in the display.
           type: boolean
           const: true
         must_preserve_arabic_text:
-          description: Always true. Arabic text must be displayed as returned,
-            not machine-translated or altered.
+          description: Always true. Arabic text must be displayed as returned, not
+            machine-translated or altered.
           type: boolean
           const: true
         must_preserve_rtl_layout:
-          description: Whether right-to-left layout must be preserved for Arabic
-            content.
+          description: Whether right-to-left layout must be preserved for Arabic content.
           type: boolean
           default: true
         may_not_describe_as_medical_advice:
-          description: Always true. This response must never be presented as
-            medical advice or a dispensing authorization.
+          description: Always true. This response must never be presented as medical
+            advice or a dispensing authorization.
           type: boolean
           const: true
         approved_summary_template_id:
-          description: Identifier of the approved wording template used for the
-            summary, or null when none applies. Informational. (Declared 2.0.4;
-            production always returned it.)
+          description: Identifier of the approved wording template used for the summary,
+            or null when none applies. Informational. (Declared 2.0.4; production
+            always returned it.)
           type:
           - string
           - 'null'
     EducationalContext:
-      description: Fixed educational-content framing attached to every response.
-        Establishes that responses are pharmaceutical education, not medical
-        advice or a dispensing authorization.
+      description: Fixed educational-content framing attached to every response. Establishes
+        that responses are pharmaceutical education, not medical advice or a dispensing
+        authorization.
       type: object
       additionalProperties: false
       required:
@@ -3506,8 +3715,8 @@ components:
           type: boolean
           const: true
         professional_review_required:
-          description: Whether this response's domain requires professional
-            review before being relied upon.
+          description: Whether this response's domain requires professional review
+            before being relied upon.
           type: boolean
         basis:
           description: The reference-data basis for this response.
@@ -3515,8 +3724,8 @@ components:
           enum:
           - curated_pharmaceutical_reference_data
         source_snapshot_id:
-          description: Identifier for the reference-data snapshot this response
-            was generated from.
+          description: Identifier for the reference-data snapshot this response was
+            generated from.
           type: string
           minLength: 1
         generated_at:
@@ -3549,8 +3758,8 @@ components:
       - review_deadline_policy
       properties:
         required:
-          description: Whether professional review is required before this
-            result may be relied upon.
+          description: Whether professional review is required before this result
+            may be relied upon.
           type: boolean
         status:
           description: Current review workflow state.
@@ -3571,8 +3780,8 @@ components:
             type: string
           default: []
         minimum_reviewer_role:
-          description: Minimum reviewer qualification required to satisfy this
-            review requirement.
+          description: Minimum reviewer qualification required to satisfy this review
+            requirement.
           type: string
           enum:
           - none
@@ -3580,8 +3789,8 @@ components:
           - qualified_professional
           - pharmaceutical_reviewer
         review_deadline_policy:
-          description: When review must be completed relative to relying on or
-            completing the workflow this result belongs to.
+          description: When review must be completed relative to relying on or completing
+            the workflow this result belongs to.
           type: string
           enum:
           - before_relying_on_output
@@ -3589,8 +3798,8 @@ components:
           - optional
           - not_applicable
         review_outcome:
-          description: Recorded outcome once review has been performed; null
-            until then.
+          description: Recorded outcome once review has been performed; null until
+            then.
           type:
           - string
           - 'null'
@@ -3642,8 +3851,8 @@ components:
           type: string
           pattern: ^[0-9]+\.[0-9]+\.[0-9]+$
         surface:
-          description: Which SafeRx surface produced this result. Always
-            enterprise_api for calls made through this API.
+          description: Which SafeRx surface produced this result. Always enterprise_api
+            for calls made through this API.
           type: string
           enum:
           - enterprise_api
@@ -3661,8 +3870,7 @@ components:
           - raw_text
           properties:
             raw_text:
-              description: The free-text medication description that was
-                resolved.
+              description: The free-text medication description that was resolved.
               type: string
             locale_hint:
               description: Locale hint supplied with the original input, if any.
@@ -3670,8 +3878,8 @@ components:
               - string
               - 'null'
         candidates:
-          description: Ranked resolution candidates. Empty means no confident
-            match was found -- do not treat that as "no product exists."
+          description: Ranked resolution candidates. Empty means no confident match
+            was found -- do not treat that as "no product exists."
           type: array
           items:
             type: object
@@ -3685,26 +3893,26 @@ components:
             - source_provenance
             properties:
               candidate_id:
-                description: Stable identifier for this candidate within the
-                  resolution result.
+                description: Stable identifier for this candidate within the resolution
+                  result.
                 type: string
               sfrx_id:
-                description: Registry identifier for this candidate; null when
-                  the candidate is not a single registry product.
+                description: Registry identifier for this candidate; null when the
+                  candidate is not a single registry product.
                 type:
                 - string
                 - 'null'
               registry_concept_id:
-                description: Registry concept identifier, when this candidate
-                  is backed by a concept rather than a single product.
+                description: Registry concept identifier, when this candidate is backed
+                  by a concept rather than a single product.
                 type:
                 - string
                 - 'null'
               confidence:
                 description: Match score used to order the candidates, 0-1. It is
-                  not calibrated, is not comparable across queries, and never
-                  decides a selection on its own -- `selected_candidate_id` and
-                  `review.reason_codes` do.
+                  not calibrated, is not comparable across queries, and never decides
+                  a selection on its own -- `selected_candidate_id` and `review.reason_codes`
+                  do.
                 type: number
                 minimum: 0
                 maximum: 1
@@ -3718,11 +3926,11 @@ components:
                 - string
                 - 'null'
               product_tier:
-                description: >-
-                  The registry tier: pharma; semi (a herbal, vitamin or supplement product, part
-                  of the safety check); non_pharma (a cosmetic or other non-medicine product; a selected
-                  non_pharma product is identified but left out of the safety check, with review
-                  reason non_pharma_product).
+                description: 'The registry tier: pharma; semi (a herbal, vitamin or
+                  supplement product, part of the safety check); non_pharma (a cosmetic
+                  or other non-medicine product; a selected non_pharma product is
+                  identified but left out of the safety check, with review reason
+                  non_pharma_product).'
                 type:
                 - string
                 - 'null'
@@ -3752,17 +3960,16 @@ components:
                 items:
                   $ref: '#/components/schemas/LocalizedString'
               match_reasons:
-                description: Human-readable reasons this candidate matched
-                  the input.
+                description: Human-readable reasons this candidate matched the input.
                 type: array
                 items:
                   $ref: '#/components/schemas/LocalizedString'
               equivalent_candidates:
-                description: Other registry listings that are the same medicine
-                  as this candidate, each with the reason. Lists the same product
-                  in other pack sizes, published beside the selected candidate
-                  (pack-size listings are one medicine and are selected without a
-                  review code). Empty for other candidates.
+                description: Other registry listings that are the same medicine as
+                  this candidate, each with the reason. Lists the same product in
+                  other pack sizes, published beside the selected candidate (pack-size
+                  listings are one medicine and are selected without a review code).
+                  Empty for other candidates.
                 type: array
                 items:
                   type: object
@@ -3776,59 +3983,58 @@ components:
                       type:
                       - string
                       - 'null'
-                      pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+                      pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
                     registry_concept_id:
-                      description: Registry concept identifier, when the
-                        equivalent is a concept rather than one product.
+                      description: Registry concept identifier, when the equivalent
+                        is a concept rather than one product.
                       type:
                       - string
                       - 'null'
                     display_name:
                       $ref: '#/components/schemas/LocalizedString'
                     equivalence_reason:
-                      description: Why this listing is the same medicine (for
-                        example "The same product in another pack size").
+                      description: Why this listing is the same medicine (for example
+                        "The same product in another pack size").
                       $ref: '#/components/schemas/LocalizedString'
               review:
                 $ref: '#/components/schemas/ReviewState'
               source_provenance:
                 $ref: '#/components/schemas/SourceProvenance'
         selected_candidate_id:
-          description: The `candidate_id` of the selected candidate (read its
-            `sfrx_id` from that candidate), when the text pinned one product or a
-            published policy chose one. Null when nothing was selected -- the
-            caller must choose among `candidates`; `review.reason_codes` says why.
+          description: The `candidate_id` of the selected candidate (read its `sfrx_id`
+            from that candidate), when the text pinned one product or a published
+            policy chose one. Null when nothing was selected -- the caller must choose
+            among `candidates`; `review.reason_codes` says why.
           type:
           - string
           - 'null'
         match:
           $ref: '#/components/schemas/MedicationMatch'
         review:
-          description: >-
-            Why the item needs review. `review.required` is true whenever any code is
-            present. Selected with review: `default_variant_selected` (a variant chosen by
-            the published preference because the text did not pin one product, or a written
-            fact could not be verified), `equivalent_product_selected` (one of several brands
-            of the same medicine, salt, release type, strength, form and route; pack-size
-            listings of one product are one medicine, carry no code and are listed in the
-            selected candidate's `equivalent_candidates`), `missing_strength` (no strength
-            written), `registry_field_conflict` (the text contradicts the product of the
-            supplied sfrx_id; the sfrx_id wins), `non_pharma_product` (the selected product is
-            product_tier non_pharma -- a cosmetic or other non-medicine product -- identified but left
-            out of the safety check; a semi product, a herbal, vitamin or supplement, carries no
-            code and stays in the check). Nothing selected, candidates offered:
-            `ambiguous_candidates` (different medicines), `strength_not_available`,
-            `form_not_available`, `route_not_available`, `salt_not_available`,
-            `release_not_available` (the medicine exists but no product has what was
-            written), `approximate_name_match` (only a close spelling matched),
-            `ocr_readings_disagree` (the readings of a prescription line name different
-            medicines or products), `lookalike_risk` (a read prescription line touches a
-            known look-alike pair). Nothing selected, nothing offered: `unmapped_medication`,
-            `sfrx_id_unknown`, `query_rejected`. Salt, release type and route are part of a
-            product's identity, and unspecified release means immediate release. Treat every
-            code in the "candidates offered" group as "choose a product", not only
-            `ambiguous_candidates`. New codes may be added; treat an unknown code as
-            requiring review.
+          description: 'Why the item needs review. `review.required` is true whenever
+            any code is present. Selected with review: `default_variant_selected`
+            (a variant chosen by the published preference because the text did not
+            pin one product, or a written fact could not be verified), `equivalent_product_selected`
+            (one of several brands of the same medicine, salt, release type, strength,
+            form and route; pack-size listings of one product are one medicine, carry
+            no code and are listed in the selected candidate''s `equivalent_candidates`),
+            `missing_strength` (no strength written), `registry_field_conflict` (the
+            text contradicts the product of the supplied sfrx_id; the sfrx_id wins),
+            `non_pharma_product` (the selected product is product_tier non_pharma
+            -- a cosmetic or other non-medicine product -- identified but left out
+            of the safety check; a semi product, a herbal, vitamin or supplement,
+            carries no code and stays in the check). Nothing selected, candidates
+            offered: `ambiguous_candidates` (different medicines), `strength_not_available`,
+            `form_not_available`, `route_not_available`, `salt_not_available`, `release_not_available`
+            (the medicine exists but no product has what was written), `approximate_name_match`
+            (only a close spelling matched), `ocr_readings_disagree` (the readings
+            of a prescription line name different medicines or products), `lookalike_risk`
+            (a read prescription line touches a known look-alike pair). Nothing selected,
+            nothing offered: `unmapped_medication`, `sfrx_id_unknown`, `query_rejected`.
+            Salt, release type and route are part of a product''s identity, and unspecified
+            release means immediate release. Treat every code in the "candidates offered"
+            group as "choose a product", not only `ambiguous_candidates`. New codes
+            may be added; treat an unknown code as requiring review.'
           $ref: '#/components/schemas/ReviewState'
         limitations:
           description: Caveats about this resolution's scope or confidence.
@@ -3838,7 +4044,9 @@ components:
         display_obligations:
           $ref: '#/components/schemas/DisplayObligations'
     EnterpriseSafetyCheckResult:
-      description: 'Public Enterprise safety-check result (schema_version 2). Every localized text object is {en, ar}; values not stated by the clinical reference sources are null.'
+      description: Public Enterprise safety-check result (schema_version 2). Every
+        localized text object is {en, ar}; values not stated by the clinical reference
+        sources are null.
       type: object
       additionalProperties: false
       required:
@@ -3903,11 +4111,10 @@ components:
               minimum: 0
             blocked:
               type: boolean
-              description: >-
-                True when any requested domain was not evaluated (status other than evaluated,
-                reference_only or not_applicable) or any medication did not resolve to a registry
-                product. Only trust an empty findings list when blocked is false; a blocked
-                result is unknown, never clear.
+              description: True when any requested domain was not evaluated (status
+                other than evaluated, reference_only or not_applicable) or any medication
+                did not resolve to a registry product. Only trust an empty findings
+                list when blocked is false; a blocked result is unknown, never clear.
         release:
           type: object
           additionalProperties: false
@@ -3998,16 +4205,15 @@ components:
               items:
                 $ref: '#/components/schemas/EnterpriseSafetyErxLine'
         duplicate_therapy:
-          description: >-
-            Duplicate therapy (two-level model, 4.0.0): one section beside the six domains,
-            never a domain. It does not change outcome, blocked, findings or review: read it
-            in addition to them. Echoes `duplicate_scope` and carries `unevaluated_products`
-            across all statuses (`evaluated`, `unavailable`, `not_applicable`). `unavailable`
-            is unknown and never "none"; `not_applicable` = fewer than two resolved
-            medications. Each finding names its two medications by `medications[].ref`; `kind`
-            is `generic_duplicate` (`overlap_scope: drug | nutrient`) or opt-in
-            `therapeutic_duplicate` (`overlap_scope: null`). Absent only from checks stored
-            before it existed.
+          description: 'Duplicate therapy (two-level model, 4.0.0): one section beside
+            the six domains, never a domain. It does not change outcome, blocked,
+            findings or review: read it in addition to them. Echoes `duplicate_scope`
+            and carries `unevaluated_products` across all statuses (`evaluated`, `unavailable`,
+            `not_applicable`). `unavailable` is unknown and never "none"; `not_applicable`
+            = fewer than two resolved medications. Each finding names its two medications
+            by `medications[].ref`; `kind` is `generic_duplicate` (`overlap_scope:
+            drug | nutrient`) or opt-in `therapeutic_duplicate` (`overlap_scope: null`).
+            Absent only from checks stored before it existed.'
           type: object
           additionalProperties: false
           required:
@@ -4031,10 +4237,10 @@ components:
                 $ref: '#/components/schemas/EnterpriseDuplicateTherapyFinding'
             unevaluated_products:
               type: array
-              description: >-
-                Resolved products whose active identity is incomplete and could not be fully
-                verified for moiety overlap (fail-closed; exact generic duplicates are still
-                checked). Empty when every resolved product was fully evaluated.
+              description: Resolved products whose active identity is incomplete and
+                could not be fully verified for moiety overlap (fail-closed; exact
+                generic duplicates are still checked). Empty when every resolved product
+                was fully evaluated.
               items:
                 type: object
                 additionalProperties: false
@@ -4068,12 +4274,11 @@ components:
       - generic_duplicates
       - include_therapeutic_duplicates
       default: generic_duplicates
-      description: >-
-        Controls duplicate-therapy breadth. `generic_duplicates` (default) evaluates exact
-        brand-to-brand generic equivalents and shared active-ingredient combinations
-        (`generic_duplicate` with `overlap_scope: drug | nutrient`).
+      description: 'Controls duplicate-therapy breadth. `generic_duplicates` (default)
+        evaluates exact brand-to-brand generic equivalents and shared active-ingredient
+        combinations (`generic_duplicate` with `overlap_scope: drug | nutrient`).
         `include_therapeutic_duplicates` additionally reports opt-in class-level duplicates
-        among systemic medicines (`therapeutic_duplicate`, `overlap_scope: null`).
+        among systemic medicines (`therapeutic_duplicate`, `overlap_scope: null`).'
     EnterpriseDuplicateTherapyFinding:
       type: object
       additionalProperties: false
@@ -4101,11 +4306,10 @@ components:
           - drug
           - nutrient
           - null
-          description: >-
-            Present on `generic_duplicate` findings: `drug` when at least one shared active
-            is a non-nutrient pharmaceutical (or matched via exact-product fallback),
-            `nutrient` when every shared active is purely nutritional (vitamins/minerals/
-            supplements). Always `null` on `therapeutic_duplicate` findings.
+          description: 'Present on `generic_duplicate` findings: `drug` when at least
+            one shared active is a non-nutrient pharmaceutical (or matched via exact-product
+            fallback), `nutrient` when every shared active is purely nutritional (vitamins/minerals/
+            supplements). Always `null` on `therapeutic_duplicate` findings.'
         medication_refs:
           type: array
           minItems: 2
@@ -4141,7 +4345,7 @@ components:
       properties:
         sfrx_id:
           type: string
-          pattern: '^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$'
+          pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
         name:
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyText'
@@ -4161,11 +4365,11 @@ components:
         product_tier:
           $ref: '#/components/schemas/EnterpriseSafetyProductTier'
     EnterpriseSafetyProductTier:
-      description: >-
-        The registry tier: pharma; semi (a herbal, vitamin or supplement product, part of the
-        safety check; the line's reason says so); non_pharma (a cosmetic or other non-medicine product,
-        identified but not part of the safety check; the line's reason says so and
-        review.reasons carries non_pharma_product). Null in a result stored before 2026-12-10.
+      description: 'The registry tier: pharma; semi (a herbal, vitamin or supplement
+        product, part of the safety check; the line''s reason says so); non_pharma
+        (a cosmetic or other non-medicine product, identified but not part of the
+        safety check; the line''s reason says so and review.reasons carries non_pharma_product).
+        Null in a result stored before 2026-12-10.'
       type:
       - string
       - 'null'
@@ -4218,14 +4422,14 @@ components:
         input:
           type: string
         status:
-          description: >-
-            `resolved`: one product was evaluated (see `selection` and `product`).
-            `ambiguous`: nothing was selected but there are medicines to choose from
-            (`candidates`) -- different medicines for the name, a written strength, form,
-            route, salt or release type no product has, a close spelling only, or (for a
-            prescription line) readings that disagree or a look-alike pair; `reason` says
-            which. Pass the chosen `sfrx_id` to evaluate it. `unresolved`: nothing to offer
-            (no registry match, an unknown sfrx_id, or text that could not be searched).
+          description: '`resolved`: one product was evaluated (see `selection` and
+            `product`). `ambiguous`: nothing was selected but there are medicines
+            to choose from (`candidates`) -- different medicines for the name, a written
+            strength, form, route, salt or release type no product has, a close spelling
+            only, or (for a prescription line) readings that disagree or a look-alike
+            pair; `reason` says which. Pass the chosen `sfrx_id` to evaluate it. `unresolved`:
+            nothing to offer (no registry match, an unknown sfrx_id, or text that
+            could not be searched).'
           type: string
           enum:
           - resolved
@@ -4246,10 +4450,10 @@ components:
           items:
             $ref: '#/components/schemas/EnterpriseSafetyCandidate'
         reason:
-          description: >-
-            Why an ambiguous or unresolved line was not evaluated; on a resolved line, the notice
-            naming a semi product (a herbal, vitamin or supplement product, included in the check)
-            or a non_pharma one (not part of the check). Absent on a resolved medicine.
+          description: Why an ambiguous or unresolved line was not evaluated; on a
+            resolved line, the notice naming a semi product (a herbal, vitamin or
+            supplement product, included in the check) or a non_pharma one (not part
+            of the check). Absent on a resolved medicine.
           oneOf:
           - $ref: '#/components/schemas/EnterpriseSafetyText'
           - type: 'null'
@@ -4292,13 +4496,13 @@ components:
           - type: 'null'
         status:
           type: string
-          description: >-
-            evaluated: every medication was checked in this domain. reference_only: only general
-            reference applied, not a patient-specific check. not_applicable: the check does not
-            apply to the medicines or context sent. not_enough_context: not checked; missing_context
-            names what to send. unmapped: not checked for some or all medicines (reason
-            partial_coverage when findings exist for the others). unavailable / failed: not checked.
-            Only evaluated, reference_only and not_applicable are settled.
+          description: 'evaluated: every medication was checked in this domain. reference_only:
+            only general reference applied, not a patient-specific check. not_applicable:
+            the check does not apply to the medicines or context sent. not_enough_context:
+            not checked; missing_context names what to send. unmapped: not checked
+            for some or all medicines (reason partial_coverage when findings exist
+            for the others). unavailable / failed: not checked. Only evaluated, reference_only
+            and not_applicable are settled.'
           enum:
           - evaluated
           - reference_only
@@ -4383,10 +4587,10 @@ components:
                 $ref: '#/components/schemas/EnterpriseSafetyText'
           - type: 'null'
         documents:
-          description: >-
-            The regulator labels or literature the finding's rule cites (meal timing, since
-            4.3.0). grade is primary_label only when one is a regulator label; pmid/pmcid alone
-            grade curated_reference. Absent, never empty, when the rule cites none.
+          description: The regulator labels or literature the finding's rule cites
+            (meal timing, since 4.3.0). grade is primary_label only when one is a
+            regulator label; pmid/pmcid alone grade curated_reference. Absent, never
+            empty, when the rule cites none.
           type: array
           minItems: 1
           items:
@@ -4402,10 +4606,10 @@ components:
       - url
       properties:
         type:
-          description: >-
-            Regulator label: spl_set_id (DailyMed SPL set id), ema_product_information (EMA
-            EPAR), emc_smpc (UK eMC), cima_nregistro (Spain AEMPS CIMA), ansm_rcp (France ANSM),
-            hpra_smpc (Ireland HPRA). Literature: pmid (PubMed), pmcid (PubMed Central).
+          description: 'Regulator label: spl_set_id (DailyMed SPL set id), ema_product_information
+            (EMA EPAR), emc_smpc (UK eMC), cima_nregistro (Spain AEMPS CIMA), ansm_rcp
+            (France ANSM), hpra_smpc (Ireland HPRA). Literature: pmid (PubMed), pmcid
+            (PubMed Central).'
           type: string
           enum:
           - spl_set_id
@@ -4515,19 +4719,20 @@ components:
         review_required:
           type: boolean
         ingredient:
-          description: >-
-            The combination component(s) this finding belongs to, in the registry's naming
-            ("Metformin Hydrochloride", "Clavulanic Acid"). A combination's meal timings, food
-            rules, allergy families and maximum daily dose come one per component, and its
-            drug-drug interactions are one component's; this names the component so they do not
-            read as contradicting each other or as applying to the whole medication. A drug-drug
-            interaction names each combination's interacting component, joined " + " when both
-            medications are combinations ("Hydrochlorothiazide + Metformin Hydrochloride" for
-            Co-Diovan with Galvus Met). Present only when a medication is a combination; absent
-            (never empty or null) for single-ingredient medications, for findings that are not
-            one component's (pregnancy and lactation, population and condition cautions), for an
-            interaction whose component the drug-interaction release does not identify, and in
-            checks stored before 4.2.0. Added in 4.2.0.
+          description: The combination component(s) this finding belongs to, in the
+            registry's naming ("Metformin Hydrochloride", "Clavulanic Acid"). A combination's
+            meal timings, food rules, allergy families and maximum daily dose come
+            one per component, and its drug-drug interactions are one component's;
+            this names the component so they do not read as contradicting each other
+            or as applying to the whole medication. A drug-drug interaction names
+            each combination's interacting component, joined " + " when both medications
+            are combinations ("Hydrochlorothiazide + Metformin Hydrochloride" for
+            Co-Diovan with Galvus Met). Present only when a medication is a combination;
+            absent (never empty or null) for single-ingredient medications, for findings
+            that are not one component's (pregnancy and lactation, population and
+            condition cautions), for an interaction whose component the drug-interaction
+            release does not identify, and in checks stored before 4.2.0. Added in
+            4.2.0.
           $ref: '#/components/schemas/EnterpriseSafetyText'
         pregnancy:
           type: object
@@ -4722,3 +4927,258 @@ components:
           type:
           - string
           - 'null'
+    BoardSharedLocalized-string:
+      additionalProperties: false
+      description: Canonical bilingual display text. Arabic is required for medication
+        intelligence. eg_ar is Egyptian Arabic display variant when distinct from
+        ar.
+      properties:
+        ar:
+          minLength: 1
+          type: string
+        ar_normalized:
+          type:
+          - string
+          - 'null'
+        direction:
+          default: mixed
+          enum:
+          - ltr
+          - rtl
+          - mixed
+          type: string
+        eg_ar:
+          description: Egyptian Arabic variant; null means ar is the display value.
+          type:
+          - string
+          - 'null'
+        en:
+          minLength: 1
+          type: string
+        source_locale:
+          default: mixed
+          enum:
+          - en
+          - ar
+          - eg_ar
+          - mixed
+          - unknown
+          type: string
+        transliteration:
+          type:
+          - string
+          - 'null'
+      required:
+      - en
+      - ar
+      title: LocalizedString
+      type: object
+    BoardLocalizedText:
+      $ref: '#/components/schemas/BoardSharedLocalized-string'
+    EnterpriseMaternalPeersRequest:
+      type: object
+      additionalProperties: false
+      required:
+      - sfrx_id
+      properties:
+        sfrx_id:
+          type: string
+          pattern: ^SRX-(?:[SN]-)?[0-9]{3}-[0-9]{6}$
+        patient_context:
+          oneOf:
+          - $ref: '#/components/schemas/PatientSafetyContext'
+          - type: 'null'
+        locale:
+          type: string
+          enum:
+          - ar-EG
+          - ar
+          - en
+          - mixed
+          default: en
+    MaternalPeersResponse:
+      type: object
+      additionalProperties: false
+      required:
+      - status
+      - disposition
+      - active_windows
+      - brand_hydration_status
+      - options
+      - display_obligations
+      properties:
+        status:
+          type: string
+          enum:
+          - evaluated
+          - unavailable
+          - not_applicable
+          - unmapped
+        reason:
+          type:
+          - string
+          - 'null'
+        disposition:
+          type: string
+          enum:
+          - options_available
+          - guidance_only
+          - first_line_keep
+          - no_rule_match
+          - unavailable
+          - none
+        active_windows:
+          type: array
+          items:
+            type: string
+            enum:
+            - T1
+            - T2
+            - T3
+            - LACT
+        source_sfrx_id:
+          type:
+          - string
+          - 'null'
+        source_effective_risk:
+          type:
+          - integer
+          - 'null'
+          minimum: 1
+          maximum: 7
+        rulebook_version:
+          type:
+          - string
+          - 'null'
+        pllr_version:
+          type:
+          - string
+          - 'null'
+        registry_snapshot_id:
+          type:
+          - string
+          - 'null'
+        brand_hydration_status:
+          type: string
+          enum:
+          - hydrated
+          - unavailable
+          - not_applicable
+        first_line_notice:
+          oneOf:
+          - $ref: '#/components/schemas/BoardLocalizedText'
+          - type: 'null'
+        options:
+          type: array
+          items:
+            type: object
+            additionalProperties: false
+            required:
+            - rule_id
+            - domain
+            - mode
+            - relative_lower_risk_specialist_option
+            - indication_scope
+            - rationale
+            - citations
+            - brands
+            properties:
+              rule_id:
+                type: string
+                minLength: 1
+              domain:
+                type: string
+                minLength: 1
+              mode:
+                type: string
+                minLength: 1
+              molecule:
+                oneOf:
+                - $ref: '#/components/schemas/BoardLocalizedText'
+                - type: 'null'
+              route:
+                type:
+                - string
+                - 'null'
+              dosage_form_release_scope:
+                type:
+                - string
+                - 'null'
+              target_effective_risk:
+                type:
+                - integer
+                - 'null'
+                minimum: 1
+                maximum: 7
+              relative_lower_risk_specialist_option:
+                type: boolean
+              strength_band_note:
+                oneOf:
+                - $ref: '#/components/schemas/BoardLocalizedText'
+                - type: 'null'
+              indication_scope:
+                $ref: '#/components/schemas/BoardLocalizedText'
+              rationale:
+                $ref: '#/components/schemas/BoardLocalizedText'
+              citations:
+                type: array
+                items:
+                  type: string
+              reviewed_at:
+                type:
+                - string
+                - 'null'
+              brands:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  required:
+                  - sfrx_id
+                  - display_name
+                  - route
+                  - in_stock
+                  properties:
+                    sfrx_id:
+                      type: string
+                      minLength: 1
+                    display_name:
+                      $ref: '#/components/schemas/BoardLocalizedText'
+                    strength:
+                      type:
+                      - string
+                      - 'null'
+                    route:
+                      $ref: '#/components/schemas/BoardLocalizedText'
+                    manufacturer:
+                      oneOf:
+                      - $ref: '#/components/schemas/BoardLocalizedText'
+                      - type: 'null'
+                    in_stock:
+                      type: integer
+                      minimum: 0
+        display_obligations:
+          type: object
+          additionalProperties: false
+          required:
+          - educational_boundary
+          - rx_prescriber_review_required
+          - rx_review_notice
+          - do_not_abruptly_stop
+          - attribution
+          properties:
+            educational_boundary:
+              $ref: '#/components/schemas/BoardLocalizedText'
+            rx_prescriber_review_required:
+              type: boolean
+            rx_review_notice:
+              $ref: '#/components/schemas/BoardLocalizedText'
+            do_not_abruptly_stop:
+              type: boolean
+            stop_warning:
+              oneOf:
+              - $ref: '#/components/schemas/BoardLocalizedText'
+              - type: 'null'
+            attribution:
+              type: string
+              minLength: 1

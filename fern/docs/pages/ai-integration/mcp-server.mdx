@@ -304,6 +304,34 @@ class", keep them apart from generic equivalents, and never offer one as a subst
 without a prescriber. See [Equivalents and peers](/api-reference/core-concepts/alternatives).
 </Warning>
 
+### `find_pregnancy_lactation_peers`
+
+Curated, trimester- and lactation-aware lower-risk therapeutic peer options for one
+resolved Egyptian product, hydrated with registered Egyptian brand cards (no prices, no
+proprietary classification codes, no cancelled brands). Educational reference only;
+requires prescriber review before any medication change.
+
+- Backend operation: `POST /safety/pregnancy-lactation/peers` (same contract as
+  `enterprise_safety_pregnancy_lactation_peers`)
+- Output: `MaternalPeersResponse`
+- Requires the `safety_standard` entitlement as well as `mcp_standard`
+- Requires `idempotency_key`; retry with the same key to avoid a second charge
+
+```json title="Input"
+{
+  "sfrx_id": "SRX-003-000308",
+  "patient_context": {
+    "pregnancy_status": "pregnant",
+    "pregnancy_context": {
+      "gestational_age_weeks": 32,
+      "gestational_age_reference_date": "2026-12-26"
+    }
+  },
+  "locale": "en",
+  "idempotency_key": "mcp-maternal-peers-example-1"
+}
+```
+
 ### `submit_prescription_ocr`
 
 Starts reading a prescription photo. The image is patient data and is kept under

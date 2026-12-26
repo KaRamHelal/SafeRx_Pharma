@@ -1,19 +1,19 @@
-release_id: enterprise-v1-2026.12.19.1
-release_version: 4.4.0
+release_id: enterprise-v1-2026.12.26.1
+release_version: 4.5.0
 status: available
 publishable: true
 
 api_contract:
   source: openapi/enterprise-v1.yaml
   openapi_version: 3.1.1
-  operation_count: 23
+  operation_count: 24
   authentication: saferx-hmac-sha256-v1
   response_policy: closed_schema
 
 artifacts:
-  python: saferx-pharma==4.4.0
-  typescript: saferx-pharma-sdk@4.4.0
-  csharp: SafeRx==4.4.0
+  python: saferx-pharma==4.5.0
+  typescript: saferx-pharma-sdk@4.5.0
+  csharp: SafeRx==4.5.0
 
 hosted_mcp:
   status: preview
@@ -22,7 +22,8 @@ hosted_mcp:
   transport: streamable_http
   tools: [resolve_medications, check_medication_safety, get_safety_capabilities, resolve_allergies,
     search_allergy_substances, get_safety_check, find_generic_equivalents,
-    find_therapeutic_peers, submit_prescription_ocr, get_prescription_ocr_result]
+    find_therapeutic_peers, find_pregnancy_lactation_peers, submit_prescription_ocr,
+    get_prescription_ocr_result]
   resources: []
   prompts: []
   promoted_at: '2026-08-15'
@@ -36,6 +37,13 @@ availability:
   key_required: true
 
 notes:
+  - >-
+    4.5.0 -- Additive: POST /safety/pregnancy-lactation/peers
+    (enterprise_safety_pregnancy_lactation_peers) and hosted MCP tool
+    find_pregnancy_lactation_peers return curated, trimester- and lactation-aware
+    lower-risk therapeutic peer options for one resolved Egyptian product, hydrated
+    with registered Egyptian brand cards (no prices, no proprietary classification
+    codes, no cancelled brands). Operation count advances from 23 to 24.
   - >-
     4.4.0 -- SDK retry discipline: quota.exceeded is final (never retried); Retry-After is honoured
     as sent, capped at 60 s, other retries use full-jitter backoff; every POST carries one

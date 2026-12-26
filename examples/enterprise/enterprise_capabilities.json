@@ -54,6 +54,7 @@
         "capability_ref": "safety",
         "operation_ids": [
           "enterprise_safety_check",
+          "enterprise_safety_pregnancy_lactation_peers",
           "enterprise_safety_check_read",
           "enterprise_safety_check_batch",
           "enterprise_safety_capabilities",
@@ -271,6 +272,20 @@
         "method": "POST",
         "operation_id": "enterprise_safety_check",
         "path": "/api/enterprise/v1/safety/checks"
+      },
+      {
+        "capability_ref": "safety",
+        "dependency_status": "implemented",
+        "display_obligations": {
+          "bilingual_required": true,
+          "educational_context_required": true,
+          "review_state_required": true,
+          "source_provenance_required": true
+        },
+        "idempotency_required": true,
+        "method": "POST",
+        "operation_id": "enterprise_safety_pregnancy_lactation_peers",
+        "path": "/api/enterprise/v1/safety/pregnancy-lactation/peers"
       },
       {
         "capability_ref": "safety",

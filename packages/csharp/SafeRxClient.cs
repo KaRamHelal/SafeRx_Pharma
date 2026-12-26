@@ -85,7 +85,7 @@ public sealed class SafeRxProblemDetailsException : Exception
 
 public sealed class SafeRxClient
 {
-    public const string SdkVersion = "4.4.0";
+    public const string SdkVersion = "4.5.0";
     public static readonly IReadOnlyDictionary<string, EnterpriseOperation> Operations = new Dictionary<string, EnterpriseOperation>
     {
         ["enterprise_allergy_families"] = new EnterpriseOperation("enterprise_allergy_families", HttpMethod.Get, "/allergies/families", false),
@@ -110,6 +110,7 @@ public sealed class SafeRxClient
         ["enterprise_safety_check"] = new EnterpriseOperation("enterprise_safety_check", HttpMethod.Post, "/safety/checks", true),
         ["enterprise_safety_check_batch"] = new EnterpriseOperation("enterprise_safety_check_batch", HttpMethod.Post, "/safety/check-batches", true),
         ["enterprise_safety_check_read"] = new EnterpriseOperation("enterprise_safety_check_read", HttpMethod.Get, "/safety/checks/{check_id}", false),
+        ["enterprise_safety_pregnancy_lactation_peers"] = new EnterpriseOperation("enterprise_safety_pregnancy_lactation_peers", HttpMethod.Post, "/safety/pregnancy-lactation/peers", false),
         ["enterprise_status"] = new EnterpriseOperation("enterprise_status", HttpMethod.Get, "/status", false),
     };
     private static readonly HashSet<string> SseOperations = new(StringComparer.Ordinal) { "enterprise_ocr_prescription_events" };
