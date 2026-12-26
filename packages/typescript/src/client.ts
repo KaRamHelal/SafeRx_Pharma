@@ -198,29 +198,71 @@ export function encodeMultipart(fields: Record<string, string | MultipartFile>):
   return { body, contentType: `multipart/form-data; boundary=${boundary}` };
 }
 
+function validateBaseUrl(baseUrl: string): string {
+  const trimmed = baseUrl.trim();
+  if (/[\x00-\x1f\x7f]/.test(trimmed)) throw new TypeError("baseUrl must not include control characters");
+  if (trimmed.includes("?") || trimmed.includes("#")) throw new TypeError("baseUrl must not include query or fragment");
+  if (/^https:\/\/[^/]*@/i.test(trimmed)) throw new TypeError("baseUrl must not include userinfo");
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== "https:") throw new TypeError("baseUrl must use https://");
+  if (parsed.username || parsed.password) throw new TypeError("baseUrl must not include userinfo");
+  if (parsed.search || parsed.hash) throw new TypeError("baseUrl must not include query or fragment");
+  return trimmed.replace(/\/+$/, "");
+}
+
+function validateHeaderAscii(name: string, value: string, allowSpace = false, maxLen?: number): string {
+  if (typeof value !== "string" || value.length === 0) throw new TypeError(`${name} must be a non-empty string`);
+  if (maxLen !== undefined && value.length > maxLen) throw new TypeError(`${name} exceeds maximum length ${maxLen}`);
+  const lo = allowSpace ? 0x20 : 0x21;
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < lo || code > 0x7e) throw new TypeError(`${name} contains invalid header characters`);
+  }
+  return value;
+}
+
+function buildOperationPath(template: string, pathParams?: Record<string, string | number>): string {
+  const supplied = pathParams ?? {};
+  let path = template;
+  const required = [...template.matchAll(/\{([^}]+)\}/g)].map((m) => m[1]);
+  for (const name of required) {
+    if (!(name in supplied) || supplied[name] === undefined || supplied[name] === null) {
+      throw new Error(`Missing required path parameter: ${name}`);
+    }
+    const raw = String(supplied[name]);
+    if (!raw || raw === "." || raw === ".." || raw.includes("/") || raw.includes("\\") || /[\x00-\x1f\x7f]/.test(raw)) {
+      throw new Error(`Invalid path parameter value for: ${name}`);
+    }
+    path = path.replace(`{${name}}`, encode(raw));
+  }
+  if (/\{[^}]+\}/.test(path)) throw new Error("Unreplaced path placeholder remaining");
+  return path;
+}
+
 export class SafeRxClient {
-  private readonly baseUrl: string;
-  private readonly apiKey: string;
-  private readonly clientName: string;
-  private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
+  readonly #baseUrl: string;
+  readonly #apiKey: string;
+  readonly #clientName: string;
+  readonly #fetchImpl: typeof fetch;
+  readonly #timeoutMs: number;
   /**
    * `timeoutMs` (a positive finite number) bounds each attempt -- connect, headers and body;
    * for the SSE event stream only the wait for headers. Retries get their own.
    */
   constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch, timeoutMs = DEFAULT_TIMEOUT_MS) {
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number");
-    this.baseUrl = baseUrl;
-    this.apiKey = apiKey;
-    this.clientName = clientName;
-    this.fetchImpl = fetchImpl;
-    this.timeoutMs = timeoutMs;
+    this.#baseUrl = validateBaseUrl(baseUrl);
+    this.#apiKey = validateHeaderAscii("apiKey", apiKey);
+    this.#clientName = validateHeaderAscii("clientName", clientName, true);
+    this.#fetchImpl = fetchImpl;
+    this.#timeoutMs = timeoutMs;
   }
   async request(operationId: string, options: RequestOptions = {}): Promise<unknown> {
     const operation = OPERATIONS[operationId]; if (!operation) throw new Error(`Unknown Enterprise operation: ${operationId}`);
     const isSse = _SSE_OPERATIONS.has(operationId);
     const isNonIdempotent = _NON_IDEMPOTENT_OPERATIONS.has(operationId);
-    let path = operation.path; for (const [key, value] of Object.entries(options.pathParams ?? {})) path = path.replace(`{${key}}`, encode(String(value)));
+    const path = buildOperationPath(operation.path, options.pathParams);
+    if (options.idempotencyKey !== undefined) validateHeaderAscii("idempotencyKey", options.idempotencyKey, false, 200);
     if (operation.idempotencyRequired && !options.idempotencyKey) throw new Error(`${operationId} requires idempotencyKey`);
     // One key per logical call, reused by every retry below, so a retry after a timeout whose
     // first attempt did complete is de-duplicated (and not charged again) by the server.
@@ -236,30 +278,34 @@ export class SafeRxClient {
     }
     const query = canonicalQuery(options.query);
     const requestId = crypto.randomUUID();
-    const signingPath = new URL(this.baseUrl).pathname.replace(/\/+$/, "") + path;
+    const signingPath = new URL(this.#baseUrl).pathname.replace(/\/+$/, "") + path;
     const bodyHash = await sha256(bodyBytes);
-    const target = `${this.baseUrl.replace(/\/+$/, "")}${path}${query ? `?${query}` : ""}`;
+    const target = `${this.#baseUrl}${path}${query ? `?${query}` : ""}`;
     const acceptHeader = isSse ? "text/event-stream, application/json" : "application/json";
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
       if (options.signal?.aborted) throw abortReason(options.signal);
       // Every attempt is signed afresh: a reused nonce is rejected as a replay (401
       // API_KEY_NONCE_REJECTED), so a retry must carry a new timestamp, nonce and signature.
       const timestamp = new Date().toISOString(); const nonce = crypto.randomUUID();
-      const signature = await hmac(this.apiKey, canonicalRequest(operation.method, signingPath, query, bodyHash, timestamp, nonce));
-      const headers: Record<string, string> = { Accept: acceptHeader, "X-SafeRx-API-Key": this.apiKey, "X-SafeRx-Timestamp": timestamp, "X-SafeRx-Nonce": nonce, "X-SafeRx-Signature": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION };
+      const signature = await hmac(this.#apiKey, canonicalRequest(operation.method, signingPath, query, bodyHash, timestamp, nonce));
+      const headers: Record<string, string> = { Accept: acceptHeader, "X-SafeRx-API-Key": this.#apiKey, "X-SafeRx-Timestamp": timestamp, "X-SafeRx-Nonce": nonce, "X-SafeRx-Signature": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.#clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION };
       if (contentType !== undefined) headers["Content-Type"] = contentType; if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
       // The attempt's signal fires on the caller's abort or on the per-attempt timeout; only the
       // former is final (the timeout surfaces as a TimeoutError and is retried below). For the
       // SSE event stream the timeout is detached once headers arrive: the stream may
       // legitimately stay open longer than one request timeout.
       const attemptAbort = new AbortController();
-      const timeout = AbortSignal.timeout(this.timeoutMs);
+      const timeout = AbortSignal.timeout(this.#timeoutMs);
       const onTimeout = (): void => attemptAbort.abort(timeout.reason);
       timeout.addEventListener("abort", onTimeout, { once: true });
       const signal = options.signal ? AbortSignal.any([options.signal, attemptAbort.signal]) : attemptAbort.signal;
       try {
-        const response = await this.fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, signal });
+        const response = await this.#fetchImpl(target, { method: operation.method, headers, body: sendBody as BodyInit | undefined, redirect: "manual", signal });
         if (isSse) timeout.removeEventListener("abort", onTimeout);
+        if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {
+          const status = response.status || 302;
+          throw new SafeRxProblemDetailsError(status, { status, title: "UNEXPECTED_REDIRECT", safe_to_retry: false }, requestId);
+        }
         const raw = await response.text();
         if (response.ok) {
           if (!raw) return undefined;
@@ -281,6 +327,8 @@ export class SafeRxClient {
           throw new SafeRxProblemDetailsError(503, { status: 503, title: "UPSTREAM_UNAVAILABLE", safe_to_retry: !isNonIdempotent }, requestId);
         }
         await sleep(retryDelaySeconds(null, attempt) * 1000, options.signal);
+      } finally {
+        timeout.removeEventListener("abort", onTimeout);
       }
     }
     throw new Error("retry loop exhausted");

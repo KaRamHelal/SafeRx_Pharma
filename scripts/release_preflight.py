@@ -104,6 +104,8 @@ REPO_WIDE_FORBIDDEN_PATTERNS = (
     re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----"),
     re.compile(r"\bsk_(?:live|prod)_[A-Za-z0-9_\-]{12,}\b"),
     re.compile(r"(?i)\bBearer\s+(?=\S*[a-z])(?=\S*[0-9])[A-Za-z0-9_\-\.]{20,}\b"),
+    # Drug honeypot canary identifiers must never appear in public documentation, SDKs, or fixtures.
+    re.compile(r"\bSRX-(?:[SN]-)?(?:099|999)-[0-9]{6}\b"),
 )
 FORBIDDEN_CDSS_PATTERN = re.compile(
     r"(?i)\bCDSS\b|clinical[- ]decision[- ]support|decision[- ]support|دعم القرار السريري"
@@ -352,6 +354,30 @@ def main() -> int:
             errors.append("Fern component mirror is not byte-identical")
         if release.get("api_contract", {}).get("operation_count") != len(EXPECTED_AVAILABLE_OPERATION_IDS):
             errors.append("release manifest operation_count does not match the available public operation set")
+        op_count = len(EXPECTED_AVAILABLE_OPERATION_IDS)
+        mcp_tools = release.get("hosted_mcp", {}).get("tools", [])
+        mcp_count = len(mcp_tools)
+        readme_text = (ROOT / "README.md").read_text(encoding="utf-8")
+        llms_text = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        mcp_doc_text = (ROOT / "fern/docs/pages/ai-integration/mcp-server.mdx").read_text(encoding="utf-8")
+        if f"`{op_count}` live operations" not in readme_text or f"({op_count} ops)" not in readme_text:
+            errors.append(f"README.md operation count is out of sync (expected {op_count})")
+        if f"`{mcp_count}` bounded clinical tools" not in readme_text:
+            errors.append(f"README.md MCP tool count is out of sync (expected {mcp_count})")
+        if f"`{op_count}` live operations" not in llms_text:
+            errors.append(f"llms.txt operation count is out of sync (expected {op_count})")
+        if f"`{mcp_count}`" not in llms_text and f"{mcp_count} " not in llms_text:
+            errors.append(f"llms.txt MCP tool count is out of sync (expected {mcp_count})")
+        if mcp_count == 11:
+            if "## The eleven tools" not in mcp_doc_text or "eleven Enterprise API operations" not in mcp_doc_text:
+                errors.append("mcp-server.mdx tool count wording is out of sync (expected eleven)")
+            if "eleven tools listed above" not in "\n".join(str(n) for n in release.get("notes", [])):
+                errors.append("release/current.yaml notes tool count wording is out of sync (expected eleven)")
+        for tool_name in mcp_tools:
+            if f"`{tool_name}`" not in readme_text:
+                errors.append(f"README.md is missing hosted MCP tool {tool_name}")
+            if f"`{tool_name}`" not in mcp_doc_text:
+                errors.append(f"mcp-server.mdx is missing hosted MCP tool {tool_name}")
         if release.get("status") not in {"preview", "available"}:
             errors.append("release manifest must carry a real public availability state (preview or available)")
         if set(release.get("availability", {})) != {"plan", "key_required"}:

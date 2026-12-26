@@ -126,7 +126,65 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+import re
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    """Refuse every 3xx redirect so X-SafeRx-API-Key and X-SafeRx-Signature never leave the origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        return None
+
+
+_NO_REDIRECT_OPENER = build_opener(_NoRedirectHandler())
+urlopen = _NO_REDIRECT_OPENER.open
+_PATH_PLACEHOLDER_RE = re.compile(r"\\{{([^}}]+)\\}}")
+
+
+def _validate_base_url(base_url: str) -> str:
+    raw = base_url.strip()
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in raw):
+        raise ValueError("base_url must not include control characters")
+    if "?" in raw or "#" in raw:
+        raise ValueError("base_url must not include query or fragment")
+    parsed = urlsplit(raw)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError("base_url must use https://")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("base_url must not include userinfo")
+    if parsed.query or parsed.fragment:
+        raise ValueError("base_url must not include query or fragment")
+    return raw.rstrip("/")
+
+
+def _validate_header_ascii(name: str, value: str, *, allow_space: bool = False, max_len: int | None = None) -> str:
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{{name}} must be a non-empty string")
+    if max_len is not None and len(value) > max_len:
+        raise ValueError(f"{{name}} exceeds maximum length {{max_len}}")
+    lo = 0x20 if allow_space else 0x21
+    for ch in value:
+        code = ord(ch)
+        if code < lo or code > 0x7E:
+            raise ValueError(f"{{name}} contains invalid header characters")
+    return value
+
+
+def _build_operation_path(template: str, path_params: dict[str, Any] | None) -> str:
+    supplied = path_params or {{}}
+    path = template
+    required = _PATH_PLACEHOLDER_RE.findall(template)
+    for name in required:
+        if name not in supplied or supplied[name] is None:
+            raise ValueError(f"Missing required path parameter: {{name}}")
+        raw = str(supplied[name])
+        if not raw or raw in {{".", ".."}} or "/" in raw or "\\\\" in raw or any(ord(c) < 0x20 or ord(c) == 0x7F for c in raw):
+            raise ValueError(f"Invalid path parameter value for: {{name}}")
+        path = path.replace("{{" + name + "}}", quote(raw, safe="-._~"))
+    if _PATH_PLACEHOLDER_RE.search(path):
+        raise ValueError("Unreplaced path placeholder remaining")
+    return path
 
 
 MAX_ATTEMPTS = {max_attempts}
@@ -297,10 +355,13 @@ def _is_retryable_http_error(status: int, problem: dict[str, Any], non_idempoten
 
 class SafeRxClient:
     def __init__(self, base_url: str, api_key: str, *, client_name: str = "saferx-pharma", timeout: float = 30.0):
-        self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
-        self.client_name = client_name
+        self.base_url = _validate_base_url(base_url)
+        self.api_key = _validate_header_ascii("api_key", api_key)
+        self.client_name = _validate_header_ascii("client_name", client_name, allow_space=True)
         self.timeout = timeout
+
+    def __repr__(self) -> str:
+        return f"SafeRxClient(base_url={{self.base_url!r}}, client_name={{self.client_name!r}}, api_key='<redacted>')"
 
     def request(
         self,
@@ -317,9 +378,9 @@ class SafeRxClient:
         operation = OPERATIONS[operation_id]
         is_sse = operation_id in _SSE_OPERATIONS
         is_non_idempotent = operation_id in _NON_IDEMPOTENT_OPERATIONS
-        path = operation.path
-        for name, value in (path_params or {{}}).items():
-            path = path.replace("{{" + name + "}}", quote(str(value), safe="-._~"))
+        path = _build_operation_path(operation.path, path_params)
+        if idempotency_key is not None:
+            idempotency_key = _validate_header_ascii("idempotency_key", idempotency_key, max_len=200)
         content_type: str | None = None
         if multipart is not None:
             body_bytes, content_type = encode_multipart(multipart)
@@ -369,6 +430,13 @@ class SafeRxClient:
             request = Request(target, data=body_bytes or None, headers=headers, method=operation.method)
             try:
                 with urlopen(request, timeout=self.timeout) as response:
+                    status = getattr(response, "status", 200)
+                    if 300 <= status < 400:
+                        raise SafeRxProblemDetailsError(
+                            status,
+                            {{"status": status, "title": "UNEXPECTED_REDIRECT", "safe_to_retry": False}},
+                            request_id,
+                        )
                     raw = response.read()
                     if not raw:
                         return None
@@ -381,6 +449,12 @@ class SafeRxClient:
                     except ValueError:
                         return raw.decode("utf-8", errors="replace")
             except HTTPError as error:
+                if 300 <= error.code < 400:
+                    raise SafeRxProblemDetailsError(
+                        error.code,
+                        {{"status": error.code, "title": "UNEXPECTED_REDIRECT", "safe_to_retry": False}},
+                        request_id,
+                    ) from error
                 problem = _parse_problem(error.code, error.read())
                 if _is_retryable_http_error(error.code, problem, is_non_idempotent) and attempt + 1 < MAX_ATTEMPTS:
                     error_headers = getattr(error, "headers", None)
@@ -598,29 +672,71 @@ export function encodeMultipart(fields: Record<string, string | MultipartFile>):
   return {{ body, contentType: `multipart/form-data; boundary=${{boundary}}` }};
 }}
 
+function validateBaseUrl(baseUrl: string): string {{
+  const trimmed = baseUrl.trim();
+  if (/[\\x00-\\x1f\\x7f]/.test(trimmed)) throw new TypeError("baseUrl must not include control characters");
+  if (trimmed.includes("?") || trimmed.includes("#")) throw new TypeError("baseUrl must not include query or fragment");
+  if (/^https:\\/\\/[^/]*@/i.test(trimmed)) throw new TypeError("baseUrl must not include userinfo");
+  const parsed = new URL(trimmed);
+  if (parsed.protocol !== "https:") throw new TypeError("baseUrl must use https://");
+  if (parsed.username || parsed.password) throw new TypeError("baseUrl must not include userinfo");
+  if (parsed.search || parsed.hash) throw new TypeError("baseUrl must not include query or fragment");
+  return trimmed.replace(/\\/+$/, "");
+}}
+
+function validateHeaderAscii(name: string, value: string, allowSpace = false, maxLen?: number): string {{
+  if (typeof value !== "string" || value.length === 0) throw new TypeError(`${{name}} must be a non-empty string`);
+  if (maxLen !== undefined && value.length > maxLen) throw new TypeError(`${{name}} exceeds maximum length ${{maxLen}}`);
+  const lo = allowSpace ? 0x20 : 0x21;
+  for (let i = 0; i < value.length; i++) {{
+    const code = value.charCodeAt(i);
+    if (code < lo || code > 0x7e) throw new TypeError(`${{name}} contains invalid header characters`);
+  }}
+  return value;
+}}
+
+function buildOperationPath(template: string, pathParams?: Record<string, string | number>): string {{
+  const supplied = pathParams ?? {{}};
+  let path = template;
+  const required = [...template.matchAll(/\\{{([^}}]+)\\}}/g)].map((m) => m[1]);
+  for (const name of required) {{
+    if (!(name in supplied) || supplied[name] === undefined || supplied[name] === null) {{
+      throw new Error(`Missing required path parameter: ${{name}}`);
+    }}
+    const raw = String(supplied[name]);
+    if (!raw || raw === "." || raw === ".." || raw.includes("/") || raw.includes("\\\\") || /[\\x00-\\x1f\\x7f]/.test(raw)) {{
+      throw new Error(`Invalid path parameter value for: ${{name}}`);
+    }}
+    path = path.replace(`{{${{name}}}}`, encode(raw));
+  }}
+  if (/\\{{[^}}]+\\}}/.test(path)) throw new Error("Unreplaced path placeholder remaining");
+  return path;
+}}
+
 export class SafeRxClient {{
-  private readonly baseUrl: string;
-  private readonly apiKey: string;
-  private readonly clientName: string;
-  private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
+  readonly #baseUrl: string;
+  readonly #apiKey: string;
+  readonly #clientName: string;
+  readonly #fetchImpl: typeof fetch;
+  readonly #timeoutMs: number;
   /**
    * `timeoutMs` (a positive finite number) bounds each attempt -- connect, headers and body;
    * for the SSE event stream only the wait for headers. Retries get their own.
    */
   constructor(baseUrl: string, apiKey: string, clientName = "saferx-pharma-sdk", fetchImpl: typeof fetch = fetch, timeoutMs = DEFAULT_TIMEOUT_MS) {{
     if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new RangeError("timeoutMs must be a positive finite number");
-    this.baseUrl = baseUrl;
-    this.apiKey = apiKey;
-    this.clientName = clientName;
-    this.fetchImpl = fetchImpl;
-    this.timeoutMs = timeoutMs;
+    this.#baseUrl = validateBaseUrl(baseUrl);
+    this.#apiKey = validateHeaderAscii("apiKey", apiKey);
+    this.#clientName = validateHeaderAscii("clientName", clientName, true);
+    this.#fetchImpl = fetchImpl;
+    this.#timeoutMs = timeoutMs;
   }}
   async request(operationId: string, options: RequestOptions = {{}}): Promise<unknown> {{
     const operation = OPERATIONS[operationId]; if (!operation) throw new Error(`Unknown Enterprise operation: ${{operationId}}`);
     const isSse = _SSE_OPERATIONS.has(operationId);
     const isNonIdempotent = _NON_IDEMPOTENT_OPERATIONS.has(operationId);
-    let path = operation.path; for (const [key, value] of Object.entries(options.pathParams ?? {{}})) path = path.replace(`{{${{key}}}}`, encode(String(value)));
+    const path = buildOperationPath(operation.path, options.pathParams);
+    if (options.idempotencyKey !== undefined) validateHeaderAscii("idempotencyKey", options.idempotencyKey, false, 200);
     if (operation.idempotencyRequired && !options.idempotencyKey) throw new Error(`${{operationId}} requires idempotencyKey`);
     // One key per logical call, reused by every retry below, so a retry after a timeout whose
     // first attempt did complete is de-duplicated (and not charged again) by the server.
@@ -636,30 +752,34 @@ export class SafeRxClient {{
     }}
     const query = canonicalQuery(options.query);
     const requestId = crypto.randomUUID();
-    const signingPath = new URL(this.baseUrl).pathname.replace(/\\/+$/, "") + path;
+    const signingPath = new URL(this.#baseUrl).pathname.replace(/\\/+$/, "") + path;
     const bodyHash = await sha256(bodyBytes);
-    const target = `${{this.baseUrl.replace(/\\/+$/, "")}}${{path}}${{query ? `?${{query}}` : ""}}`;
+    const target = `${{this.#baseUrl}}${{path}}${{query ? `?${{query}}` : ""}}`;
     const acceptHeader = isSse ? "text/event-stream, application/json" : "application/json";
     for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {{
       if (options.signal?.aborted) throw abortReason(options.signal);
       // Every attempt is signed afresh: a reused nonce is rejected as a replay (401
       // API_KEY_NONCE_REJECTED), so a retry must carry a new timestamp, nonce and signature.
       const timestamp = new Date().toISOString(); const nonce = crypto.randomUUID();
-      const signature = await hmac(this.apiKey, canonicalRequest(operation.method, signingPath, query, bodyHash, timestamp, nonce));
-      const headers: Record<string, string> = {{ Accept: acceptHeader, "{key_header}": this.apiKey, "{timestamp_header}": timestamp, "{nonce_header}": nonce, "{signature_header}": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION }};
+      const signature = await hmac(this.#apiKey, canonicalRequest(operation.method, signingPath, query, bodyHash, timestamp, nonce));
+      const headers: Record<string, string> = {{ Accept: acceptHeader, "{key_header}": this.#apiKey, "{timestamp_header}": timestamp, "{nonce_header}": nonce, "{signature_header}": signature, "X-Request-ID": requestId, "X-SafeRx-Client-Kind": CLIENT_KIND, "X-SafeRx-Client-Name": this.#clientName, "X-SafeRx-Client-Version": SDK_VERSION, "X-SafeRx-SDK-Language": SDK_LANGUAGE, "X-SafeRx-SDK-Version": SDK_VERSION }};
       if (contentType !== undefined) headers["Content-Type"] = contentType; if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
       // The attempt's signal fires on the caller's abort or on the per-attempt timeout; only the
       // former is final (the timeout surfaces as a TimeoutError and is retried below). For the
       // SSE event stream the timeout is detached once headers arrive: the stream may
       // legitimately stay open longer than one request timeout.
       const attemptAbort = new AbortController();
-      const timeout = AbortSignal.timeout(this.timeoutMs);
+      const timeout = AbortSignal.timeout(this.#timeoutMs);
       const onTimeout = (): void => attemptAbort.abort(timeout.reason);
       timeout.addEventListener("abort", onTimeout, {{ once: true }});
       const signal = options.signal ? AbortSignal.any([options.signal, attemptAbort.signal]) : attemptAbort.signal;
       try {{
-        const response = await this.fetchImpl(target, {{ method: operation.method, headers, body: sendBody as BodyInit | undefined, signal }});
+        const response = await this.#fetchImpl(target, {{ method: operation.method, headers, body: sendBody as BodyInit | undefined, redirect: "manual", signal }});
         if (isSse) timeout.removeEventListener("abort", onTimeout);
+        if ((response.status >= 300 && response.status < 400) || response.type === "opaqueredirect") {{
+          const status = response.status || 302;
+          throw new SafeRxProblemDetailsError(status, {{ status, title: "UNEXPECTED_REDIRECT", safe_to_retry: false }}, requestId);
+        }}
         const raw = await response.text();
         if (response.ok) {{
           if (!raw) return undefined;
@@ -681,6 +801,8 @@ export class SafeRxClient {{
           throw new SafeRxProblemDetailsError(503, {{ status: 503, title: "UPSTREAM_UNAVAILABLE", safe_to_retry: !isNonIdempotent }}, requestId);
         }}
         await sleep(retryDelaySeconds(null, attempt) * 1000, options.signal);
+      }} finally {{
+        timeout.removeEventListener("abort", onTimeout);
       }}
     }}
     throw new Error("retry loop exhausted");
@@ -801,7 +923,54 @@ public sealed class SafeRxClient
     private const double RetryBackoffMaxSeconds = {backoff_max};
     private const double RetryAfterMaxSeconds = 60.0;
     private readonly HttpClient _http; private readonly Uri _baseUrl; private readonly string _apiKey; private readonly string _clientName;
-    public SafeRxClient(HttpClient http, Uri baseUrl, string apiKey, string clientName = "SafeRx") {{ _http = http; _baseUrl = baseUrl; _apiKey = apiKey; _clientName = clientName; }}
+    public static HttpClient CreateHttpClient() => new(new SocketsHttpHandler {{ AllowAutoRedirect = false }});
+    public SafeRxClient(Uri baseUrl, string apiKey, string clientName = "SafeRx") : this(CreateHttpClient(), baseUrl, apiKey, clientName) {{ }}
+    /// <remarks>Pass <see cref="CreateHttpClient"/> or an <see cref="HttpClient"/> configured with <c>AllowAutoRedirect = false</c> so signed headers are never forwarded across 3xx redirects.</remarks>
+    public SafeRxClient(HttpClient http, Uri baseUrl, string apiKey, string clientName = "SafeRx")
+    {{
+        if (!baseUrl.IsAbsoluteUri || !string.Equals(baseUrl.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("baseUrl must use https://", nameof(baseUrl));
+        if (!string.IsNullOrEmpty(baseUrl.UserInfo))
+            throw new ArgumentException("baseUrl must not include userinfo", nameof(baseUrl));
+        if (!string.IsNullOrEmpty(baseUrl.Query) || !string.IsNullOrEmpty(baseUrl.Fragment))
+            throw new ArgumentException("baseUrl must not include query or fragment", nameof(baseUrl));
+        ValidateHeaderAscii(nameof(apiKey), apiKey, allowSpace: false);
+        ValidateHeaderAscii(nameof(clientName), clientName, allowSpace: true);
+        _http = http; _baseUrl = baseUrl; _apiKey = apiKey; _clientName = clientName;
+    }}
+
+    private static void ValidateHeaderAscii(string name, string value, bool allowSpace, int? maxLen = null)
+    {{
+        if (string.IsNullOrEmpty(value)) throw new ArgumentException($"{{name}} must be non-empty", name);
+        if (maxLen.HasValue && value.Length > maxLen.Value) throw new ArgumentException($"{{name}} exceeds maximum length {{maxLen.Value}}", name);
+        var lo = allowSpace ? (char)0x20 : (char)0x21;
+        foreach (var ch in value)
+        {{
+            if (ch < lo || ch > (char)0x7E) throw new ArgumentException($"{{name}} contains invalid header characters", name);
+        }}
+    }}
+
+    private static string BuildOperationPath(string template, IReadOnlyDictionary<string, string>? pathParams)
+    {{
+        var path = template;
+        var supplied = pathParams ?? new Dictionary<string, string>();
+        var idx = 0;
+        while ((idx = template.IndexOf('{{', idx)) >= 0)
+        {{
+            var end = template.IndexOf('}}', idx + 1);
+            if (end < 0) break;
+            var name = template[(idx + 1)..end];
+            if (!supplied.TryGetValue(name, out var raw) || string.IsNullOrEmpty(raw))
+                throw new ArgumentException($"Missing required path parameter: {{name}}", nameof(pathParams));
+            if (raw is "." or ".." || raw.Contains('/') || raw.Contains('\\\\') || raw.Any(c => c < 0x20 || c == 0x7F))
+                throw new ArgumentException($"Invalid path parameter value for: {{name}}", nameof(pathParams));
+            path = path.Replace("{{" + name + "}}", Uri.EscapeDataString(raw), StringComparison.Ordinal);
+            idx = end + 1;
+        }}
+        if (path.Contains('{{') || path.Contains('}}'))
+            throw new ArgumentException("Unreplaced path placeholder remaining", nameof(pathParams));
+        return path;
+    }}
 
     /// <summary>
     /// Seconds to wait before retry <paramref name="attempt"/> + 1. The server's Retry-After
@@ -903,7 +1072,8 @@ public sealed class SafeRxClient
         if (body is not null && multipart is not null) throw new ArgumentException("pass either body or multipart, not both");
         var isSse = SseOperations.Contains(operationId);
         var isNonIdempotent = NonIdempotentOperations.Contains(operationId);
-        var path = operation.Path; foreach (var pair in pathParams ?? new Dictionary<string, string>()) path = path.Replace("{{" + pair.Key + "}}", Uri.EscapeDataString(pair.Value), StringComparison.Ordinal);
+        var path = BuildOperationPath(operation.Path, pathParams);
+        if (idempotencyKey is not null) ValidateHeaderAscii(nameof(idempotencyKey), idempotencyKey, allowSpace: false, maxLen: 200);
         if (operation.IdempotencyRequired && string.IsNullOrWhiteSpace(idempotencyKey)) throw new ArgumentException("Operation requires idempotencyKey", nameof(idempotencyKey));
         // One key per logical call, reused by every retry below, so a retry after a timeout whose
         // first attempt did complete is de-duplicated (and not charged again) by the server.
@@ -921,8 +1091,7 @@ public sealed class SafeRxClient
             var signingPath = _baseUrl.AbsolutePath.TrimEnd('/') + path;
             var canonical = string.Join("\\n", operation.Method.Method.ToUpperInvariant(), signingPath, canonicalQuery, bodyHash, timestamp, nonce);
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_apiKey)); var signature = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            var relativeTarget = path.TrimStart('/') + (string.IsNullOrEmpty(canonicalQuery) ? "" : "?" + canonicalQuery);
-            var requestUri = new Uri(new Uri(_baseUrl.ToString().TrimEnd('/') + "/"), relativeTarget);
+            var requestUri = new Uri(_baseUrl.GetLeftPart(UriPartial.Authority) + signingPath + (string.IsNullOrEmpty(canonicalQuery) ? "" : "?" + canonicalQuery));
             using var request = new HttpRequestMessage(operation.Method, requestUri);
             request.Headers.TryAddWithoutValidation("Accept", acceptHeader);
             request.Headers.TryAddWithoutValidation("{key_header}", _apiKey);
@@ -941,6 +1110,17 @@ public sealed class SafeRxClient
             else if (body is not null) {{ request.Content = new StringContent(json, Encoding.UTF8, "application/json"); }}
             try {{
                 using var response = await _http.SendAsync(request, cancellationToken);
+                var statusInt = (int)response.StatusCode;
+                if (statusInt is >= 300 and < 400 || (response.RequestMessage?.RequestUri is Uri finalUri && finalUri != requestUri))
+                {{
+                    var redirectStatus = statusInt is >= 300 and < 400 ? statusInt : 302;
+                    throw new SafeRxProblemDetailsException((HttpStatusCode)redirectStatus, JsonSerializer.SerializeToElement(new Dictionary<string, object>
+                    {{
+                        ["status"] = redirectStatus,
+                        ["title"] = "UNEXPECTED_REDIRECT",
+                        ["safe_to_retry"] = false,
+                    }}));
+                }}
                 var raw = await response.Content.ReadAsStringAsync(cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {{
@@ -1010,11 +1190,11 @@ def generate(verify: bool = False) -> int:
         OUT / "csharp/SafeRxClient.cs": csharp_client(ops, retry),
         OUT / "python/pyproject.toml": f'''[build-system]\nrequires = ["setuptools>=68"]\nbuild-backend = "setuptools.build_meta"\n\n[project]\nname = "saferx-pharma"\nversion = "{PYTHON_PACKAGE_VERSION}"\ndescription = "Signed Python client for the SafeRx Enterprise API"\nreadme = "README.md"\nrequires-python = ">=3.11"\nlicense = {{text = "MIT"}}\nauthors = [{{name = "SafeRx"}}]\ndependencies = []\n\n[project.urls]\nHomepage = "https://docs.saferx.online"\nRepository = "https://github.com/KaRamHelal/SafeRx_Pharma"\n''',
         OUT / "python/README.md": f'''# saferx-pharma\n\nSigned Python client for the [SafeRx Enterprise API]({PKG_DOCS_URL}).\n\n**Server-side use only.** This client signs every request with your API key\nas the HMAC secret -- never embed it in browser or client-controlled code.\n\n```bash\npip install saferx-pharma\n```\n\n```python\nimport os\nimport uuid\n\nfrom saferx_pharma import SafeRxClient\n\nclient = SafeRxClient(\n    base_url="https://saferx.online/api/enterprise/v1",\n    api_key=os.environ["SAFERX_API_KEY"],\n)\n\nresult = client.enterprise_safety_check(\n    body={{\n        "locale": "en",\n        "medications": [{{"input_text": "Augmentin 1g"}}],\n        "requested_domains": ["ddi"],\n    }},\n    idempotency_key=str(uuid.uuid4()),  # new request = new key\n)\n```\n\n## Clinical & Licensing Notice\n\n- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and educational medication-safety data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `outcome.blocked` states returned by the API.\n- **Licensing:** This SDK package is MIT-licensed. Hosted SafeRx Enterprise API access and clinical/registry data remain proprietary under [saferx.online/terms](https://saferx.online/terms).\n\nFull docs: {PKG_DOCS_URL}\n''',
-        OUT / "typescript/package.json": f'''{{\n  "name": "saferx-pharma-sdk",\n  "version": "{SDK_VERSION}",\n  "description": "Signed TypeScript client for the SafeRx Enterprise API",\n  "license": "MIT",\n  "homepage": "{PKG_DOCS_URL}",\n  "repository": {{"type": "git", "url": "git+https://github.com/KaRamHelal/SafeRx_Pharma.git"}},\n  "type": "module",\n  "types": "./dist/client.d.ts",\n  "exports": {{".": {{"types": "./dist/client.d.ts", "import": "./dist/client.js", "default": "./dist/client.js"}}}},\n  "files": ["dist", "src", "README.md"],\n  "engines": {{"node": ">=20"}},\n  "scripts": {{"build": "tsc -p tsconfig.json", "test": "node --input-type=module -e \\"import {{ OPERATIONS, canonicalQuery, canonicalRequest }} from './dist/client.js'; if (Object.keys(OPERATIONS).length !== 23) process.exit(1); if (canonicalQuery({{ b: 2, a: 1 }}) !== 'a=1&b=2') process.exit(1); if (!canonicalRequest('GET', '/api/enterprise/v1/status', '', 'e3b0', 't', 'n').includes('/api/enterprise/v1/status')) process.exit(1);\\""}},\n  "devDependencies": {{"typescript": "6.0.3"}}\n}}\n''',
+        OUT / "typescript/package.json": f'''{{\n  "name": "saferx-pharma-sdk",\n  "version": "{SDK_VERSION}",\n  "description": "Signed TypeScript client for the SafeRx Enterprise API",\n  "license": "MIT",\n  "homepage": "{PKG_DOCS_URL}",\n  "repository": {{"type": "git", "url": "git+https://github.com/KaRamHelal/SafeRx_Pharma.git"}},\n  "type": "module",\n  "types": "./dist/client.d.ts",\n  "exports": {{".": {{"types": "./dist/client.d.ts", "import": "./dist/client.js", "default": "./dist/client.js"}}}},\n  "files": ["dist", "src", "README.md"],\n  "engines": {{"node": ">=20"}},\n  "scripts": {{"build": "tsc -p tsconfig.json", "test": "node --input-type=module -e \\"import {{ OPERATIONS, canonicalQuery, canonicalRequest }} from './dist/client.js'; if (Object.keys(OPERATIONS).length !== {len(ops)}) process.exit(1); if (canonicalQuery({{ b: 2, a: 1 }}) !== 'a=1&b=2') process.exit(1); if (!canonicalRequest('GET', '/api/enterprise/v1/status', '', 'e3b0', 't', 'n').includes('/api/enterprise/v1/status')) process.exit(1);\\""}},\n  "devDependencies": {{"typescript": "6.0.3"}}\n}}\n''',
         OUT / "typescript/tsconfig.json": '''{\n  "compilerOptions": {"target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext", "strict": true, "declaration": true, "outDir": "dist", "rootDir": "src", "skipLibCheck": true},\n  "include": ["src/**/*.ts"]\n}\n''',
         OUT / "typescript/README.md": f'''# saferx-pharma-sdk\n\nSigned TypeScript client for the [SafeRx Enterprise API]({PKG_DOCS_URL}).\n\n**Server-side use only.** This client signs every request with your API key\nas the HMAC secret -- never import or bundle it into browser or\nclient-controlled code.\n\n```bash\nnpm install saferx-pharma-sdk\n```\n\n```typescript\nimport {{ SafeRxClient }} from "saferx-pharma-sdk";\n\nconst client = new SafeRxClient(\n  "https://saferx.online/api/enterprise/v1",\n  process.env.SAFERX_API_KEY!,\n);\n\nconst result = await client.request("enterprise_safety_check", {{\n  body: {{\n    locale: "en",\n    medications: [{{ input_text: "Augmentin 1g" }}],\n    requested_domains: ["ddi"],\n  }},\n  idempotencyKey: crypto.randomUUID(), // new request = new key\n}});\n```\n\n## Clinical & Licensing Notice\n\n- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and educational medication-safety data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `outcome.blocked` states returned by the API.\n- **Licensing:** This SDK package is MIT-licensed. Hosted SafeRx Enterprise API access and clinical/registry data remain proprietary under [saferx.online/terms](https://saferx.online/terms).\n\nFull docs: {PKG_DOCS_URL}\n''',
         OUT / "csharp/SafeRx.csproj": f'''<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net8.0</TargetFramework>\n    <PackageId>SafeRx</PackageId>\n    <Version>{SDK_VERSION}</Version>\n    <Authors>SafeRx</Authors>\n    <Description>Signed .NET client for the SafeRx Enterprise API.</Description>\n    <PackageTags>saferx;enterprise-api;medication-safety</PackageTags>\n    <PackageLicenseExpression>MIT</PackageLicenseExpression>\n    <PackageProjectUrl>{PKG_DOCS_URL}</PackageProjectUrl>\n    <RepositoryUrl>https://github.com/KaRamHelal/SafeRx_Pharma</RepositoryUrl>\n    <PackageReadmeFile>README.md</PackageReadmeFile>\n    <Nullable>enable</Nullable>\n    <ImplicitUsings>enable</ImplicitUsings>\n    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>\n  </PropertyGroup>\n  <ItemGroup>\n    <None Include="README.md" Pack="true" PackagePath="\\" />\n  </ItemGroup>\n</Project>\n''',
-        OUT / "csharp/README.md": f'''# SafeRx\n\nSigned .NET client for the [SafeRx Enterprise API]({PKG_DOCS_URL}).\n\n**Server-side use only.** This client signs every request with your API key\nas the HMAC secret -- never embed it in browser, Blazor WebAssembly, or\nclient-controlled code.\n\n```xml\n<PackageReference Include="SafeRx" Version="{SDK_VERSION}" />\n```\n\n```csharp\nusing SafeRx;\n\nusing var http = new HttpClient();\nvar client = new SafeRxClient(\n    http,\n    new Uri("https://saferx.online/api/enterprise/v1"),\n    Environment.GetEnvironmentVariable("SAFERX_API_KEY")!\n);\n\nvar result = await client.RequestAsync(\n    "enterprise_safety_check",\n    new {{\n        locale = "en",\n        medications = new[] {{ new {{ input_text = "Augmentin 1g" }} }},\n        requested_domains = new[] {{ "ddi" }}\n    }},\n    idempotencyKey: Guid.NewGuid().ToString() // new request = new key\n);\n```\n\n## Clinical & Licensing Notice\n\n- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and educational medication-safety data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `outcome.blocked` states returned by the API.\n- **Licensing:** This SDK package is MIT-licensed. Hosted SafeRx Enterprise API access and clinical/registry data remain proprietary under [saferx.online/terms](https://saferx.online/terms).\n\nFull docs: {PKG_DOCS_URL}\n''',
+        OUT / "csharp/README.md": f'''# SafeRx\n\nSigned .NET client for the [SafeRx Enterprise API]({PKG_DOCS_URL}).\n\n**Server-side use only.** This client signs every request with your API key\nas the HMAC secret -- never embed it in browser, Blazor WebAssembly, or\nclient-controlled code.\n\n```xml\n<PackageReference Include="SafeRx" Version="{SDK_VERSION}" />\n```\n\n```csharp\nusing SafeRx;\n\nusing var http = SafeRxClient.CreateHttpClient();\nvar client = new SafeRxClient(\n    http,\n    new Uri("https://saferx.online/api/enterprise/v1"),\n    Environment.GetEnvironmentVariable("SAFERX_API_KEY")!\n);\n\nvar result = await client.RequestAsync(\n    "enterprise_safety_check",\n    new {{\n        locale = "en",\n        medications = new[] {{ new {{ input_text = "Augmentin 1g" }} }},\n        requested_domains = new[] {{ "ddi" }}\n    }},\n    idempotencyKey: Guid.NewGuid().ToString() // new request = new key\n);\n```\n\n## Clinical & Licensing Notice\n\n- **Clinical disclaimer:** SafeRx provides pharmaceutical reference and educational medication-safety data for licensed healthcare workflows. It is **not a medical device**, does not provide medical advice or dispensing authorization, and does not replace qualified pharmacist or physician judgment. Callers must enforce `review.required` and `outcome.blocked` states returned by the API.\n- **Licensing:** This SDK package is MIT-licensed. Hosted SafeRx Enterprise API access and clinical/registry data remain proprietary under [saferx.online/terms](https://saferx.online/terms).\n\nFull docs: {PKG_DOCS_URL}\n''',
     }
     source_hashes = {
         str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()

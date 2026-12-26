@@ -22,7 +22,65 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+import re
+
+
+class _NoRedirectHandler(HTTPRedirectHandler):
+    """Refuse every 3xx redirect so X-SafeRx-API-Key and X-SafeRx-Signature never leave the origin."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):  # noqa: ANN001
+        return None
+
+
+_NO_REDIRECT_OPENER = build_opener(_NoRedirectHandler())
+urlopen = _NO_REDIRECT_OPENER.open
+_PATH_PLACEHOLDER_RE = re.compile(r"\{([^}]+)\}")
+
+
+def _validate_base_url(base_url: str) -> str:
+    raw = base_url.strip()
+    if any(ord(c) < 0x20 or ord(c) == 0x7F for c in raw):
+        raise ValueError("base_url must not include control characters")
+    if "?" in raw or "#" in raw:
+        raise ValueError("base_url must not include query or fragment")
+    parsed = urlsplit(raw)
+    if parsed.scheme != "https" or not parsed.netloc:
+        raise ValueError("base_url must use https://")
+    if parsed.username is not None or parsed.password is not None:
+        raise ValueError("base_url must not include userinfo")
+    if parsed.query or parsed.fragment:
+        raise ValueError("base_url must not include query or fragment")
+    return raw.rstrip("/")
+
+
+def _validate_header_ascii(name: str, value: str, *, allow_space: bool = False, max_len: int | None = None) -> str:
+    if not isinstance(value, str) or not value:
+        raise ValueError(f"{name} must be a non-empty string")
+    if max_len is not None and len(value) > max_len:
+        raise ValueError(f"{name} exceeds maximum length {max_len}")
+    lo = 0x20 if allow_space else 0x21
+    for ch in value:
+        code = ord(ch)
+        if code < lo or code > 0x7E:
+            raise ValueError(f"{name} contains invalid header characters")
+    return value
+
+
+def _build_operation_path(template: str, path_params: dict[str, Any] | None) -> str:
+    supplied = path_params or {}
+    path = template
+    required = _PATH_PLACEHOLDER_RE.findall(template)
+    for name in required:
+        if name not in supplied or supplied[name] is None:
+            raise ValueError(f"Missing required path parameter: {name}")
+        raw = str(supplied[name])
+        if not raw or raw in {".", ".."} or "/" in raw or "\\" in raw or any(ord(c) < 0x20 or ord(c) == 0x7F for c in raw):
+            raise ValueError(f"Invalid path parameter value for: {name}")
+        path = path.replace("{" + name + "}", quote(raw, safe="-._~"))
+    if _PATH_PLACEHOLDER_RE.search(path):
+        raise ValueError("Unreplaced path placeholder remaining")
+    return path
 
 
 MAX_ATTEMPTS = 3
@@ -216,10 +274,13 @@ def _is_retryable_http_error(status: int, problem: dict[str, Any], non_idempoten
 
 class SafeRxClient:
     def __init__(self, base_url: str, api_key: str, *, client_name: str = "saferx-pharma", timeout: float = 30.0):
-        self.base_url = base_url.rstrip("/")
-        self.api_key = api_key
-        self.client_name = client_name
+        self.base_url = _validate_base_url(base_url)
+        self.api_key = _validate_header_ascii("api_key", api_key)
+        self.client_name = _validate_header_ascii("client_name", client_name, allow_space=True)
         self.timeout = timeout
+
+    def __repr__(self) -> str:
+        return f"SafeRxClient(base_url={self.base_url!r}, client_name={self.client_name!r}, api_key='<redacted>')"
 
     def request(
         self,
@@ -236,9 +297,9 @@ class SafeRxClient:
         operation = OPERATIONS[operation_id]
         is_sse = operation_id in _SSE_OPERATIONS
         is_non_idempotent = operation_id in _NON_IDEMPOTENT_OPERATIONS
-        path = operation.path
-        for name, value in (path_params or {}).items():
-            path = path.replace("{" + name + "}", quote(str(value), safe="-._~"))
+        path = _build_operation_path(operation.path, path_params)
+        if idempotency_key is not None:
+            idempotency_key = _validate_header_ascii("idempotency_key", idempotency_key, max_len=200)
         content_type: str | None = None
         if multipart is not None:
             body_bytes, content_type = encode_multipart(multipart)
@@ -288,6 +349,13 @@ class SafeRxClient:
             request = Request(target, data=body_bytes or None, headers=headers, method=operation.method)
             try:
                 with urlopen(request, timeout=self.timeout) as response:
+                    status = getattr(response, "status", 200)
+                    if 300 <= status < 400:
+                        raise SafeRxProblemDetailsError(
+                            status,
+                            {"status": status, "title": "UNEXPECTED_REDIRECT", "safe_to_retry": False},
+                            request_id,
+                        )
                     raw = response.read()
                     if not raw:
                         return None
@@ -300,6 +368,12 @@ class SafeRxClient:
                     except ValueError:
                         return raw.decode("utf-8", errors="replace")
             except HTTPError as error:
+                if 300 <= error.code < 400:
+                    raise SafeRxProblemDetailsError(
+                        error.code,
+                        {"status": error.code, "title": "UNEXPECTED_REDIRECT", "safe_to_retry": False},
+                        request_id,
+                    ) from error
                 problem = _parse_problem(error.code, error.read())
                 if _is_retryable_http_error(error.code, problem, is_non_idempotent) and attempt + 1 < MAX_ATTEMPTS:
                     error_headers = getattr(error, "headers", None)

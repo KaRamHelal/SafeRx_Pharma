@@ -87,6 +87,7 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
         "enterprise_safety_check",
         "enterprise_safety_check_read",
         "enterprise_safety_check_batch",
+        "enterprise_safety_pregnancy_lactation_peers",
         "enterprise_safety_capabilities",
         "enterprise_erx_safety_check",
         "enterprise_allergy_resolve",
@@ -128,6 +129,7 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
                 "enterprise_safety_check",
                 "enterprise_safety_check_read",
                 "enterprise_safety_check_batch",
+                "enterprise_safety_pregnancy_lactation_peers",
                 "enterprise_safety_capabilities",
                 "enterprise_erx_safety_check",
             ],
@@ -371,6 +373,20 @@ CAPABILITIES_RESPONSE: dict[str, Any] = {
             "method": "POST",
             "operation_id": "enterprise_safety_check_batch",
             "path": "/api/enterprise/v1/safety/check-batches",
+        },
+        {
+            "capability_ref": "safety",
+            "dependency_status": "implemented",
+            "display_obligations": {
+                "bilingual_required": True,
+                "educational_context_required": True,
+                "review_state_required": True,
+                "source_provenance_required": True,
+            },
+            "idempotency_required": True,
+            "method": "POST",
+            "operation_id": "enterprise_safety_pregnancy_lactation_peers",
+            "path": "/api/enterprise/v1/safety/pregnancy-lactation/peers",
         },
         {
             "capability_ref": "safety",
@@ -1408,6 +1424,80 @@ def build() -> dict[str, dict[str, Any]]:
                 {"client_item_id": "rx-2", "check_id": "chk_22222222222222222222222222222222"},
             ],
             "result_retrieval": "GET /api/enterprise/v1/safety/checks/{check_id}",
+        },
+    }
+
+    examples["enterprise_safety_pregnancy_lactation_peers"] = {
+        "request": {
+            "body": {
+                "sfrx_id": "SRX-003-000308",
+                "patient_context": {
+                    "pregnancy_status": "pregnant",
+                    "pregnancy_context": {
+                        "gestational_age_weeks": 32,
+                        "gestational_age_reference_date": "2026-12-26",
+                    },
+                },
+                "locale": "en",
+            },
+            "headers": {"Idempotency-Key": "example-maternal-peers-0001"},
+        },
+        "response": {
+            "status": "evaluated",
+            "reason": None,
+            "disposition": "options_available",
+            "active_windows": ["T3"],
+            "source_sfrx_id": "SRX-003-000308",
+            "source_effective_risk": 7,
+            "rulebook_version": "3.0.0",
+            "pllr_version": "pllr_V3.6.65",
+            "registry_snapshot_id": "registry_v211",
+            "brand_hydration_status": "hydrated",
+            "first_line_notice": None,
+            "options": [
+                {
+                    "rule_id": "OB-NSAID-PREG",
+                    "domain": "Pain & Fever",
+                    "mode": "cross_class_switch",
+                    "molecule": {"en": "Paracetamol", "ar": "باراسيتامول"},
+                    "route": "oral",
+                    "dosage_form_release_scope": None,
+                    "target_effective_risk": 2,
+                    "relative_lower_risk_specialist_option": False,
+                    "strength_band_note": None,
+                    "indication_scope": {"en": "Pain / fever", "ar": "الألم أو ارتفاع الحرارة"},
+                    "rationale": {
+                        "en": "Systemic NSAIDs carry fetal renal/oligohydramnios warning from 20 weeks onward and premature ductus arteriosus closure risk in T3. Discuss paracetamol as a lower-risk option.",
+                        "ar": "تحمل مضادات الالتهاب غير الستيرويدية الجهازية تحذيرًا بشأن الكلى والسائل الأمنيوسي من الأسبوع 20 وإغلاق القناة الشريانية بالثلث الثالث. يُعد الباراسيتامول خيارًا أقل خطورة للمناقشة.",
+                    },
+                    "citations": ["FDA", "ACOG", "NICE"],
+                    "reviewed_at": "2026-12-26",
+                    "brands": [
+                        {
+                            "sfrx_id": "SRX-003-000373",
+                            "display_name": {"en": "ABIMOL 500", "ar": "أبيمول 500"},
+                            "strength": "500 MG",
+                            "route": {"en": "oral", "ar": "فموي"},
+                            "manufacturer": {"en": "GLAXO SMITHKLINE", "ar": "جلاكسو"},
+                            "in_stock": 1,
+                        }
+                    ],
+                }
+            ],
+            "display_obligations": {
+                "educational_boundary": {
+                    "en": "Educational reference only. Discuss every medication option with your physician or pharmacist before starting, changing, or stopping any medicine.",
+                    "ar": "مرجع تعليمي فقط. ناقشي كل خيار دوائي مع الطبيب أو الصيدلي قبل بدء أو تغيير أو إيقاف أي دواء.",
+                },
+                "rx_prescriber_review_required": True,
+                "rx_review_notice": {
+                    "en": "Prescription review required before any switch.",
+                    "ar": "يلزم مراجعة الطبيب المختص قبل أي تغيير في الدواء.",
+                },
+                "do_not_abruptly_stop": False,
+                "stop_warning": None,
+                "attribution": "SafeRx Clinical Team",
+            },
         },
     }
 

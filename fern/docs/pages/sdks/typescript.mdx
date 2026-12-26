@@ -56,7 +56,7 @@ attempt (including bounded retries). Supported `RequestOptions` properties:
   `multipart/form-data` uploads (`{ filename, content: Uint8Array, contentType? }`,
   mutually exclusive with `body`).
 - `idempotencyKey`: sent as `Idempotency-Key`; required for
-  `enterprise_safety_check`, `enterprise_erx_safety_check`,
+  `enterprise_safety_check`, `enterprise_safety_pregnancy_lactation_peers`, `enterprise_erx_safety_check`,
   `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
   Generate a new key for each logical request (`crypto.randomUUID()`); a retry of the
   *same* request must reuse its key. On any other POST the client generates one per call

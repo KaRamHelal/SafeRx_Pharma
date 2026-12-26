@@ -15,6 +15,7 @@ on:
       - "llms.txt"
       - "RELEASE_CHECKLIST.md"
       - "SECURITY.md"
+      - "scripts/**"
       - "scripts/release_preflight.py"
       - "scripts/scan_licensed_identifiers.py"
       - "scripts/protected-identifier-patterns.json"
@@ -39,6 +40,7 @@ on:
       - "llms.txt"
       - "RELEASE_CHECKLIST.md"
       - "SECURITY.md"
+      - "scripts/**"
       - "scripts/release_preflight.py"
       - "scripts/scan_licensed_identifiers.py"
       - "scripts/protected-identifier-patterns.json"
@@ -61,6 +63,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0  # release_preflight.py compares against past git tags (vX.Y.Z)
+          persist-credentials: false
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
           python-version: "3.11"

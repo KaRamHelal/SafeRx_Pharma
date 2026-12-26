@@ -124,7 +124,54 @@ public sealed class SafeRxClient
     private const double RetryBackoffMaxSeconds = 2.0;
     private const double RetryAfterMaxSeconds = 60.0;
     private readonly HttpClient _http; private readonly Uri _baseUrl; private readonly string _apiKey; private readonly string _clientName;
-    public SafeRxClient(HttpClient http, Uri baseUrl, string apiKey, string clientName = "SafeRx") { _http = http; _baseUrl = baseUrl; _apiKey = apiKey; _clientName = clientName; }
+    public static HttpClient CreateHttpClient() => new(new SocketsHttpHandler { AllowAutoRedirect = false });
+    public SafeRxClient(Uri baseUrl, string apiKey, string clientName = "SafeRx") : this(CreateHttpClient(), baseUrl, apiKey, clientName) { }
+    /// <remarks>Pass <see cref="CreateHttpClient"/> or an <see cref="HttpClient"/> configured with <c>AllowAutoRedirect = false</c> so signed headers are never forwarded across 3xx redirects.</remarks>
+    public SafeRxClient(HttpClient http, Uri baseUrl, string apiKey, string clientName = "SafeRx")
+    {
+        if (!baseUrl.IsAbsoluteUri || !string.Equals(baseUrl.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase))
+            throw new ArgumentException("baseUrl must use https://", nameof(baseUrl));
+        if (!string.IsNullOrEmpty(baseUrl.UserInfo))
+            throw new ArgumentException("baseUrl must not include userinfo", nameof(baseUrl));
+        if (!string.IsNullOrEmpty(baseUrl.Query) || !string.IsNullOrEmpty(baseUrl.Fragment))
+            throw new ArgumentException("baseUrl must not include query or fragment", nameof(baseUrl));
+        ValidateHeaderAscii(nameof(apiKey), apiKey, allowSpace: false);
+        ValidateHeaderAscii(nameof(clientName), clientName, allowSpace: true);
+        _http = http; _baseUrl = baseUrl; _apiKey = apiKey; _clientName = clientName;
+    }
+
+    private static void ValidateHeaderAscii(string name, string value, bool allowSpace, int? maxLen = null)
+    {
+        if (string.IsNullOrEmpty(value)) throw new ArgumentException($"{name} must be non-empty", name);
+        if (maxLen.HasValue && value.Length > maxLen.Value) throw new ArgumentException($"{name} exceeds maximum length {maxLen.Value}", name);
+        var lo = allowSpace ? (char)0x20 : (char)0x21;
+        foreach (var ch in value)
+        {
+            if (ch < lo || ch > (char)0x7E) throw new ArgumentException($"{name} contains invalid header characters", name);
+        }
+    }
+
+    private static string BuildOperationPath(string template, IReadOnlyDictionary<string, string>? pathParams)
+    {
+        var path = template;
+        var supplied = pathParams ?? new Dictionary<string, string>();
+        var idx = 0;
+        while ((idx = template.IndexOf('{', idx)) >= 0)
+        {
+            var end = template.IndexOf('}', idx + 1);
+            if (end < 0) break;
+            var name = template[(idx + 1)..end];
+            if (!supplied.TryGetValue(name, out var raw) || string.IsNullOrEmpty(raw))
+                throw new ArgumentException($"Missing required path parameter: {name}", nameof(pathParams));
+            if (raw is "." or ".." || raw.Contains('/') || raw.Contains('\\') || raw.Any(c => c < 0x20 || c == 0x7F))
+                throw new ArgumentException($"Invalid path parameter value for: {name}", nameof(pathParams));
+            path = path.Replace("{" + name + "}", Uri.EscapeDataString(raw), StringComparison.Ordinal);
+            idx = end + 1;
+        }
+        if (path.Contains('{') || path.Contains('}'))
+            throw new ArgumentException("Unreplaced path placeholder remaining", nameof(pathParams));
+        return path;
+    }
 
     /// <summary>
     /// Seconds to wait before retry <paramref name="attempt"/> + 1. The server's Retry-After
@@ -226,7 +273,8 @@ public sealed class SafeRxClient
         if (body is not null && multipart is not null) throw new ArgumentException("pass either body or multipart, not both");
         var isSse = SseOperations.Contains(operationId);
         var isNonIdempotent = NonIdempotentOperations.Contains(operationId);
-        var path = operation.Path; foreach (var pair in pathParams ?? new Dictionary<string, string>()) path = path.Replace("{" + pair.Key + "}", Uri.EscapeDataString(pair.Value), StringComparison.Ordinal);
+        var path = BuildOperationPath(operation.Path, pathParams);
+        if (idempotencyKey is not null) ValidateHeaderAscii(nameof(idempotencyKey), idempotencyKey, allowSpace: false, maxLen: 200);
         if (operation.IdempotencyRequired && string.IsNullOrWhiteSpace(idempotencyKey)) throw new ArgumentException("Operation requires idempotencyKey", nameof(idempotencyKey));
         // One key per logical call, reused by every retry below, so a retry after a timeout whose
         // first attempt did complete is de-duplicated (and not charged again) by the server.
@@ -244,8 +292,7 @@ public sealed class SafeRxClient
             var signingPath = _baseUrl.AbsolutePath.TrimEnd('/') + path;
             var canonical = string.Join("\n", operation.Method.Method.ToUpperInvariant(), signingPath, canonicalQuery, bodyHash, timestamp, nonce);
             using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(_apiKey)); var signature = Convert.ToBase64String(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical))).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-            var relativeTarget = path.TrimStart('/') + (string.IsNullOrEmpty(canonicalQuery) ? "" : "?" + canonicalQuery);
-            var requestUri = new Uri(new Uri(_baseUrl.ToString().TrimEnd('/') + "/"), relativeTarget);
+            var requestUri = new Uri(_baseUrl.GetLeftPart(UriPartial.Authority) + signingPath + (string.IsNullOrEmpty(canonicalQuery) ? "" : "?" + canonicalQuery));
             using var request = new HttpRequestMessage(operation.Method, requestUri);
             request.Headers.TryAddWithoutValidation("Accept", acceptHeader);
             request.Headers.TryAddWithoutValidation("X-SafeRx-API-Key", _apiKey);
@@ -264,6 +311,17 @@ public sealed class SafeRxClient
             else if (body is not null) { request.Content = new StringContent(json, Encoding.UTF8, "application/json"); }
             try {
                 using var response = await _http.SendAsync(request, cancellationToken);
+                var statusInt = (int)response.StatusCode;
+                if (statusInt is >= 300 and < 400 || (response.RequestMessage?.RequestUri is Uri finalUri && finalUri != requestUri))
+                {
+                    var redirectStatus = statusInt is >= 300 and < 400 ? statusInt : 302;
+                    throw new SafeRxProblemDetailsException((HttpStatusCode)redirectStatus, JsonSerializer.SerializeToElement(new Dictionary<string, object>
+                    {
+                        ["status"] = redirectStatus,
+                        ["title"] = "UNEXPECTED_REDIRECT",
+                        ["safe_to_retry"] = false,
+                    }));
+                }
                 var raw = await response.Content.ReadAsStringAsync(cancellationToken);
                 if (response.IsSuccessStatusCode)
                 {

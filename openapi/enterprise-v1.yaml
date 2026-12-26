@@ -288,7 +288,15 @@ paths:
           minLength: 2
           maxLength: 120
       - $ref: ./components.yaml#/components/parameters/cursor
-      - $ref: ./components.yaml#/components/parameters/limit
+      - name: limit
+        in: query
+        required: false
+        description: Maximum items returned (capped at 20 on paid tiers and 10 on enterprise_free).
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 20
+          default: 10
       - name: locale
         in: query
         required: false
@@ -339,14 +347,20 @@ paths:
       - $ref: ./components.yaml#/components/parameters/signedNonce
       - $ref: ./components.yaml#/components/parameters/signedTimestamp
       - $ref: ./components.yaml#/components/parameters/sfrxId
+      - name: locale
+        in: query
+        required: false
+        schema:
+          $ref: ./components.yaml#/components/schemas/Locale
+          default: en
       - name: limit
         in: query
         required: false
-        description: Maximum items per tier (each tier is capped separately).
+        description: Maximum items per tier (capped at 20 on paid tiers and 10 on enterprise_free).
         schema:
           type: integer
           minimum: 1
-          maximum: 50
+          maximum: 20
           default: 10
       responses:
         '200':
@@ -373,14 +387,20 @@ paths:
       - $ref: ./components.yaml#/components/parameters/signedNonce
       - $ref: ./components.yaml#/components/parameters/signedTimestamp
       - $ref: ./components.yaml#/components/parameters/sfrxId
+      - name: locale
+        in: query
+        required: false
+        schema:
+          $ref: ./components.yaml#/components/schemas/Locale
+          default: en
       - name: limit
         in: query
         required: false
-        description: Maximum items per tier (each tier is capped separately).
+        description: Maximum items per tier (capped at 20 on paid tiers and 10 on enterprise_free).
         schema:
           type: integer
           minimum: 1
-          maximum: 50
+          maximum: 20
           default: 10
       responses:
         '200':

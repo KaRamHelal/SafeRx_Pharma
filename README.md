@@ -28,7 +28,7 @@
 
 ---
 
-This repository publishes the public **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`23` live operations; every object schema closed except two typed per-domain maps), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
+This repository publishes the public **SafeRx Enterprise API** surface: the closed-schema **OpenAPI 3.1.1** specification (`24` live operations; every object schema closed except two typed per-domain maps), deterministic zero-dependency signed SDKs for **Python**, **TypeScript**, and **.NET 8 / C#**, validated request/response fixtures, a signed Postman collection, and the documentation source powering [docs.saferx.online](https://docs.saferx.online).
 
 Self-service keys for the `enterprise_free` tier are issued directly through the [Developer Portal](https://docs.saferx.online/api-reference/authentication/developer-portal).
 
@@ -40,7 +40,7 @@ Self-service keys for the `enterprise_free` tier are issued directly through the
 | **Bilingual Egyptian Drug Registry** | Autocomplete, search, medication resolution, product detail, generic equivalents and same-class therapeutic peers, and ingredient lookup across three registry tiers (`SRX-` pharma, `SRX-S-` semi-pharma, `SRX-N-` non-pharma) with Arabic/English normalization and `0` wrong selections across `1,562` golden-set registry rule tests (they measure the matching rules, not real handwriting or OCR). |
 | **Prescription Photo OCR &amp; Review** | Dual-read prescription photo upload (`multipart/form-data`, up to `20 MiB`), unblended `reading` vs. `match` certainty, automated safety linkage, and per-line pharmacist review decisions. |
 | **eRx &amp; Batch Safety Workflows** | Structured e-prescription safety checks (`POST /erx/safety-checks`), 90-day stored check retrieval (`GET /safety/checks/{check_id}`), and asynchronous batch checks (up to `100` items). |
-| **Hosted MCP Server (Preview)** | Stateless Streamable HTTP Model Context Protocol endpoint (`2025-06-18`) exposing `10` bounded clinical tools for AI agents with zero local process setup. |
+| **Hosted MCP Server (Preview)** | Stateless Streamable HTTP Model Context Protocol endpoint (`2025-06-18`) exposing `11` bounded clinical tools for AI agents with zero local process setup. |
 | **Closed-Schema &amp; Signed Boundary** | `additionalProperties: false` on every JSON object schema except two typed per-domain maps, `saferx-hmac-sha256-v1` per-request signing with nonce replay protection, `Idempotency-Key` replay, and RFC 9457 Problem Details errors. |
 
 ## Architecture
@@ -142,7 +142,7 @@ const result = await client.request("enterprise_safety_check", {
 ```csharp
 using SafeRx;
 
-using var http = new HttpClient();
+using var http = SafeRxClient.CreateHttpClient();
 var client = new SafeRxClient(
     http,
     new Uri("https://saferx.online/api/enterprise/v1"),
@@ -236,6 +236,7 @@ SafeRx provides a hosted, stateless **Streamable HTTP** MCP server (protocol `20
 | `search_allergy_substances` | Search allergy substances across English and Arabic terms |
 | `find_generic_equivalents` | Generic equivalents of one product (T0 same strength, but a different dosage form or release may not be directly interchangeable; T1 another strength, not interchangeable without a prescriber's dose review) |
 | `find_therapeutic_peers` | Same-class therapeutic peers of one product (T2, T3); never equivalents |
+| `find_pregnancy_lactation_peers` | Curated, trimester- and lactation-aware lower-risk therapeutic peer options for one product |
 | `submit_prescription_ocr` | Submit a prescription image for dual-read OCR extraction |
 | `get_prescription_ocr_result` | Poll OCR extraction, resolution, and pharmacist review status |
 
@@ -253,7 +254,7 @@ See [Authentication overview](https://docs.saferx.online/api-reference/authentic
 ## Repository Layout &amp; Local Verification
 
 ```text
-openapi/enterprise-v1.yaml  # Public OpenAPI 3.1.1 contract (23 ops)
+openapi/enterprise-v1.yaml  # Public OpenAPI 3.1.1 contract (24 ops)
 openapi/components.yaml     # Closed schemas (additionalProperties: false)
 packages/python/            # Generated Python SDK (saferx-pharma)
 packages/typescript/        # Generated TypeScript SDK (saferx-pharma-sdk)
@@ -298,7 +299,7 @@ python3 -m pytest tests/ -v
 - **فحص التعارض الدوائي عبر 6 نطاقات سريرية:** التداخلات الدوائية (`ddi`)، الحمل والرضاعة (`pllr`)، الجرعات السريرية (`clinical_dose`)، تفاعلات الطعام (`food_interactions`)، توقيت الوجبات (`meal_timing`)، والحساسية الدوائية (`allergy`) مع نتائج موثّقة بالعربية والإنجليزية.
 - **قاعدة بيانات الأدوية المصرية:** بحث وإكمال تلقائي وتحديد دقيق للمنتجات الدوائية (<code dir="ltr">SRX-</code> و<code dir="ltr">SRX-S-</code> و<code dir="ltr">SRX-N-</code>) مع دعم الأسماء التجارية والتركيبات والجرعات باللغة العربية.
 - **قراءة الروشتات الطبية (Prescription OCR):** رفع صور الروشتات بقراءة مزدوجة ومراجعة صيدلانية لكل سطر قبل الاعتماد.
-- **مكتبات برمجية رسمية وموقّعة (<code dir="ltr">HMAC-SHA256</code>):** متاحة مباشرة للـ **Python** (<code dir="ltr">saferx-pharma</code>) و**TypeScript** (<code dir="ltr">saferx-pharma-sdk</code>) و**C# / .NET 8** (<code dir="ltr">SafeRx</code>)، بالإضافة إلى خادم **Hosted MCP** بـ 10 أدوات جاهزة لوكلاء الذكاء الاصطناعي.
+- **مكتبات برمجية رسمية وموقّعة (<code dir="ltr">HMAC-SHA256</code>):** متاحة مباشرة للـ **Python** (<code dir="ltr">saferx-pharma</code>) و**TypeScript** (<code dir="ltr">saferx-pharma-sdk</code>) و**C# / .NET 8** (<code dir="ltr">SafeRx</code>)، بالإضافة إلى خادم **Hosted MCP** بـ 11 أداة جاهزة لوكلاء الذكاء الاصطناعي.
 - **تنبيه سريري:** توفر واجهة SafeRx معلومات دوائية مرجعية وتعليمية حول سلامة الدواء للمختصين المؤهلين فقط؛ وهي **ليست جهازًا طبيًا** ولا تُعد نصيحة طبية أو تفويضًا بصرف الدواء ولا تغني عن مراجعة الصيدلي أو الطبيب المختص.
 
 للحصول على مفتاح API مجاني عبر بوابة المطورين: [docs.saferx.online](https://docs.saferx.online/api-reference/authentication/developer-portal)

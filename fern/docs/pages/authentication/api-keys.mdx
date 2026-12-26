@@ -10,6 +10,8 @@ signing contract. There is no separate signing key to manage.
 You issue keys yourself in the Partner Portal (see
 [Developer access](/api-reference/authentication/developer-portal)) on any plan. A key is
 shown exactly once at issuance and cannot be retrieved again — only rotated.
+Active key limits apply per plan (`2` Free, `4` Starter, `8` Growth, `15` Scale, `30` Custom);
+exceeding your limit returns `409 partner.active_key_limit_reached`.
 
 A key carries your organization's current plan. When the plan changes, or a
 fixed-term plan reaches its end date, every key you already hold follows it

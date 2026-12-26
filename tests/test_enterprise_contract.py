@@ -39,6 +39,7 @@ EXPECTED_OPERATIONS = {
     "enterprise_registry_ingredients",
     "enterprise_safety_capabilities",
     "enterprise_safety_check",
+    "enterprise_safety_pregnancy_lactation_peers",
     "enterprise_erx_safety_check",
     "enterprise_ocr_prescription_create",
     "enterprise_ocr_prescription_read",
@@ -1010,6 +1011,7 @@ def test_hosted_mcp_release_manifest_matches_the_promoted_tools() -> None:
         "get_safety_check",
         "find_generic_equivalents",
         "find_therapeutic_peers",
+        "find_pregnancy_lactation_peers",
         "submit_prescription_ocr",
         "get_prescription_ocr_result",
     }
@@ -2081,3 +2083,83 @@ def test_3_9_0_mcp_oauth_is_documented() -> None:
     # No tool is claimed as verified until its connector test has passed.
     for host in ("claude.ai", "ChatGPT", "Cursor"):
         assert host not in guide.split("## Connect with an MCP key")[0]
+
+
+def test_4_5_0_sdk_transport_and_input_security_guards() -> None:
+    import pytest
+    import saferx_pharma.client as client_module
+
+    # Non-HTTPS, userinfo, query, and fragment base URLs must be rejected upfront.
+    for bad_url in (
+        "http://saferx.online/api/enterprise/v1",
+        "https://user:pass@saferx.online/api/enterprise/v1",
+        "https://saferx.online/api/enterprise/v1?x=1",
+        "https://saferx.online/api/enterprise/v1?",
+        "https://saferx.online/api/enterprise/v1#frag",
+        "https://saferx.online/api/enterprise/v1#",
+        "https://saferx.online/api\r\n/v1",
+    ):
+        with pytest.raises(ValueError):
+            client_module.SafeRxClient(base_url=bad_url, api_key="k")
+
+    # CRLF and non-ASCII header injection must be rejected upfront.
+    for bad_key in ("", "bad\r\nkey", "bad key", "k\u00e9"):
+        with pytest.raises(ValueError):
+            client_module.SafeRxClient(base_url="https://saferx.online/api/enterprise/v1", api_key=bad_key)
+
+    client = client_module.SafeRxClient(base_url="https://saferx.online/api/enterprise/v1", api_key="DUMMY_PLACEHOLDER_KEY")
+    assert "DUMMY_PLACEHOLDER_KEY" not in repr(client)
+    assert "<redacted>" in repr(client)
+
+    with pytest.raises(ValueError):
+        client.request("enterprise_registry_product_detail", path_params={})
+    for bad_param in ("", ".", "..", "a/b", "a\\b", "a\x00b"):
+        with pytest.raises(ValueError):
+            client.request("enterprise_registry_product_detail", path_params={"sfrx_id": bad_param})
+
+    with pytest.raises(ValueError):
+        client.request("enterprise_registry_search", query={"q": "amox", "locale": "en"}, idempotency_key="ok\r\nInjected: 1")
+
+    # 3xx responses must be refused immediately (never following redirects with signed headers).
+    class _RedirectResponse:
+        status = 302
+        headers = {"Location": "https://evil.example/steal"}
+
+        def read(self) -> bytes:
+            return b""
+
+        def __enter__(self) -> "_RedirectResponse":
+            return self
+
+        def __exit__(self, *_: object) -> None:
+            return None
+
+    calls = {"count": 0}
+
+    def fake_redirect(request, timeout=None):  # noqa: ANN001
+        calls["count"] += 1
+        return _RedirectResponse()
+
+    handler = client_module._NoRedirectHandler()
+    assert handler.redirect_request(None, None, 302, "Found", {}, "https://evil.example/") is None
+
+    original_urlopen = client_module.urlopen
+    client_module.urlopen = fake_redirect
+    try:
+        with pytest.raises(client_module.SafeRxProblemDetailsError) as exc_info:
+            client.request("enterprise_registry_search", query={"q": "amox", "locale": "en"})
+    finally:
+        client_module.urlopen = original_urlopen
+    assert exc_info.value.status == 302
+    assert calls["count"] == 1
+
+    # TypeScript and C# clients enforce the same redirect refusal & secret encapsulation.
+    ts_source = (ROOT / "packages/typescript/src/client.ts").read_text(encoding="utf-8")
+    assert 'redirect: "manual"' in ts_source
+    assert "#apiKey" in ts_source
+    assert 'opaqueredirect' in ts_source
+
+    cs_source = (ROOT / "packages/csharp/SafeRxClient.cs").read_text(encoding="utf-8")
+    assert "AllowAutoRedirect = false" in cs_source
+    assert "CreateHttpClient()" in cs_source
+    assert "UriPartial.Authority" in cs_source

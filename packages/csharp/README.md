@@ -13,7 +13,7 @@ client-controlled code.
 ```csharp
 using SafeRx;
 
-using var http = new HttpClient();
+using var http = SafeRxClient.CreateHttpClient();
 var client = new SafeRxClient(
     http,
     new Uri("https://saferx.online/api/enterprise/v1"),

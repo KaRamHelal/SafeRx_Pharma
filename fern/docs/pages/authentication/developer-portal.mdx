@@ -12,7 +12,10 @@ step is required for the free plan.
 Your organization is provisioned on `enterprise_free` and issued an API key
 immediately on signup. **The key is shown exactly once at issuance** — store
 it securely right away; it cannot be retrieved again later, only rotated.
-Signup is limited to one free-tier organization per verified identity.
+Disposable or temporary email addresses are rejected at signup, and canonical
+email deduplication enforces one `enterprise_free` organization per person.
+`enterprise_free` is a showcase tier with zero-tolerance automated suspension
+on scraping or enumeration abuse (`403 API_KEY_DENIED`).
 
 `enterprise_free` grants every documented surface: registry lookup, safety
 checks, eRx safety, prescription OCR, and the hosted MCP server, within the

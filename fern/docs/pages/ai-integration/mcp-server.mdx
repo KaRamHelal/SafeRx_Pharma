@@ -4,7 +4,7 @@ subtitle: Hosted Streamable HTTP MCP for the Enterprise API
 ---
 
 The hosted SafeRx MCP is a preview-availability, gateway-routed Streamable HTTP
-facade over ten Enterprise API operations. It is not a general-purpose
+facade over eleven Enterprise API operations. It is not a general-purpose
 registry browser and does not expose resources or prompts.
 
 ## Endpoint and transport
@@ -113,7 +113,7 @@ changing their password; access ends within a few minutes.
 
 Error bodies are RFC 9457 problem documents with a top-level `code`.
 
-## The ten tools
+## The eleven tools
 
 <Note>
 SafeRx does not expose registry enumeration, raw interaction-pair dumps, or
@@ -328,7 +328,7 @@ requires prescriber review before any medication change.
     }
   },
   "locale": "en",
-  "idempotency_key": "mcp-maternal-peers-example-1"
+  "idempotency_key": "<unique key per request>"
 }
 ```
 
@@ -398,7 +398,7 @@ Every tool call returns MCP `structuredContent` as the authoritative payload,
 matching the same public schema (`MedicationResolutionList`,
 `EnterpriseSafetyCheckResult`, `SafetyCapabilities`, `AllergyResolutionResponse`,
 `AllergySubstanceList`, `SafetyCheckRecord`, `RegistryGenericEquivalentList`,
-`RegistryTherapeuticPeerList`, `PrescriptionCreated`, `PrescriptionResult`) as the
+`RegistryTherapeuticPeerList`, `MaternalPeersResponse`, `PrescriptionCreated`, `PrescriptionResult`) as the
 equivalent REST operation.
 Each tool also needs the REST operation's own entitlement: the allergy and
 stored-check tools need the safety bundle, exactly as their REST operations do.
@@ -429,8 +429,8 @@ returns an MCP error result rather than a partial clinical answer — no
 clinical conclusion is returned on failure. A refusal carries the `request_id` and,
 when present, `retry_after` and `safe_to_retry`; an invalid argument names the failing
 field paths, never their values. Apply the same bounded-retry and
-`Idempotency-Key` guidance as the REST API for `check_medication_safety` and
-`submit_prescription_ocr`.
+`Idempotency-Key` guidance as the REST API for `check_medication_safety`,
+`find_pregnancy_lactation_peers`, and `submit_prescription_ocr`.
 
 ## What is intentionally absent
 

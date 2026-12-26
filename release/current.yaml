@@ -253,7 +253,7 @@ notes:
     (LocalizedString empty strings, provenance/pharmacology/warnings fields, the 401/403
     denial-code table). See CHANGELOG.md [2.0.3].
   - >-
-    Hosted MCP is preview, with exactly the ten tools listed above and no resources or
+    Hosted MCP is preview, with exactly the eleven tools listed above and no resources or
     prompts. The whole endpoint requires the mcp_standard entitlement, which
     enterprise_free includes; the two prescription OCR tools also require
     ocr_prescription.

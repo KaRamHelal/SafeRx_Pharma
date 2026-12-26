@@ -22,7 +22,7 @@ TypeScript clients.
 ```csharp
 using SafeRx;
 
-using var http = new HttpClient();
+using var http = SafeRxClient.CreateHttpClient();
 var client = new SafeRxClient(
     http,
     new Uri("https://saferx.online/api/enterprise/v1"),
@@ -66,7 +66,7 @@ Task<JsonElement> RequestAsync(
 - `multipart` (`IReadOnlyDictionary<string, object>?`): `multipart/form-data`
   fields and file parts using `MultipartFilePart(fileName, content, contentType)`.
 - `idempotencyKey`: sent as `Idempotency-Key`; required for
-  `enterprise_safety_check`, `enterprise_erx_safety_check`,
+  `enterprise_safety_check`, `enterprise_safety_pregnancy_lactation_peers`, `enterprise_erx_safety_check`,
   `enterprise_safety_check_batch`, and `enterprise_ocr_prescription_create`.
   Generate a new key for each logical request (`Guid.NewGuid()`); a retry of the *same*
   request must reuse its key. On any other POST the client generates one per call when

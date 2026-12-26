@@ -1,96 +1,96 @@
 {
   "request": {
     "body": {
-      "sfrx_id": "SRX-003-000308",
+      "locale": "en",
       "patient_context": {
-        "pregnancy_status": "pregnant",
         "pregnancy_context": {
-          "gestational_age_weeks": 32,
-          "gestational_age_reference_date": "2026-12-26"
-        }
+          "gestational_age_reference_date": "2026-12-26",
+          "gestational_age_weeks": 32
+        },
+        "pregnancy_status": "pregnant"
       },
-      "locale": "en"
+      "sfrx_id": "SRX-003-000308"
     },
     "headers": {
       "Idempotency-Key": "example-maternal-peers-0001"
     }
   },
   "response": {
-    "status": "evaluated",
-    "reason": null,
-    "disposition": "options_available",
     "active_windows": [
       "T3"
     ],
-    "source_sfrx_id": "SRX-003-000308",
-    "source_effective_risk": 7,
-    "rulebook_version": "3.0.0",
-    "pllr_version": "pllr_V3.6.65",
-    "registry_snapshot_id": "registry_v211",
     "brand_hydration_status": "hydrated",
+    "display_obligations": {
+      "attribution": "SafeRx Clinical Team",
+      "do_not_abruptly_stop": false,
+      "educational_boundary": {
+        "ar": "مرجع تعليمي فقط. ناقشي كل خيار دوائي مع الطبيب أو الصيدلي قبل بدء أو تغيير أو إيقاف أي دواء.",
+        "en": "Educational reference only. Discuss every medication option with your physician or pharmacist before starting, changing, or stopping any medicine."
+      },
+      "rx_prescriber_review_required": true,
+      "rx_review_notice": {
+        "ar": "يلزم مراجعة الطبيب المختص قبل أي تغيير في الدواء.",
+        "en": "Prescription review required before any switch."
+      },
+      "stop_warning": null
+    },
+    "disposition": "options_available",
     "first_line_notice": null,
     "options": [
       {
-        "rule_id": "OB-NSAID-PREG",
-        "domain": "Pain & Fever",
-        "mode": "cross_class_switch",
-        "molecule": {
-          "en": "Paracetamol",
-          "ar": "باراسيتامول"
-        },
-        "route": "oral",
-        "dosage_form_release_scope": null,
-        "target_effective_risk": 2,
-        "relative_lower_risk_specialist_option": false,
-        "strength_band_note": null,
-        "indication_scope": {
-          "en": "Pain / fever",
-          "ar": "الألم أو ارتفاع الحرارة"
-        },
-        "rationale": {
-          "en": "Systemic NSAIDs carry fetal renal/oligohydramnios warning from 20 weeks onward and premature ductus arteriosus closure risk in T3. Discuss paracetamol as a lower-risk option.",
-          "ar": "تحمل مضادات الالتهاب غير الستيرويدية الجهازية تحذيرًا بشأن الكلى والسائل الأمنيوسي من الأسبوع 20 وإغلاق القناة الشريانية بالثلث الثالث. يُعد الباراسيتامول خيارًا أقل خطورة للمناقشة."
-        },
+        "brands": [
+          {
+            "display_name": {
+              "ar": "أبيمول 500",
+              "en": "ABIMOL 500"
+            },
+            "in_stock": 1,
+            "manufacturer": {
+              "ar": "جلاكسو",
+              "en": "GLAXO SMITHKLINE"
+            },
+            "route": {
+              "ar": "فموي",
+              "en": "oral"
+            },
+            "sfrx_id": "SRX-003-000373",
+            "strength": "500 MG"
+          }
+        ],
         "citations": [
           "FDA",
           "ACOG",
           "NICE"
         ],
+        "domain": "Pain & Fever",
+        "dosage_form_release_scope": null,
+        "indication_scope": {
+          "ar": "الألم أو ارتفاع الحرارة",
+          "en": "Pain / fever"
+        },
+        "mode": "cross_class_switch",
+        "molecule": {
+          "ar": "باراسيتامول",
+          "en": "Paracetamol"
+        },
+        "rationale": {
+          "ar": "تحمل مضادات الالتهاب غير الستيرويدية الجهازية تحذيرًا بشأن الكلى والسائل الأمنيوسي من الأسبوع 20 وإغلاق القناة الشريانية بالثلث الثالث. يُعد الباراسيتامول خيارًا أقل خطورة للمناقشة.",
+          "en": "Systemic NSAIDs carry fetal renal/oligohydramnios warning from 20 weeks onward and premature ductus arteriosus closure risk in T3. Discuss paracetamol as a lower-risk option."
+        },
+        "relative_lower_risk_specialist_option": false,
         "reviewed_at": "2026-12-26",
-        "brands": [
-          {
-            "sfrx_id": "SRX-003-000373",
-            "display_name": {
-              "en": "ABIMOL 500",
-              "ar": "أبيمول 500"
-            },
-            "strength": "500 MG",
-            "route": {
-              "en": "oral",
-              "ar": "فموي"
-            },
-            "manufacturer": {
-              "en": "GLAXO SMITHKLINE",
-              "ar": "جلاكسو"
-            },
-            "in_stock": 1
-          }
-        ]
+        "route": "oral",
+        "rule_id": "OB-NSAID-PREG",
+        "strength_band_note": null,
+        "target_effective_risk": 2
       }
     ],
-    "display_obligations": {
-      "educational_boundary": {
-        "en": "Educational reference only. Discuss every medication option with your physician or pharmacist before starting, changing, or stopping any medicine.",
-        "ar": "مرجع تعليمي فقط. ناقشي كل خيار دوائي مع الطبيب أو الصيدلي قبل بدء أو تغيير أو إيقاف أي دواء."
-      },
-      "rx_prescriber_review_required": true,
-      "rx_review_notice": {
-        "en": "Prescription review required before any switch.",
-        "ar": "يلزم مراجعة الطبيب المختص قبل أي تغيير في الدواء."
-      },
-      "do_not_abruptly_stop": false,
-      "stop_warning": null,
-      "attribution": "SafeRx Clinical Team"
-    }
+    "pllr_version": "pllr_V3.6.65",
+    "reason": null,
+    "registry_snapshot_id": "registry_v211",
+    "rulebook_version": "3.0.0",
+    "source_effective_risk": 7,
+    "source_sfrx_id": "SRX-003-000308",
+    "status": "evaluated"
   }
 }
